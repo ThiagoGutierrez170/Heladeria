@@ -20,8 +20,19 @@ En F2a, caracterizar con datos sintéticos el contrato observable de la versión
 | C08 · RF-02 | Alta con Día y con Noche, valor inválido y nota anterior sin turno. Consultar y cerrar las anteriores, probar filtros y edición que se aprueben en D06. | Ambos valores válidos persisten, el inválido se rechaza antes de mover stock. La ausencia histórica es legible. Repetir C03 en ambos turnos con iguales cantidades e importes. |
 | C09 · RF-01 | Crear y editar sin clima, consultar/cerrar una nota antigua con clima. Ejercitar un cliente anterior durante la ventana D07. | Sin solicitud, visualización activa ni valor implícito nuevo de clima. Leer/cerrar el documento antiguo conserva el dato guardado, cantidades e importes. Revisar el comprobante según D07. |
 | C10 · RF-03 | Alta y edición Helados/Golosinas, tercera categoría, producto anterior sin categoría. Nota con renglones de ambas, ingreso por caja si corresponde, recarga, devolución y cierre. | Solo las dos categorías aprobadas en nuevas altas. Validación antes de escribir. Identificadores y referencias previas resuelven, stock y tres importes concilian según D08 y el comprobante contiene ambos renglones. |
-| C11 · RF-05 y regresión | Por rol, iniciar sesión, navegar por URL directa, cargar/editar vendedor y producto, abrir/recargar/cerrar nota, filtrar historial y descargar comprobante. Repetir en móvil, escritorio y con teclado. | Acciones acordadas localizables, foco y etiquetas utilizables, contraste legible, estados carga/vacío/error/éxito distinguibles, reintento controlado y PNG legible. Aprobar capturas sintéticas por recorrido. |
+| C11 · RF-05 y regresión | Por rol, iniciar sesión, navegar por URL directa, cargar/editar vendedor y producto, abrir/recargar/cerrar nota, filtrar historial y descargar comprobante. Aplicar la matriz Mobile First de C11 en celular, tablet y computadora y comprobar el recorrido con teclado. | Acciones acordadas localizables, foco y etiquetas utilizables, contraste legible, estados carga/vacío/error/éxito distinguibles, reintento controlado y PNG legible. Aprobar capturas sintéticas por recorrido. |
 | C12 · continuidad | Ensayar en aislamiento versión anterior y candidata, con datos antiguos y nuevos, reversión de aplicación y restauración en destino separado. | Comparar IDs, referencias, unidades, totales y operaciones posteriores al corte. Detener promoción ante cualquier diferencia no explicada. Aceptación por operación y responsable. |
+
+### Aceptación Mobile First de C11
+
+Probar los recorridos de C11 en **320, 360, 375, 390, 414, 768 y 1280 píxeles CSS de ancho de la ventana**. En cada refactorización del frontend, comparar la operación afectada con su versión anterior. En la Fase 7, cubrir la matriz completa de recorridos por rol.
+
+| Anchos de aceptación (px CSS) | Qué comprobar |
+|---|---|
+| 320, 360, 375, 390 y 414 | En cada ancho, completar las operaciones frecuentes con interacción táctil. Comprobar que el teclado en pantalla permita alcanzar el campo, ver su etiqueta y enviar el formulario. En tarjetas o tablas compactas, localizar producto, cantidad y acción sin perder la asociación entre ellos. |
+| 768 y 1280 | Repetir el recorrido al ampliar la vista. Verificar que listados y formularios aprovechen el espacio, mantengan la secuencia de navegación y permitan operar con teclado y foco visible. |
+
+En los siete anchos, verificar legibilidad, contraste y acceso a las acciones del rol sin desbordamiento horizontal innecesario de la página. Para apertura, recarga y cierre, registrar los pasos hasta completar la operación y cualquier acción difícil de localizar. En celular repetir con una conexión limitada y registrar el perfil de red, el tiempo hasta poder operar, el estado de carga y la respuesta al envío. Guardar resultado por ancho, rol y recorrido con datos sintéticos e identificar cualquier regresión frente a la versión de referencia.
 
 ### Evidencia y salida
 

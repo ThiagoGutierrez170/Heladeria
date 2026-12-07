@@ -4,6 +4,8 @@
 
 La única ejecución autorizada es la Fase 0 documental. Están confirmados el retiro de clima de flujos activos, los turnos Día y Noche, exactamente las categorías Helados y Golosinas, la continuidad del resto de la operación, la mejora de UI/UX y la reorganización del código con compatibilidad histórica. La base destinada al desarrollo se llama exactamente `Heladeria-dev`. La selección local preexistente pertenece al desarrollador. [Alcance RF-01 a RF-05](plan-maestro-modernizacion-heladeria.md)
 
+**Mobile First es un requisito transversal confirmado por el responsable del producto.** Según su estimación, aproximadamente el 99 % del uso ocurre en dispositivos móviles. La prioridad de los celulares aplica a las refactorizaciones del frontend y la implementación integral corresponde a la Fase 7. [Requisito RF-05](plan-maestro-modernizacion-heladeria.md#34-mobile-first-como-requisito-transversal-del-frontend)
+
 ## Resoluciones abiertas
 
 Todas las filas están **pendientes**. El responsable del proyecto aprueba. La columna «consulta» identifica a quién corresponde aportar evidencia o validar la regla, sin asignar personas. Una resolución debe citar ID, opción elegida, motivos, fecha, aprobador, criterios afectados y tarea habilitada. Registrar la decisión técnica efectiva en `docs/adr/` y enlazarla aquí.
@@ -19,7 +21,7 @@ Todas las filas están **pendientes**. El responsable del proyecto aprueba. La c
 | D07 | ¿Dónde mostrar clima en detalle histórico o comprobante y qué acepta el contrato durante convivencia? | Preservar valores guardados. Acordar ventana para clientes que aún envían clima y cese del valor por defecto. Una supresión física requeriría expediente separado. | Negocio y consumidores API · F6b |
 | D08 | ¿Cómo clasificar productos anteriores y liquidar golosinas? | Propuesta `helados`/`golosinas`. Confirmar unidades por caja, tres precios, cambios de categoría después de vender, filtros, totales y presencia en comprobante. Solicitar evidencia por producto antes de clasificar. | Negocio y depósito · F6c |
 | D09 | ¿Qué contratos internos, estructura y mecanismo de consistencia se aprueban? | Comparar transacción según topología, actualización condicional de un saldo y recuperación entre documentos. Acordar compatibilidad de `Helado`, colección, referencias, errores y API. Validar por corte antes del traslado. | Desarrollo y operación · F3/F4/F5/F6c |
-| D10 | ¿Qué recorridos y dispositivos prioriza el rediseño? | Prototipo de apertura/cierre por rol, navegación con teclado, lectura en móvil y salida de comprobante. Confirmar identidad y uso del MUI existente. | Operadores y responsable · F7 |
+| D10 | ¿Qué recorridos por rol se prototipan primero en celular y qué identidad visual se aplicará? | Prototipo de apertura/cierre por rol, navegación con teclado, lectura en móvil y salida de comprobante. Confirmar identidad y uso del MUI existente. | Operadores y responsable · F7 |
 | D11 | ¿Qué condiciones permiten desplegar, parar o volver atrás? | Responsable de corte, tolerancias aprobadas, respaldo/restauración, ventana, pérdida y tiempo de recuperación aceptables, manejo de operaciones posteriores al corte. | Operación y negocio · F8 y antes de cualquier migración |
 
 La [estrategia de continuidad](../development/continuidad-y-datos.md) propone cómo obtener evidencia para D04, D05, D08, D09 y D11. Las opciones de esta tabla no autorizan cambios en producción.

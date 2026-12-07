@@ -32,7 +32,7 @@ El objetivo es mejorar integralmente Heladeria: calidad del código, arquitectur
 | RF-02 | Incorporar turnos | Añadir a las notas la clasificación Día y Noche. Permitir su selección y consulta de forma consistente. |
 | RF-03 | Incorporar categorías de productos | Solo dos categorías de negocio: Helados y Golosinas. Adaptar el maestro de productos y los flujos existentes para ambos tipos. |
 | RF-04 | Preservar la operación | Mantener inventario, ingreso por cajas, vendedores, apertura, edición, recarga, cierre, devoluciones, historial y comprobantes, con las reglas vigentes salvo correcciones o cambios aprobados. |
-| RF-05 | Mejorar interfaz | Modernizar el diseño y la experiencia de usuario sin eliminar funciones ni alterar contratos por razones exclusivamente visuales. |
+| RF-05 | Mejorar interfaz | Modernizar la interfaz con enfoque Mobile First obligatorio. Preservar funciones y contratos existentes. |
 
 ### 3.1 Retiro del clima
 
@@ -53,6 +53,10 @@ Se propone `categoria` en el producto, con valores `helados` y `golosinas` y eti
 Conservar identificadores, referencias de notas y colección MongoDB existente. No renombrar el modelo `Helado` o su colección de forma que Mongoose apunte inadvertidamente a otra colección. Si se generaliza el nombre a Producto, decidir explícitamente compatibilidad de colección, modelo y API (`/api/helado`). No crear dos inventarios ni duplicar reglas de venta. No convertir el nombre de la categoría en un sustituto de los precios históricos.
 
 Criterios de aceptación: alta y edición de ambos tipos; rechazo de categorías inválidas; inventario, recarga, devolución, cierre y comprobante de notas con productos de ambas categorías; consulta de notas y productos anteriores sin pérdida de relaciones o importes. Proponer filtros por categoría y organización visual del catálogo para aprobación. Definir qué sucede con productos históricos sin categoría antes de exigir el campo a toda escritura.
+
+### 3.4 Mobile First como requisito transversal del frontend
+
+El responsable del producto confirma que aproximadamente el 99 % del uso de Heladeria se realiza desde dispositivos móviles. Diseñar primero para celulares, dando prioridad a completar con rapidez las operaciones frecuentes, y adaptar la experiencia a tablets y computadoras. Considerar este requisito en cada refactorización del frontend e implementarlo integralmente en la Fase 7. La aceptación de RF-05 se rige por [C11 y su matriz de anchos](../testing/estrategia-y-aceptacion.md#aceptación-mobile-first-de-c11).
 
 ## 4. Reglas no negociables de operación y seguridad
 
@@ -132,7 +136,7 @@ Las ramas son nombres sugeridos; crear una por tarea aprobada desde `dev` actual
 | 6a | `feature/note-shifts` | Turnos Día/Noche compatibles con historial. |
 | 6b | `refactor/remove-weather` | Retiro funcional del clima sin pérdida histórica. |
 | 6c | `feature/product-categories` | Helados/Golosinas en todo el recorrido operativo. |
-| 7 | `feature/ui-redesign` (dividir por módulo) | Interfaz coherente, responsiva y accesible. |
+| 7 | `feature/ui-redesign` (dividir por módulo) | Implementación integral de Mobile First, con interfaz responsiva y accesible en celulares, tablets y computadoras. |
 | 8 | `chore/ci-quality` (iniciar controles mínimos antes, consolidar aquí) | CI, pruebas completas, operación, respaldos y preparación de release. |
 
 ### Fase 0 — Fundamentos (única fase autorizada por este documento inicialmente)
@@ -157,7 +161,7 @@ Migrar módulo por módulo manteniendo contrato y comportamiento. Revisar import
 
 ### Fases 6–7 — Funcionalidades y diseño
 
-Implementar RF-01 a RF-05 según decisiones y criterios de la sección 3. Cada funcionalidad incluye contratos, datos históricos, validaciones y pruebas de regresión. Para UI, inventariar pantallas y problemas actuales; presentar propuesta visual y flujo de navegación antes de rediseñar. Crear un tema consistente (tipografía, espaciado, colores, estados, formularios, tablas), mejorar carga/vacío/error y feedback, accesibilidad de teclado y foco, contraste y adaptación a escritorio/móvil. No asumir identidad visual nueva ni quitar funciones. Validar con el responsable mediante capturas o prototipos y casos de uso reales. Verificar impresión/descarga de comprobantes y vistas por rol.
+Implementar RF-01 a RF-05 según decisiones y criterios de la sección 3. Cada funcionalidad incluye contratos, datos históricos, validaciones y pruebas de regresión. Para UI, inventariar pantallas y problemas actuales; presentar propuesta visual y flujo de navegación antes de rediseñar. Crear un tema consistente (tipografía, espaciado, colores, estados, formularios, tablas), mejorar carga/vacío/error y feedback, accesibilidad de teclado y foco, contraste y adaptación desde celulares a tablets y computadoras. No asumir identidad visual nueva ni quitar funciones. Validar con el responsable mediante capturas o prototipos y casos de uso reales. Verificar impresión/descarga de comprobantes y vistas por rol.
 
 ### Fase 8 — Entrega controlada
 
@@ -189,7 +193,7 @@ Registrar estas preguntas como bloqueos para la fase correspondiente, no para la
 - Inventario: stock insuficiente, unidades enteras, depósito común o por playa, anulaciones, correcciones, reintentos, concurrencia y registro de autor.
 - Finanzas: significado de costo/base/venta, ganancia, precios de apertura/recarga/cierre, correcciones de datos históricos y naturaleza del comprobante. No asumir validez fiscal del documento llamado factura.
 - Operación: topología real de producción, despliegues, credenciales de desarrollo limitadas, respaldo, restauración y clientes que consumen la API.
-- UI: identidad visual, pantallas prioritarias, dispositivos y preferencias de diseño. Confirmar si se mantiene MUI antes de cambiar biblioteca.
+- UI: identidad visual, orden de los recorridos a prototipar en celular y preferencias de diseño. Confirmar si se mantiene MUI antes de cambiar biblioteca.
 
 ## 9. Flujo por tarea y Definition of Done
 

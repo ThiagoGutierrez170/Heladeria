@@ -9,7 +9,7 @@ const URL_DB = process.env.MONGODB_URI;
 async function conectDB() {
     try {
         await mongoose.connect(URL_DB, {
-            dbName: 'Heladeria',
+            dbName: 'Heladeria-dev',
         })
         console.log('Connectado con MongoDB');
     } catch (error) {

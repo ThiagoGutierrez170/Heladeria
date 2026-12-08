@@ -4,7 +4,7 @@
 **Estado:** propuesta de trabajo; pendiente de aprobación por fase  
 **Proyecto:** `C:\Pagina Helados\Heladeria`  
 **Stack:** MERN (MongoDB, Express, React, Node.js)  
-**Rama de preparación:** `docs/project-foundation`
+**Preparación inicial:** `docs/project-foundation`. Revisión previa a B02 en `test/characterization` sobre `211b5bb`.
 
 ## 1. Propósito e instrucciones de ejecución
 
@@ -12,7 +12,7 @@ Actúa como arquitecto de software y desarrollador full stack senior especializa
 
 El objetivo es mejorar integralmente Heladeria: calidad del código, arquitectura, organización de archivos y carpetas, seguridad, integridad de datos, documentación, pruebas, interfaz y funcionalidades nuevas. Mantener los procesos existentes salvo cambios expresamente aprobados. No realizar una reescritura total ni una actualización masiva de dependencias por defecto.
 
-**Este documento es un plan maestro, no una autorización para ejecutar todas sus fases.** En la primera ejecución solo está autorizada la fase 0 de preparación documental, en la rama correspondiente. Antes de implementar cualquier otra fase, presentar su plan, archivos afectados, dependencias, riesgos, pruebas y estrategia de reversión; esperar la autorización explícita del responsable. No confundir los permisos técnicos de Codex con la autorización funcional del responsable.
+La Fase 0 y B01 tienen informes propios. La revisión final de B02 recoge la evidencia de los cinco bloques aprobados. Cada implementación requiere aprobación explícita de alcance, archivos, pruebas y reversión.
 
 ## 2. Contexto y fuentes de verdad
 
@@ -28,35 +28,45 @@ El objetivo es mejorar integralmente Heladeria: calidad del código, arquitectur
 
 | ID | Solicitud | Alcance |
 |---|---|---|
-| RF-01 | Retirar el atributo de clima | Dejar de solicitarlo y mostrarlo en los flujos activos. Retirar su obligatoriedad y actualizar contratos y documentación de forma compatible. No borrar datos históricos de manera automática. |
+| RF-01 | Retirar clima | Omitir el campo del esquema, API, pantallas y comprobantes nuevos. Conservar la base anterior como archivo propuesto. |
 | RF-02 | Incorporar turnos | Añadir a las notas la clasificación Día y Noche. Permitir su selección y consulta de forma consistente. |
 | RF-03 | Incorporar categorías de productos | Solo dos categorías de negocio: Helados y Golosinas. Adaptar el maestro de productos y los flujos existentes para ambos tipos. |
-| RF-04 | Preservar la operación | Mantener inventario, ingreso por cajas, vendedores, apertura, edición, recarga, cierre, devoluciones, historial y comprobantes, con las reglas vigentes salvo correcciones o cambios aprobados. |
-| RF-05 | Mejorar interfaz | Modernizar la interfaz con enfoque Mobile First obligatorio. Preservar funciones y contratos existentes. |
+| RF-04 | Preservar la operación | Catálogo con nombres, imágenes, costo, precio base y venta, vendedores, unidades de notas, liquidaciones, historial v2 y comprobantes. |
+| RF-05 | Mejorar interfaz | Mobile First obligatorio en los recorridos de cada rol. |
+| RF-06 | Eliminar el stock general | Retirar saldo por producto, cajas, controles de disponibilidad, movimientos del depósito en notas y presentación del inventario. C03–C05. |
+| RF-07 | Recuperar borradores automáticamente | Creación, edición, recarga y finalización, en ese orden. B07 y B11, con soporte de B03/B04. C13. |
+| RF-08 | Estrenar base productiva | Corte coordinado sin notas activas. Esquemas propios, relaciones e historia consistentes dentro de v2. C12. |
+| RF-09 | Registrar y consultar cada recarga de una nota | Conservar las entregas adicionales por operación, incluso al incorporar productos y después del cierre. Consultarlas únicamente en detalles de nota. B04/B06/B07/B11, C14. |
 
 ### 3.1 Retiro del clima
 
-Identificar todas sus referencias: esquema de notas, validación, creación, edición, API, listados, filtros, historial, comprobante, pruebas y documentación. Eliminar la dependencia funcional del clima de los flujos nuevos. En una fase compatible, tolerar documentos antiguos y clientes anteriores donde corresponda. Conservar el dato histórico almacenado mientras no exista aprobación expresa para su eliminación. No sustituirlo por turno mediante una equivalencia inventada.
-
-Criterios de aceptación: crear y editar una nota sin clima; consultar/cerrar notas antiguas; conservar cantidades y totales; ninguna pantalla nueva obliga a indicar clima; contrato y pruebas actualizados. Cualquier eliminación física del campo exige migración y aprobación separadas.
+El esquema nuevo omite clima, incluido su valor por defecto. Crear, editar, cerrar y emitir el comprobante conserva cantidades e importes. La base productiva anterior conserva sus propios documentos.
 
 ### 3.2 Turnos Día y Noche
 
-Se propone el campo `turno` en la nota y valores técnicos estables `dia` y `noche` (etiquetas visibles Día y Noche); confirmar nombres y contrato antes de implementar. No asumir horarios, asignación automática ni exclusividad por vendedor. Para notas nuevas se propone selección explícita y validación en servidor y cliente. Para registros anteriores sin turno, no asignar uno arbitrariamente: definir representación histórica y tratamiento acordado; no agregar un tercer turno de negocio. Proponer si corresponde filtros por turno y su inclusión en detalle y comprobantes.
-
-Criterios de aceptación: ambos turnos son seleccionables, los valores inválidos se rechazan, las notas históricas permanecen consultables, stock e importes no dependen del turno salvo regla futura aprobada, y los filtros aprobados conservan los filtros existentes.
+Incorporar ambos turnos directamente en el modelo nuevo. Se proponen valores técnicos `dia` y `noche` y selección explícita. D06 resuelve el día de negocio, edición, filtros y presentación. Aceptar ambos valores, rechazar otros y verificar la misma liquidación en ambos turnos.
 
 ### 3.3 Helados y Golosinas
 
-Se propone `categoria` en el producto, con valores `helados` y `golosinas` y etiquetas Helados y Golosinas. Son exactamente dos categorías; no crear una colección de categorías administrables si no se justifica. Confirmar si todos los productos anteriores pueden clasificarse como helados; no asumirlo para una migración. Confirmar que golosinas usan unidades por caja y los mismos tres precios/costos que helados o documentar las excepciones antes de cambiar reglas.
-
-Conservar identificadores, referencias de notas y colección MongoDB existente. No renombrar el modelo `Helado` o su colección de forma que Mongoose apunte inadvertidamente a otra colección. Si se generaliza el nombre a Producto, decidir explícitamente compatibilidad de colección, modelo y API (`/api/helado`). No crear dos inventarios ni duplicar reglas de venta. No convertir el nombre de la categoría en un sustituto de los precios históricos.
-
-Criterios de aceptación: alta y edición de ambos tipos; rechazo de categorías inválidas; inventario, recarga, devolución, cierre y comprobante de notas con productos de ambas categorías; consulta de notas y productos anteriores sin pérdida de relaciones o importes. Proponer filtros por categoría y organización visual del catálogo para aprobación. Definir qué sucede con productos históricos sin categoría antes de exigir el campo a toda escritura.
+Incorporar ambas categorías directamente en un catálogo con nombre, imagen, costo unitario, precio base y precio de venta. Probar la nota mixta desde su apertura hasta el comprobante. D08 resuelve presentación, unidades y uso comercial independiente de `cantidadCaja`. La clasificación de maestros solo procede si se aprueba reutilizarlos. D09 cubre nombres internos y contratos, con referencias válidas dentro de cada base.
 
 ### 3.4 Mobile First como requisito transversal del frontend
 
 El responsable del producto confirma que aproximadamente el 99 % del uso de Heladeria se realiza desde dispositivos móviles. Diseñar primero para celulares, dando prioridad a completar con rapidez las operaciones frecuentes, y adaptar la experiencia a tablets y computadoras. Considerar este requisito en cada refactorización del frontend e implementarlo integralmente en la Fase 7. La aceptación de RF-05 se rige por [C11 y su matriz de anchos](../testing/estrategia-y-aceptacion.md#aceptación-mobile-first-de-c11).
+
+### 3.5 Notas, borradores y corte productivo
+
+Producto confirma que el depósito dejó de utilizarse y que históricamente permitió negativos para continuar vendiendo. En v2 crear, editar y recargar una nota es independiente de las existencias. La devolución se registra dentro de la nota. Siguen vigentes sus límites de cantidad y las tres bases de liquidación.
+
+En móvil, el cambio de aplicación, el bloqueo y la recarga del navegador motivan el guardado automático. B07 propone empezar por creación al iniciar el trabajo sobre formularios, seguido de edición, recarga y cierre. B11 valida en dispositivos. El contrato de recuperación y el análisis de alternativas figuran en la [revisión de requisitos](../reports/revision-requisitos-stock-y-borradores.md).
+
+El único operador productivo es el padre del responsable. Se coordinará la pausa cuando no queden notas activas para estrenar una base. No se migrarán notas antiguas ni se exigirán IDs comunes entre versiones. El tratamiento por tipo de maestro sigue abierto. [Continuidad y corte](../development/continuidad-y-datos.md)
+
+### 3.6 Devoluciones e historial individual de recargas
+
+El 08/12/2026 producto confirmó que la devolución al cierre son las unidades sin vender. Entregadas = inicial + suma de todas las recargas. Vendidas = entregadas − devueltas. Se admite desde cero hasta la totalidad entregada, inclusive. Con 10 iniciales, 5 adicionales y 3 devueltas se venden 12. La propuesta de unidades enteras queda en D04.
+
+RF-09 exige distinguir cada entrega adicional y conservar su relación con la nota en v2 (RF-08), independiente del depósito (RF-06). Recuperar un borrador o reenviar tras una respuesta perdida debe reconocer la misma intención (RF-07). Bajo RF-05, recarga y finalización muestran únicamente datos operativos y cantidades acumuladas. La propuesta para detalles de activas y finalizadas es un resumen inicial/recargado/entregado y una sección desplegable por fecha, hora, productos y cantidades. La presentación y los roles quedan por acordar. La factura conserva su alcance financiero. [Diseño a evaluar](../architecture/arquitectura-objetivo.md) · [Aceptación C14](../testing/estrategia-y-aceptacion.md)
 
 ## 4. Reglas no negociables de operación y seguridad
 
@@ -130,11 +140,11 @@ Las ramas son nombres sugeridos; crear una por tarea aprobada desde `dev` actual
 | 1 | `fix/environment-isolation` | Entornos reproducibles, configuración validada, aislamiento de DB y DNS local configurable. |
 | 2a | `test/characterization` | Línea de base de contratos y flujos críticos sin datos reales. |
 | 2b | `fix/backend-authorization` y ramas de seguridad acotadas | Seguridad efectiva en backend, sesiones compatibles, proyecciones de usuarios y pruebas negativas. |
-| 3 | `fix/inventory-consistency` (dividir por flujo) | Stock consistente, reintentos seguros, precios históricos, reglas de corrección aprobadas. |
+| 3 | B04/B05, por operación | Retirar dependencias del depósito, proteger cantidades de notas y liquidaciones ante fallo, concurrencia y repetición. |
 | 4 | `refactor/backend-architecture` (por módulo) | Backend organizado, manejo de errores y validación, separación de arranque, contratos documentados. |
-| 5 | `refactor/frontend-architecture` (por pantalla/dominio) | Servicios HTTP, componentes, formularios y sesión organizados, sin rediseño masivo simultáneo. |
-| 6a | `feature/note-shifts` | Turnos Día/Noche compatibles con historial. |
-| 6b | `refactor/remove-weather` | Retiro funcional del clima sin pérdida histórica. |
+| 5 | `refactor/frontend-architecture` | Servicios HTTP, sesión, formularios y recuperación automática de borradores por recorrido. |
+| 6a | `feature/note-shifts` | Turnos Día/Noche en notas de la nueva base. |
+| 6b | `refactor/remove-weather` | Esquema y consumidores v2 sin clima. |
 | 6c | `feature/product-categories` | Helados/Golosinas en todo el recorrido operativo. |
 | 7 | `feature/ui-redesign` (dividir por módulo) | Implementación integral de Mobile First, con interfaz responsiva y accesible en celulares, tablets y computadoras. |
 | 8 | `chore/ci-quality` (iniciar controles mínimos antes, consolidar aquí) | CI, pruebas completas, operación, respaldos y preparación de release. |
@@ -150,22 +160,22 @@ Las ramas son nombres sugeridos; crear una por tarea aprobada desde `dev` actual
 
 ### Fases 1–3 — Seguridad y operación antes de cambios estructurales amplios
 
-- Entornos: validar configuración antes de conectar; evitar nombre de DB fijo; separar secretos y usuarios de desarrollo/producción; establecer puerto y orígenes coherentes con Vite; distinguir configuración build/runtime y documentar despliegue real. No cambiar nombre de DB productiva. El error SRV observado en Node.js requiere diagnóstico; considerar la solución optativa de ServiciosEnc (`node:dns`) solo tras probarla y limitarla a desarrollo. Documentar comportamiento y rollback. Revisar inicialización de administrador y preferir aprovisionamiento explícito.
+- Entornos: validar configuración antes de conectar; evitar nombre de DB fijo; separar secretos y usuarios de desarrollo/producción; establecer puerto y orígenes coherentes con Vite; distinguir configuración build/runtime y documentar despliegue real. B01 admite hoy únicamente `Heladeria` en producción. Revisar esa restricción para el corte a la base nueva con autorización propia. El error SRV observado en Node.js requiere diagnóstico; considerar la solución optativa de ServiciosEnc (`node:dns`) solo tras probarla y limitarla a desarrollo. Documentar comportamiento y rollback. Revisar inicialización de administrador y preferir aprovisionamiento explícito.
 - Pruebas: caracterizar contratos y comportamiento vigente, sin convertir defectos conocidos en requisitos permanentes. Incorporar pruebas positivas y negativas de autorización, validaciones, reintentos, concurrencia e integridad. Separar app de listen cuando resulte necesario para probar sin bootstrap. Introducir controles mínimos de lint/build/test en CI desde temprano, conforme se autoricen las tareas.
 - Seguridad: los routers de negocio de Heladeria fueron observados sin autorización efectiva. Definir matriz de roles `administrador`, `usuario`, `supervisor` y alcance por operación. No inferir permisos definitivos. Revisar tokens, expiración, manejo de sesión, proyecciones de usuarios (sin hashes), CORS y CSRF si se adoptan cookies. Planificar compatibilidad y pruebas del cliente y API; no cambiar contratos de sesión sin aprobación.
-- Integridad: tratar stock negativo, saldo insuficiente, escrituras parciales, concurrencia, doble cierre, devolución negativa, anulación y correcciones históricas como prioridades. Definir invariantes y conservar los tres importes existentes (costo, base, venta); no cambiar fórmulas ni reinterpretar ganancias sin validación del responsable. Evaluar transacciones MongoDB según topología real y actualizaciones condicionales, idempotencia y compensaciones. No prometer atomicidad sin pruebas.
+- Integridad de notas (B04/B05). Retirar cajas y movimientos de depósito. Validar todos los renglones antes de confirmar, incluida la devolución. Evaluar control de versión, guarda de estado y reconocimiento de solicitudes repetidas. Conciliar costo, base y venta con D05. Ensayar fallos y concurrencia antes de atribuir garantías al motor.
 
 ### Fases 4–5 — Refactorizaciones
 
-Migrar módulo por módulo manteniendo contrato y comportamiento. Revisar imports, casing para Linux, nombres, duplicación, errores, responsabilidades y dependencias no utilizadas. Aplicar SOLID, DRY, KISS y YAGNI según necesidad concreta. Definir validación de entradas (considerar Zod), consumir datos validados, proyectar salidas y mantener códigos HTTP y mensajes compatibles. Documentar API/OpenAPI verificable, no solo dependencias. En frontend, aprovechar MUI existente salvo decisión distinta; separar servicios Axios, sesión, layout y lógica de formularios, manteniendo rutas y flujos. Actualizaciones mayores de React, Express, Vite u otras bibliotecas se planifican por separado.
+Migrar módulo por módulo manteniendo contrato y comportamiento. Revisar imports, casing para Linux, nombres, duplicación, errores, responsabilidades y dependencias no utilizadas. Aplicar SOLID, DRY, KISS y YAGNI según necesidad concreta. Definir validación de entradas (considerar Zod), consumir datos validados, proyectar salidas y mantener códigos HTTP y mensajes compatibles. Documentar API/OpenAPI verificable, no solo dependencias. En frontend, aprovechar MUI existente salvo decisión distinta; separar servicios Axios, sesión, layout y lógica de formularios, manteniendo rutas y flujos. Priorizar RF-07 al comenzar B07 una vez disponibles identidad y confirmación de operaciones. Evaluar un piloto anticipado en creación según D12. Actualizaciones mayores de React, Express, Vite u otras bibliotecas se planifican por separado.
 
 ### Fases 6–7 — Funcionalidades y diseño
 
-Implementar RF-01 a RF-05 según decisiones y criterios de la sección 3. Cada funcionalidad incluye contratos, datos históricos, validaciones y pruebas de regresión. Para UI, inventariar pantallas y problemas actuales; presentar propuesta visual y flujo de navegación antes de rediseñar. Crear un tema consistente (tipografía, espaciado, colores, estados, formularios, tablas), mejorar carga/vacío/error y feedback, accesibilidad de teclado y foco, contraste y adaptación desde celulares a tablets y computadoras. No asumir identidad visual nueva ni quitar funciones. Validar con el responsable mediante capturas o prototipos y casos de uso reales. Verificar impresión/descarga de comprobantes y vistas por rol.
+Completar RF-01–RF-03 sobre el esquema nuevo, sin poblar documentos de la base anterior. Validar RF-04–RF-07 en la experiencia móvil. Cada funcionalidad incluye contratos, validaciones e historia generada en v2. Para UI, inventariar pantallas y problemas actuales; presentar propuesta visual y flujo de navegación antes de rediseñar. Crear un tema consistente (tipografía, espaciado, colores, estados, formularios, tablas), mejorar carga/vacío/error y feedback, accesibilidad de teclado y foco, contraste y adaptación desde celulares a tablets y computadoras. No asumir identidad visual nueva ni quitar funciones. Validar con el responsable mediante capturas o prototipos y casos de uso reales. Verificar impresión/descarga de comprobantes y vistas por rol.
 
 ### Fase 8 — Entrega controlada
 
-CI con instalación reproducible, lint, build y pruebas autorizadas; configuración de despliegue documentada, monitoreo y gestión de errores sin secretos. Antes de release: copia de seguridad autorizada, restauración ensayada en entorno aislado, compatibilidad entre versiones, migraciones no destructivas/idempotentes si se requieren, reconciliación de cantidades e importes, plan de reversión de aplicación y de datos por separado. El responsable autoriza PR, merge y despliegue. No ejecutar producción desde Codex.
+B12 consolida CI por paquete, lint, build, pruebas autorizadas, monitoreo y gestión de errores sin secretos. Coordina artefactos, pausa y corte a una base independiente. Verificar respaldo mediante restauración aislada, nombre admitido por B01, credenciales por ambiente y decisión sobre maestros. Contemplar operaciones ya registradas en v2 antes de revertir. El responsable autoriza PR, integración y despliegue. [Procedimiento propuesto](../development/continuidad-y-datos.md)
 
 ## 7. Skills iniciales y reglas permanentes
 
@@ -186,11 +196,10 @@ Agregar `ui-ux-design` cuando se apruebe el rediseño y una skill de entornos si
 
 Registrar estas preguntas como bloqueos para la fase correspondiente, no para la preparación documental. No decidir unilateralmente reglas que cambien el negocio:
 
-- Turnos: ¿selección manual o automática? ¿Existe horario límite, turno nocturno que cruza medianoche, posibilidad de cambiar turno después de abrir o finalizar y múltiples notas por vendedor? ¿Se requiere filtro, columna y comprobante? ¿Cómo representar notas antiguas sin turno?
-- Productos: ¿todos los productos existentes son helados? ¿Golosinas usan cajas y unidades de igual forma, y costo, base y venta? ¿La categoría aparece en factura, filtros o totales separados? ¿Puede cambiarse la categoría después de vender un producto y cómo debe verse el historial?
-- Clima: se propone retirarlo de la operación nueva sin borrar historial. ¿Hay que ocultarlo también en el detalle histórico/comprobante? ¿Se autorizará alguna eliminación física posterior?
-- Permisos: operaciones autorizadas por rol; acceso a importes, notas, correcciones, usuarios y playas; actores responsables de cambios.
-- Inventario: stock insuficiente, unidades enteras, depósito común o por playa, anulaciones, correcciones, reintentos, concurrencia y registro de autor.
+- D06 y D08 cubren asignación de turno, día de negocio, presentación de categorías y posible utilidad de las unidades por caja fuera del depósito.
+- D02/D03 cubren permisos y sesión. D04/D05 cubren unidades, correcciones, anulación y liquidación. D07 queda resuelta para el esquema v2.
+- D12 cubre tecnología y adelanto de borradores. D13 cubre maestros, D01/D11 el nombre productivo, archivo, respaldo y reversión con operaciones posteriores.
+
 - Finanzas: significado de costo/base/venta, ganancia, precios de apertura/recarga/cierre, correcciones de datos históricos y naturaleza del comprobante. No asumir validez fiscal del documento llamado factura.
 - Operación: topología real de producción, despliegues, credenciales de desarrollo limitadas, respaldo, restauración y clientes que consumen la API.
 - UI: identidad visual, orden de los recorridos a prototipar en celular y preferencias de diseño. Confirmar si se mantiene MUI antes de cambiar biblioteca.
@@ -207,6 +216,8 @@ Registrar estas preguntas como bloqueos para la fase correspondiente, no para la
 
 Una tarea se considera lista para revisión cuando cumple criterios de aceptación, conserva compatibilidad acordada, no introduce secretos, tiene validaciones y pruebas proporcionales con evidencia, documentación actualizada, riesgos conocidos y una estrategia de reversión cuando corresponde. No equivale a desplegada ni aprobada.
 
-## 10. Primera instrucción concreta
+## 10. Punto de revisión vigente
 
-Ejecutar exclusivamente la fase 0. Antes de escribir, verificar que estás en `C:\Pagina Helados\Heladeria`, en `docs/project-foundation`, y que los informes indicados están disponibles. Si hay archivos faltantes o restricciones, registrarlos y continuar con la preparación que pueda sustentarse. Si la rama no corresponde, no cambiarla: informar al responsable. No tocar el código de la aplicación ni bases de datos. No modificar las reglas de permisos del sandbox. Preparar los documentos e instrucciones de la fase 0 y detenerse. La fase 1 y las siguientes requieren aprobación separada.
+En `test/characterization` producto aprobó los cinco bloques de B02. La revisión final cubre 22 casos y 77 pruebas obligatorias. La integración y la Fase 2B requieren autorizaciones explícitas. [Dictamen de entrega](../reports/fase-2a-revision-final-b02.md). [Matriz B02](../reports/fase-2a-plan-caracterizacion.md) · [Informe del quinto bloque](../reports/fase-2a-05-caracterizacion-recorridos-frontend.md)
+
+Para las fases posteriores a 2A, producto aprobó planificar integración con MongoDB real en `Heladeria-test`, junto a la regresión aislada y validaciones funcionales en `Heladeria-dev`. La producción actual se excluye. Operación y responsable revisarán preparación, aislamiento, permisos y red antes de autorizar una ejecución concreta. [Ambientes](../development/ambientes.md) · [Estrategia](../testing/estrategia-y-aceptacion.md)

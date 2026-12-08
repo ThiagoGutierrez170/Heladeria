@@ -1,18 +1,10 @@
 ---
 name: security-review
-description: Revisa defensivamente sesión, autorización por operación y exposición de datos en cambios de la API o la SPA de Heladeria.
+description: Revisa sesiones, autorizacion por operacion y exposicion de datos en API y SPA.
 ---
 
 # security-review
 
-Revisa defensivamente sesión, autorización por operación y exposición de datos en cambios de la API o la SPA de Heladeria.
-
-## Procedimiento
-
-1. Trazar desde el montaje en server.js hasta el handler. Anotar actor, operación, objeto, ámbito de playa y campos consultables según la matriz aprobada. Registrar los permisos sin definición.
-2. Revisar origen y vigencia del rol, expiración, cierre de sesión y tratamiento de fallos de red. Si se proponen cookies, documentar orígenes, CSRF y transición del transporte actual.
-3. Comprobar proyecciones positivas en alta, detalle, edición y lista de usuarios, además de las vistas financieras. Revisar que logs y errores excluyan material de autenticación. Usar casos sintéticos en el entorno autorizado.
-
-## Criterio de finalización
-
-Tabla operación/control/evidencia con casos de sesión ausente, vencida, actor permitido y actor fuera de ámbito. Cada exposición tiene ubicación, efecto, medida defensiva y estado de verificación.
+1. Desde el montaje hasta el handler, contrastar actor, objeto, playa y campos con la matriz aprobada. Verificar origen del rol, expiracion, cierre de sesion y fallos de red. Si cambia el transporte a cookies, evaluar origenes, CSRF y transicion.
+2. Revisar proyecciones de usuarios y vistas financieras, logs y errores. Cubrir sesion ausente o vencida, actor permitido y actor fuera de ambito.
+3. Cerrar con evidencia por operacion, ubicacion, severidad, impacto y correccion propuesta de cada hallazgo.

@@ -1,18 +1,10 @@
 ---
 name: database-integrity
-description: Evalúa operaciones MongoDB que mueven stock, liquidan notas o afectan la lectura de documentos históricos.
+description: Revisa escrituras de notas, liquidaciones y compatibilidad de esquemas MongoDB.
 ---
 
 # database-integrity
 
-Evalúa operaciones MongoDB que mueven stock, liquidan notas o afectan la lectura de documentos históricos.
-
-## Procedimiento
-
-1. Dibujar el movimiento físico entre depósito y vendedor. Anotar documentos tocados, estado previo, identificadores, recargas y valores de costo, base y venta pertinentes.
-2. Para la operación propuesta escribir una conciliación numérica antes/después. Examinar concurrencia, fallo entre escrituras y repetición tras respuesta perdida. La confirmación de topología precede a cualquier garantía transaccional.
-3. Para cambios de esquema comprobar lector anterior/nuevo, ref Helado, colección efectiva y ausencia de campos. Una clasificación o precio desconocidos requieren resolución explícita. Preparar corte, restauración aislada y conciliación antes de proponer una migración.
-
-## Criterio de finalización
-
-Ficha con invariantes, ejemplo, discrepancias, medida de recuperación y evidencia pendiente. Una migración solo puede pasar a ejecución tras revisión separada de permisos, respaldo, ensayo y reversión.
+1. Conciliar cantidades e importes de costo, base y venta. Incluir el deposito mientras participe en la operacion. Examinar concurrencia, fallos parciales, idempotencia y reintentos. Verificar topologia antes de afirmar garantias transaccionales.
+2. Contrastar lectores, referencias, campos ausentes e identificadores. Diferenciar compatibilidad dentro de cada version de la compatibilidad entre v1 y v2. No preservar dependencias heredadas cuya retirada este aprobada.
+3. Para cambios de datos, definir respaldo, ensayo aislado, corte, conciliacion y reversion. Cerrar con invariantes, diferencias observadas y evidencia pendiente.

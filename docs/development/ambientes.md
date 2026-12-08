@@ -4,7 +4,7 @@ B01 configura el destino y valida el arranque en `server/`. El backend carga dot
 
 ## Configuración manual por ambiente
 
-| Clave | Desarrollo local · archivo del paquete | Railway · futuro despliegue |
+| Clave | Desarrollo local · archivo del paquete | Producción · contrato actual de B01 |
 |---|---|---|
 | `NODE_ENV` | Agregar `development` en `server/.env`. | API: establecer `production`. |
 | `PORT` | Cambiar el antiguo 5000 a **8000** en el servidor. Si se omite en desarrollo usa 8000. Vite escucha exclusivamente en 5000 y reenvía `/api` a 8000. | API: usar el puerto válido inyectado por la plataforma y alinear el enrutamiento del servicio. Producción y pruebas requieren puerto explícito entre 1 y 65535. |
@@ -29,8 +29,18 @@ Para el antecedente Windows `querySrv ECONNREFUSED`, B01 conserva el resolver de
 
 ## Pruebas, operación y reversión
 
+Producto aprobó para después de Fase 2A combinar las suites aisladas con integración sobre MongoDB real. El destino de desarrollo y de validaciones manuales es `Heladeria-dev`. Las pruebas automáticas conectadas usarán datos sintéticos en `Heladeria-test`. La producción actual `Heladeria` queda excluida. La aprobación es de planificación.
+
+Antes del primer ensayo conectado, el responsable y operación deberán verificar permisos efectivos de la identidad de pruebas y aislamiento entre bases, configurar el ambiente de test, acordar la preparación y limpieza de fixtures exclusivos de cada ejecución y revisar los permisos de red de Codex. Se requiere autorización específica del responsable para ejecutar contra el destino validado. [Estrategia de pruebas](../testing/estrategia-y-aceptacion.md)
+
 Las pruebas unitarias usan objetos en memoria y dobles para DNS, conexión, alta y escucha. El modo `test` requiere `Heladeria-test`. Ejecutar `node --test tests/environment.test.js` desde `server/` y `node --test tests/apiBaseUrl.test.js` desde `cliente/`. Ninguna prueba necesita un servicio levantado.
 
 Para un arranque local autorizado se usa `npm.cmd run dev` en cada paquete. Express conecta y luego invoca el inicializador actual antes de escuchar. Este busca por correo y puede crear una cuenta con rol administrador. Si falta un campo retorna y si encuentra ese correo conserva la cuenta. Captura errores de alta, por lo que el hecho de que el servidor escuche no acredita acceso administrativo. [Inicializador](../../server/config/initAdmin.js)
 
 Antes de promover, operación confirma D01, las raíces `server/` y `cliente/`, puertos, orígenes, acceso y usuarios Atlas. API usa `npm start` desde su paquete. El cliente se construye con `npm run build` y sirve `cliente/dist/` con reenvío de rutas apropiado. Validar primero la compatibilidad del artefacto y de las variables para cada ambiente. Ante fallo, detener la promoción y recuperar la pareja anterior de artefacto y configuración verificados para ese mismo ambiente. El conector de la revisión de partida fija `Heladeria-dev`: verificar el destino efectivo del artefacto productivo antes de cualquier reversión. Investigar por separado una cuenta ya creada. [D01](../roadmap/decisiones-pendientes.md) · [Plan B01](../reports/fase-1-plan-ambientes.md)
+
+## Nueva base de producción (RF-08)
+
+La tabla describe el validador vigente. `server/config/environment.js` vincula desarrollo a `Heladeria-dev`, pruebas a `Heladeria-test` y producción a `Heladeria`. La decisión de estrenar base exige revisar después la restricción B01. `Heladeria-v2` es un candidato pendiente de D01/D11. Cambiar ahora solo la variable de nombre impediría el arranque con ese candidato.
+
+Antes del despliegue, aprobar el destino exacto y el cambio acotado del validador junto con sus pruebas futuras de rechazo de destinos cruzados. Conservar en esta revisión las 33 pruebas B01. Proponer identidad productiva nueva e independiente, archivo anterior con acceso restringido y credenciales separadas por ambiente. La configuración efectiva de Railway/producción y los privilegios exclusivos de desarrollo en Atlas siguen pendientes de acreditación por operación. [Corte y reversión](continuidad-y-datos.md)

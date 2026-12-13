@@ -11,7 +11,7 @@ B01 configura el destino y valida el arranque en `server/`. El backend carga dot
 | `MONGODB_URI` | Usar el nombre exacto en servidor. Si existe el antiguo `MONGO_URI`, trasladar manualmente la URI local autorizada a esta clave. | API: mantener la URI privada de la identidad productiva verificada. |
 | `MONGODB_DB_NAME` | Agregar exactamente `Heladeria-dev`. | API: configurar `Heladeria` solo tras confirmar el nombre real. Es el único nombre productivo admitido por esta revisión. |
 | `MONGODB_ALLOWED_HOSTS` | Agregar exclusivamente las semillas aprobadas de desarrollo. | API: agregar las semillas del inventario productivo validado. Un valor vacío impide el arranque. |
-| `JWT_SECRET` | Conservar o configurar la firma privada local, independiente de producción. | API: conservar la firma vigente para mantener sesiones. Obligatoria en todos los modos. |
+| `JWT_SECRET` | Conservar o configurar la firma privada local, independiente de producción. | API: conservar la firma privada vigente. Rotarla invalida los JWT existentes. La transición a D03 requiere nuevo login para tokens antiguos incluso conservando la firma. Obligatoria en todos los modos. |
 | `CORS_ORIGINS` | Usar `http://localhost:5000` (predeterminado local). Si se usa otro origen como `http://127.0.0.1:5000`, incluirlo explícitamente. | API: listar orígenes HTTPS canónicos exactos de las SPA autorizadas, separados por coma, sin ruta ni barra final. |
 | `DEV_DNS_SERVERS` | Omitir o dejar vacío. Ante una necesidad confirmada con SRV, indicar IP de resolutores autorizados separadas por coma. | API: omitir. Un valor activo impide arrancar en producción o pruebas. |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_USERNAME` | Conservar los valores locales si ya se usa el bootstrap. Un alta inicial requiere los tres. | API: conservar la configuración existente. Confirmar el acceso y la recuperación con operación. |
@@ -29,9 +29,9 @@ Para el antecedente Windows `querySrv ECONNREFUSED`, B01 conserva el resolver de
 
 ## Pruebas, operación y reversión
 
-Producto aprobó para después de Fase 2A combinar las suites aisladas con integración sobre MongoDB real. El destino de desarrollo y de validaciones manuales es `Heladeria-dev`. Las pruebas automáticas conectadas usarán datos sintéticos en `Heladeria-test`. La producción actual `Heladeria` queda excluida. La aprobación es de planificación.
+Decisión aprobada el 08/12/2026. Heladeria-dev es el destino para desarrollo y pruebas controladas con datos sintéticos descartables. Se pospone Heladeria-test. Las suites aisladas siguen siendo la base de regresión y producción queda excluida.
 
-Antes del primer ensayo conectado, el responsable y operación deberán verificar permisos efectivos de la identidad de pruebas y aislamiento entre bases, configurar el ambiente de test, acordar la preparación y limpieza de fixtures exclusivos de cada ejecución y revisar los permisos de red de Codex. Se requiere autorización específica del responsable para ejecutar contra el destino validado. [Estrategia de pruebas](../testing/estrategia-y-aceptacion.md)
+Antes del primer ensayo conectado, el responsable y operación deberán verificar permisos efectivos de la identidad de pruebas y aislamiento entre bases, verificar la configuración de desarrollo de B01 para Heladeria-dev, acordar la preparación y limpieza limitada a fixtures identificados por ejecución, sin vaciar colecciones compartidas y revisar los permisos de red de Codex. Se requiere autorización específica del responsable para ejecutar contra el destino validado. [Estrategia de pruebas](../testing/estrategia-y-aceptacion.md)
 
 Las pruebas unitarias usan objetos en memoria y dobles para DNS, conexión, alta y escucha. El modo `test` requiere `Heladeria-test`. Ejecutar `node --test tests/environment.test.js` desde `server/` y `node --test tests/apiBaseUrl.test.js` desde `cliente/`. Ninguna prueba necesita un servicio levantado.
 

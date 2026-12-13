@@ -10,7 +10,7 @@ for (const supervisor of [false, true]) {
         });
         const anterior = otra(101, '13');
         const intermedia = otra(102, '14');
-        const db = await historia(t, { notas: [
+        const db = await historia(t, { rol: supervisor ? 'supervisor' : 'usuario', notas: [
             anterior, otra(103, '14', { estado: 'activo' }), otra(104, '12'),
             liquidacion(), otra(105, '17'), otra(106, '14', { playa: 'San José' }), intermedia,
         ] });
@@ -69,7 +69,7 @@ test('T15–T17 · tres vistas de la misma nota finalizada y factura tras cambia
     assert.deepEqual(cabecera, { vendedor: { _id: V, ...persona }, playa: 'Evento', clima: 'nublado', fecha, totalGeneralVenta: 40 });
     assert.equal(detallesVenta.length, 1);
     const { subtotalVenta, ...fila } = detallesVenta[0];
-    assert.equal(typeof subtotalVenta, 'number');
+    assert.equal(subtotalVenta, null);
     assert.deepEqual(fila, { nombre: producto.nombre, imagen: producto.imagen, cantidadVendida: 8 });
     comprobarReferencia(db.consultas.slice(desdeSupervisor), 'Helado', H1, { nombre: 1, imagen: 1 });
     comprobarReferencia(db.consultas.slice(desdeSupervisor), 'Vendedor', V, { nombre: 1, apellido: 1 });

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 //import axios from 'axios';
 import api from '../../utils/api';
 import { useNavigate } from 'react-router-dom';
@@ -30,13 +30,6 @@ const CrearUsuario = () => {
     const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
 
-    useEffect(() => {
-        const rolUsuario = localStorage.getItem('rol');
-        if (rolUsuario !== 'administrador') {
-            alert('Acceso no autorizado');
-            navigate('/');
-        }
-    }, [navigate]);
 
     const handleChange = (e) => {
         setUsuario({ ...usuario, [e.target.name]: e.target.value });

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import {
     AppBar,
     Box,
@@ -22,15 +22,13 @@ import PeopleIcon from '@mui/icons-material/People'; // Icono para Vendedores
 import NoteIcon from '@mui/icons-material/Note'; // Icono para Notas
 import PersonIcon from '@mui/icons-material/Person'; // Icono para Usuarios
 import AssignmentIcon from '@mui/icons-material/Assignment'; // Icono para Registro de Notas
-import Swal from 'sweetalert2';
+import { iniciarCierre } from '../../utils/useSesion';
 import './Navbar.css';
 
-const Navbar = () => {
+const Navbar = ({ usuarioRol }) => {
     const [anchorElUser, setAnchorElUser] = useState(null);
     const [drawerOpen, setDrawerOpen] = useState(false);
 
-    const usuarioRol = localStorage.getItem('rol');
-    const navigate = useNavigate();
 
     // Función para abrir/cerrar el menú lateral
     const toggleDrawer = () => {
@@ -54,17 +52,14 @@ const Navbar = () => {
 
     // Función para cerrar sesión
     const handleLogout = () => {
-        localStorage.removeItem('token');
-        localStorage.removeItem('rol');
-        Swal.fire('Sesión cerrada correctamente', '', 'success');
-        navigate('/login');
+        iniciarCierre();
     };
 
     return (
         <Box sx={{ display: 'flex' }}>
             <AppBar position="fixed" sx={{ zIndex: 1201 }}>
                 <Toolbar>
-                    <IconButton size="large" color="inherit" aria-label="menu" onClick={toggleDrawer} edge="start">
+                    <IconButton size="large" color="inherit" aria-label="Menú de navegación" onClick={toggleDrawer} edge="start">
                         <MenuIcon />
                     </IconButton>
                     <IceCreamIcon sx={{ ml: 2, mr: 1 }} />
@@ -78,7 +73,7 @@ const Navbar = () => {
                     </Typography>
                     <Box sx={{ flexGrow: 0 }}>
                         <Tooltip title="Abrir configuración">
-                            <IconButton onClick={handleOpenUserMenu} sx={{ p: 0 }}>
+                            <IconButton aria-label="Menú de sesión" onClick={handleOpenUserMenu} sx={{ p: 0 }}>
                                 <Avatar alt="Usuario" src="/static/images/avatar/2.jpg" />
                             </IconButton>
                         </Tooltip>
@@ -142,7 +137,7 @@ const Navbar = () => {
                         )}
 
                         {/* Submenú para supervisor - Registros Finalizados */}
-                        {usuarioRol === 'supervisor' && (
+                        {(usuarioRol === 'supervisor' || usuarioRol === 'administrador') && (
                             <ListItem disablePadding>
                                 <ListItemButton component={Link} to="/S-registro-finalizados" onClick={closeDrawer}>
                                     <AssignmentIcon sx={{ mr: 2 }} />

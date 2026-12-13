@@ -12,12 +12,10 @@ const NotaActiva = () => {
     const { id } = useParams();
     const [nota, setNota] = useState(null);
     const navigate = useNavigate();
-    const [usuarioRol, setUsuarioRol] = useState(localStorage.getItem('rol'));
 
     useEffect(() => {
         const fetchNotaDetalle = async () => {
             try {
-                setUsuarioRol(localStorage.getItem('rol'));
                 const response = await api.get(`/nota/activas/${id}`);
                 setNota(response.data);
             } catch (error) {
@@ -159,9 +157,8 @@ const NotaActiva = () => {
                 <Grid item xs={6} sm={4}><Button fullWidth variant="contained" color="primary" onClick={handleEditar}>Editar</Button></Grid>
                 <Grid item xs={6} sm={4}><Button fullWidth variant="contained" color="secondary" onClick={handleRecargarCatalogo}>Recargar</Button></Grid>
                 <Grid item xs={6} sm={4}><Button fullWidth variant="contained" color="warning" onClick={handleDescargarImagen}>Imagen</Button></Grid>
-                {usuarioRol === 'administrador' && (
                     <Grid item xs={6} sm={4}><Button fullWidth variant="contained" color="error" onClick={handleEliminar}>Eliminar</Button></Grid>
-                )}
+
                 <Grid item xs={6} sm={4}><Button fullWidth variant="contained" color="success" onClick={handleFinalizarNota}>Finalizar</Button></Grid>
             </Grid>
         </Container>

@@ -33,8 +33,8 @@ const Crear = async (req, res) => {
         });
 
         res.status(201).json(nuevaNota);
-    } catch (error) {
-        res.status(400).json({ error: 'Error al crear la nota', detalle: error.message });
+    } catch {
+        res.status(400).json({ error: 'Error al crear la nota', detalle: 'No se pudo completar la operación.' });
     }
 };
 
@@ -43,8 +43,8 @@ const ListaNotasActivas = async (req, res) => {
     try {
         const notasActivas = await Nota.find({ estado: 'activo' }).populate('vendedor_id', 'nombre apellido');
         res.status(200).json(notasActivas);
-    } catch (error) {
-        res.status(500).json({ error: 'Error al obtener notas activas', detalle: error.message });
+    } catch {
+        res.status(500).json({ error: 'Error al obtener notas activas', detalle: 'No se pudo completar la operación.' });
     }
 };
 
@@ -54,7 +54,7 @@ const TraerNotaActiva = async (req, res) => {
         const { id } = req.params;
 
         // Obtén la nota activa junto con los detalles del catálogo
-        const notaActiva = await Nota.findById(id)
+        const notaActiva = await Nota.findOne({ _id: id, estado: 'activo' })
             .populate('vendedor_id', 'nombre apellido')
             .populate('catalogo.helado_id', 'nombre imagen'); // Asegura que los helados están poblados
 
@@ -83,9 +83,9 @@ const TraerNotaActiva = async (req, res) => {
             ...notaActiva.toObject(),
             catalogo: catalogoConCantidadTotal,
         });
-    } catch (error) {
-        console.error('Error al obtener la nota activa:', error);
-        res.status(500).json({ error: 'Error al obtener la nota activa', detalle: error.message });
+    } catch {
+
+        res.status(500).json({ error: 'Error al obtener la nota activa', detalle: 'No se pudo completar la operación.' });
     }
 };
 
@@ -152,8 +152,8 @@ const RecargarCatalogo = async (req, res) => {
 
         await nota.save();
         res.status(200).json({ mensaje: 'Catálogo recargado exitosamente', nota });
-    } catch (error) {
-        res.status(500).json({ error: 'Error al recargar catálogo', detalle: error.message });
+    } catch {
+        res.status(500).json({ error: 'Error al recargar catálogo', detalle: 'No se pudo completar la operación.' });
     }
 };
 
@@ -251,9 +251,9 @@ const EditarNotaActiva = async (req, res) => {
 
         await nota.save();
         res.status(200).json({ mensaje: 'Nota activa actualizada exitosamente', nota });
-    } catch (error) {
-        console.error(error);
-        res.status(500).json({ error: 'Error al editar la nota activa', detalle: error.message });
+    } catch {
+
+        res.status(500).json({ error: 'Error al editar la nota activa', detalle: 'No se pudo completar la operación.' });
     }
 };
 
@@ -313,8 +313,8 @@ const ListaNotasFinalizada = async (req, res) => {
             totalPages: Math.ceil(totalNotas / parseInt(limit)),
             currentPage: parseInt(page)
         });
-    } catch (error) {
-        res.status(500).json({ error: 'Error al obtener notas finalizadas', detalle: error.message });
+    } catch {
+        res.status(500).json({ error: 'Error al obtener notas finalizadas', detalle: 'No se pudo completar la operación.' });
     }
 };
 
@@ -343,6 +343,7 @@ const ListaNotasSupervisor = async (req, res) => {
         }
 
         const notasFinalizadas = await Nota.find(query)
+            .select('vendedor_id playa createdAt totalVenta')
             .populate('vendedor_id', 'nombre apellido')
             .sort({ createdAt: -1 })
             .skip(skip)
@@ -364,7 +365,7 @@ const ListaNotasSupervisor = async (req, res) => {
             totalPages: Math.ceil(totalNotas / parseInt(limit)),
             currentPage: parseInt(page)
         });
-    } catch (error) {
+    } catch {
         res.status(500).json({ error: 'Error al obtener listado' });
     }
 };
@@ -419,9 +420,9 @@ const TraerFactura = async (req, res) => {
             clima: nota.clima,
             createdAt: nota.createdAt 
         });
-    } catch (error) {
-        console.error('Error al generar la factura:', error);
-        res.status(500).json({ error: 'Error al generar la factura', detalle: error.message });
+    } catch {
+
+        res.status(500).json({ error: 'Error al generar la factura', detalle: 'No se pudo completar la operación.' });
     }
 };
 
@@ -472,16 +473,17 @@ const DetalleNota = async (req, res) => {
             clima: nota.clima,
             fecha: nota.createdAt
         });
-    } catch (error) {
-        console.error(error);
-        res.status(500).json({ error: 'Error al obtener el detalle de la nota', detalle: error.message });
+    } catch {
+
+        res.status(500).json({ error: 'Error al obtener el detalle de la nota', detalle: 'No se pudo completar la operación.' });
     }
 };
 
 const getDetalleNotaSupervisor = async (req, res) => {
     try {
         const { id } = req.params;
-        const nota = await Nota.findById(id)
+        const nota = await Nota.findOne({ _id: id, estado: 'finalizado' })
+            .select('vendedor_id playa clima createdAt totalVenta catalogo.helado_id catalogo.cantidad_vendida')
             .populate('vendedor_id', 'nombre apellido')
             .populate('catalogo.helado_id', 'nombre imagen');
 
@@ -492,8 +494,8 @@ const getDetalleNotaSupervisor = async (req, res) => {
             nombre: item.helado_id.nombre,
             imagen: item.helado_id.imagen,
             cantidadVendida: item.cantidad_vendida,
-            // El supervisor solo ve el subtotal de venta (cantidad * precio_venta)
-            subtotalVenta: item.subtotal 
+            // El esquema conserva el total de venta histórico solo a nivel de nota.
+            subtotalVenta: null
         }));
 
         res.json({
@@ -504,12 +506,12 @@ const getDetalleNotaSupervisor = async (req, res) => {
             detallesVenta,
             totalGeneralVenta: nota.totalVenta // Solo el total final de ventas
         });
-    } catch (error) {
+    } catch {
         res.status(500).json({ error: "Error al obtener detalle para supervisor" });
     }
 };
 
-// Eliminar una nota (solo visible para el administrador)
+// Eliminar una nota
 const Eliminar = async (req, res) => {
     try {
         const { id } = req.params;
@@ -523,8 +525,8 @@ const Eliminar = async (req, res) => {
         }
 
         res.status(200).json({ mensaje: 'Nota eliminada con éxito', notaEliminada });
-    } catch (error) {
-        res.status(500).json({ error: 'Error al eliminar la nota', detalle: error.message });
+    } catch {
+        res.status(500).json({ error: 'Error al eliminar la nota', detalle: 'No se pudo completar la operación.' });
     }
 };
 
@@ -534,11 +536,9 @@ const FinalizarNota = async (req, res) => {
         const { devoluciones } = req.body; // Cantidad devuelta para cada helado
         const { id } = req.params;
 
-        console.log('ID de la nota:', id);
-
         // Encuentra la nota por ID
         const nota = await Nota.findById(id);
-        if (!nota) {
+        if (!nota || nota.estado !== 'activo') {
             return res.status(404).json({ error: 'Nota no encontrada' });
         }
 
@@ -577,8 +577,6 @@ const FinalizarNota = async (req, res) => {
                 acumTotalCosto += vendida * helado.costo;
                 acumTotalBase += vendida * helado.precioBase;
                 acumTotalVenta += vendida * helado.precioVenta;
-            } else {
-                console.log(`Helado con ID ${heladoId} no encontrado`);
             }
         }
 
@@ -592,9 +590,9 @@ const FinalizarNota = async (req, res) => {
         await nota.save();
 
         res.status(200).json({ message: 'Nota finalizada correctamente' });
-    } catch (error) {
-        console.error('Error al finalizar la nota:', error);
-        res.status(500).json({ error: 'Error interno en el servidor', detalle: error.message });
+    } catch {
+
+        res.status(500).json({ error: 'Error interno en el servidor', detalle: 'No se pudo completar la operación.' });
     }
 };
 
@@ -673,9 +671,9 @@ const EditarFinalizado = async (req, res) => {
         await nota.save();
 
         res.status(200).json({ mensaje: 'Nota actualizada y recalvulada exitosamente', nota });
-    } catch (error) {
-        console.error('Error al actualizar:', error);
-        res.status(500).json({ error: 'Error al editar la nota', detalle: error.message });
+    } catch {
+
+        res.status(500).json({ error: 'Error al editar la nota', detalle: 'No se pudo completar la operación.' });
     }
 };
 /*

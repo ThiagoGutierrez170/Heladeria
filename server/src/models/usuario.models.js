@@ -4,6 +4,7 @@ const usuarioSchema = new mongoose.Schema({
     nombreUsuario: { type: String, required: true },
     correo: { type: String, required: true, unique: true },
     contraseña: { type: String, required: true },
+    versionSesiones: { type: String, default: null },
     rol: { 
         type: String, 
         enum: ['administrador', 'usuario', 'supervisor'],

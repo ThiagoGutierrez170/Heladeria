@@ -11,8 +11,8 @@ const vendedorController = {
             }
             const nuevoVendedor = await Vendedor.create(req.body);
             return res.status(201).json(nuevoVendedor);
-        } catch (error) {
-            return res.status(400).json({ error: 'Error al crear el vendedor', detalle: error.message });
+        } catch {
+            return res.status(400).json({ error: 'Error al crear el vendedor', detalle: 'No se pudo completar la operación.' });
         }
     },
 
@@ -20,8 +20,8 @@ const vendedorController = {
         try {
             const vendedores = await Vendedor.find().sort({ estado: -1 });
             res.json(vendedores);
-        } catch (error) {
-            res.status(500).json({ error: 'Error al obtener vendedores', detalle: error.message });
+        } catch {
+            res.status(500).json({ error: 'Error al obtener vendedores', detalle: 'No se pudo completar la operación.' });
         }
     },
 
@@ -36,8 +36,8 @@ const vendedorController = {
                 return res.status(404).json({ error: 'Vendedor no encontrado' });
             }
             res.json(vendedor);
-        } catch (error) {
-            res.status(500).json({ error: 'Error al obtener el vendedor', detalle: error.message });
+        } catch {
+            res.status(500).json({ error: 'Error al obtener el vendedor', detalle: 'No se pudo completar la operación.' });
         }
     },
 
@@ -94,7 +94,7 @@ const vendedorController = {
             if (error.code === 11000) {
                 return res.status(400).json({ error: 'El número de CI ya está registrado por otro vendedor.' });
             }
-            return res.status(500).json({ error: 'Error interno al actualizar el vendedor', detalle: error.message });
+            return res.status(500).json({ error: 'Error interno al actualizar el vendedor', detalle: 'No se pudo completar la operación.' });
         }
     },
 
@@ -125,9 +125,9 @@ const vendedorController = {
             }
     
             return res.status(200).json({ mensaje: 'Vendedor eliminado con éxito', vendedorEliminado });
-        } catch (error) {
-            console.error("Error al eliminar el vendedor:", error.message);
-            return res.status(500).json({ error: 'Error al eliminar el vendedor', detalle: error.message });
+        } catch {
+
+            return res.status(500).json({ error: 'Error al eliminar el vendedor', detalle: 'No se pudo completar la operación.' });
         }
     }
 };

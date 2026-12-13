@@ -34,8 +34,8 @@ const initAdmin = async () => {
 
         await nuevoUsuario.save();
         console.log('Usuario administrador creado exitosamente.');
-    } catch (error) {
-        console.error('Error al crear el usuario administrador:', error.message);
+    } catch {
+        console.error('Error al crear el usuario administrador.');
     }
 };
 

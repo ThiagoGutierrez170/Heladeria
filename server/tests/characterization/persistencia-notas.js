@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { aislarPersistencia, solicitar } from '../support/router-aislado.js';
+import { aislarPersistencia, comoRol } from '../support/router-aislado.js';
 
 export const N = '000000000000000000000010';
 export const V = '000000000000000000000020';
@@ -46,8 +46,9 @@ function actualizar(anterior, cambio) {
     return siguiente;
 }
 
-export async function preparar(t, { notas = [], preciosH1 = {} } = {}) {
+export async function preparar(t, { rol = 'usuario', notas = [], preciosH1 = {} } = {}) {
     aislarPersistencia(t);
+    const pedir = await comoRol(t, rol);
     const { default: Helado } = await import('../../src/models/helado.models.js');
     const { default: Vendedor } = await import('../../src/models/vendedor.models.js');
     const { default: Nota } = await import('../../src/models/nota.models.js');
@@ -69,7 +70,10 @@ export async function preparar(t, { notas = [], preciosH1 = {} } = {}) {
         [Helado, productosGuardados, productos],
     ]) {
         for (const doc of iniciales) mapa.set(String(doc._id), copia(doc));
-        t.mock.method(Modelo.collection, 'findOne', async ({ _id }) => copia(mapa.get(String(_id)) ?? null));
+        t.mock.method(Modelo.collection, 'findOne', async ({ _id, estado }) => {
+            const documento = mapa.get(String(_id));
+            return copia(documento && (!estado || documento.estado === estado) ? documento : null);
+        });
         t.mock.method(Modelo.collection, 'updateOne', async (filtro, cambio) => {
             await ganchos[Modelo.modelName]?.(String(filtro._id));
             try {
@@ -117,7 +121,7 @@ export async function preparar(t, { notas = [], preciosH1 = {} } = {}) {
         return copia(anterior);
     });
     return {
-        pedir: (metodo, ruta, body) => solicitar(router, metodo, ruta, { body }),
+        pedir: (metodo, ruta, body) => pedir(router, metodo, ruta, body),
         leer: (id = N) => copia(guardados.get(id) ?? null),
         todas: () => copia([...guardados.values()]),
         stock: id => productosGuardados.get(id).stock,

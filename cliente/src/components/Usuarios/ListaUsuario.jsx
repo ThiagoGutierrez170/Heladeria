@@ -23,20 +23,9 @@ const ListaUsuario = () => {
     const navigate = useNavigate();
 
     useEffect(() => {
-        const token = localStorage.getItem('token');
-        const rolUsuario = localStorage.getItem('rol');
-
-        if (rolUsuario !== 'administrador' || !token) {
-            Swal.fire('Error', `Acceso no autorizado porque no tienes permiso.`, 'error');
-            navigate('/');
-            return;
-        }
-
         const fetchUsuarios = async () => {
             try {
-                const res = await api.get('/usuario/lista', {
-                    headers: { Authorization: `Bearer ${token}` }
-                });
+                const res = await api.get('/usuario/lista');
                 setUsuarios(res.data);
             } catch (error) {
                 console.error("Error al obtener los usuarios", error);

@@ -218,6 +218,8 @@ Una tarea se considera lista para revisión cuando cumple criterios de aceptaci�
 
 ## 10. Punto de revisión vigente
 
-En `test/characterization` producto aprobó los cinco bloques de B02. La revisión final cubre 22 casos y 77 pruebas obligatorias. La integración y la Fase 2B requieren autorizaciones explícitas. [Dictamen de entrega](../reports/fase-2a-revision-final-b02.md). [Matriz B02](../reports/fase-2a-plan-caracterizacion.md) · [Informe del quinto bloque](../reports/fase-2a-05-caracterizacion-recorridos-frontend.md)
+En `test/characterization` producto aprobó los cinco bloques de B02. La revisión final cubre 22 casos y 77 pruebas obligatorias. B02 quedó integrada en la base local de B03 (210a4a8). [Dictamen de entrega](../reports/fase-2a-revision-final-b02.md). [Matriz B02](../reports/fase-2a-plan-caracterizacion.md) · [Informe del quinto bloque](../reports/fase-2a-05-caracterizacion-recorridos-frontend.md)
 
-Para las fases posteriores a 2A, producto aprobó planificar integración con MongoDB real en `Heladeria-test`, junto a la regresión aislada y validaciones funcionales en `Heladeria-dev`. La producción actual se excluye. Operación y responsable revisarán preparación, aislamiento, permisos y red antes de autorizar una ejecución concreta. [Ambientes](../development/ambientes.md) · [Estrategia](../testing/estrategia-y-aceptacion.md)
+Para las fases posteriores a 2A, producto aprobó Heladeria-dev para desarrollo y pruebas controladas con datos descartables. Heladeria-test queda pospuesta. Cada ensayo conectado requiere autorización específica y los controles B01. [Ambientes](../development/ambientes.md) · [Estrategia](../testing/estrategia-y-aceptacion.md)
+
+B03 aplica D02/D03 en API y SPA. Producto aprobó la implementación hasta 2B.5. La entrega hacia `dev` queda pendiente de revisión y aprobación. Las pruebas físicas, visuales y de usabilidad móvil se posponen hasta B11 por el rediseño de la interfaz. El ensayo real con MongoDB requiere autorización específica. Véase la [revisión final de B03](../reports/fase-2b-06-revision-final-b03.md).

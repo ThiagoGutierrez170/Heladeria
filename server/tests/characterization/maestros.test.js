@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import mongoose from 'mongoose';
-import { aislarPersistencia, comoAdministrador } from '../support/router-aislado.js';
+import { aislarPersistencia, comoRol } from '../support/router-aislado.js';
 import { altaYEdicion } from '../support/maestro-en-memoria.js';
 
 let Helado, Vendedor, Nota, productos, vendedores, notas;
@@ -29,113 +29,120 @@ function verificarProducto(producto, nombre, imagen) {
     assert.equal(producto.precioVenta, 5);
 }
 
-test('T06 · alta, lista activa por precio, detalle y edición parcial de producto', async t => {
-    const pedir = comoAdministrador(t);
-    const almacen = altaYEdicion(t, Helado);
-    const producto = {
-        _id: idPrincipal, nombre: 'Producto A', imagen: '/a.png',
-        costo: 2, precioBase: 3, precioVenta: 5, estado: true,
-        cantidadCaja: 1, stock: 0, // Requeridos únicamente al validar el alta actual.
-    };
-    const alta = await pedir(productos, 'POST', '/', producto);
-    assert.equal(alta.codigo, 201);
-    verificarProducto(alta.datos, producto.nombre, producto.imagen);
+for (const rol of ['administrador', 'usuario']) {
+    test('T06 · alta, lista activa por precio, detalle y edición parcial de producto · ' + rol, async t => {
+        const pedir = await comoRol(t, rol);
+        const almacen = altaYEdicion(t, Helado);
+        const producto = {
+            _id: idPrincipal, nombre: 'Producto A', imagen: '/a.png',
+            costo: 2, precioBase: 3, precioVenta: 5, estado: true,
+            cantidadCaja: 1, stock: 0, // Requeridos únicamente al validar el alta actual.
+        };
+        const alta = await pedir(productos, 'POST', '/', producto);
+        assert.equal(alta.codigo, 201);
+        verificarProducto(alta.datos, producto.nombre, producto.imagen);
 
-    const filas = [
-        almacen.porId(idPrincipal),
-        { _id: idSegundo, nombre: 'Producto B', precioVenta: 4, estado: true },
-        { _id: idTercero, nombre: 'Producto C', precioVenta: 3, estado: false },
-    ];
-    t.mock.method(Helado.collection, 'find', (filtro, opciones) => {
-        assert.deepEqual(filtro, { estado: true });
-        assert.deepEqual(opciones.sort, { precioVenta: 1 });
-        return { toArray: async () => filas.filter(p => p.estado).sort((a, b) => a.precioVenta - b.precioVenta) };
-    });
-    const lista = await pedir(productos, 'GET', '/');
-    assert.equal(lista.codigo, 200);
-    assert.deepEqual(lista.datos.map(p => p._id), [idSegundo, idPrincipal]);
-
-    t.mock.method(Helado.collection, 'findOne', async filtro => almacen.porId(filtro._id));
-    const detalle = await pedir(productos, 'GET', '/' + idPrincipal);
-    assert.equal(detalle.codigo, 200);
-    verificarProducto(detalle.datos, producto.nombre, producto.imagen);
-    const cambios = { nombre: 'Producto editado', imagen: '/editado.png' };
-    const edicion = await pedir(productos, 'PUT', '/' + idPrincipal, cambios);
-    assert.equal(edicion.codigo, 200);
-    verificarProducto(edicion.datos, cambios.nombre, cambios.imagen);
-    const relectura = await pedir(productos, 'GET', '/' + idPrincipal);
-    verificarProducto(relectura.datos, cambios.nombre, cambios.imagen);
-});
-
-test('T08 · alta, lista por estado, detalle y edición de vendedor mediante checkbox', async t => {
-    const pedir = comoAdministrador(t);
-    const almacen = altaYEdicion(t, Vendedor);
-    const vendedor = {
-        _id: idPrincipal, nombre: 'Ada', apellido: 'Prueba', edad: 30,
-        ci: 'CI-PRUEBA-A', contacto: 'Contacto de prueba', estado: true,
-    };
-    const alta = await pedir(vendedores, 'POST', '/', vendedor);
-    assert.equal(alta.codigo, 201);
-    assert.equal(alta.datos._id, idPrincipal);
-    const inactivo = { ...vendedor, _id: idSegundo, ci: 'CI-PRUEBA-B', estado: false };
-    t.mock.method(Vendedor.collection, 'find', (filtro, opciones) => {
-        assert.deepEqual(filtro, {});
-        assert.deepEqual(opciones.sort, { estado: -1 });
-        return { toArray: async () => [almacen.porId(idPrincipal), inactivo] };
-    });
-    const lista = await pedir(vendedores, 'GET', '/');
-    assert.equal(lista.codigo, 200);
-    assert.deepEqual(lista.datos.map(v => [v._id, v.estado]), [[idPrincipal, true], [idSegundo, false]]);
-
-    t.mock.method(Vendedor.collection, 'findOne', async filtro => almacen.porId(filtro._id));
-    const detalle = await pedir(vendedores, 'GET', '/' + idPrincipal);
-    assert.equal(detalle.codigo, 200);
-    assert.equal(detalle.datos.nombre, vendedor.nombre);
-    assert.equal(detalle.datos._id, idPrincipal);
-    const edicion = await pedir(vendedores, 'PUT', '/' + idPrincipal, { ...vendedor, estado: 'off' });
-    assert.equal(edicion.codigo, 200);
-    assert.equal(edicion.datos._id, idPrincipal);
-    assert.equal(edicion.datos.estado, false);
-    assert.equal(almacen.porId(idPrincipal).estado, false);
-});
-
-for (const [maestro, referencia] of [['producto', 'catalogo.helado_id'], ['vendedor', 'vendedor_id']]) {
-    test('T09 · baja de ' + maestro + ' con y sin referencia en nota', async t => {
-        const pedir = comoAdministrador(t);
-        const [Modelo, router] = maestro === 'producto' ? [Helado, productos] : [Vendedor, vendedores];
-        const conReferencia = { _id: new mongoose.Types.ObjectId(idPrincipal), nombre: 'Vinculado' };
-        const sinReferencia = { _id: new mongoose.Types.ObjectId(idSegundo), nombre: 'Libre' };
-        const registros = new Map([[idPrincipal, conReferencia], [idSegundo, sinReferencia]]);
-        const consultas = [];
-        t.mock.method(Nota.collection, 'findOne', async filtro => {
-            assert.deepEqual(Object.keys(filtro), [referencia]);
-            const id = String(filtro[referencia]);
-            consultas.push(id);
-            return id === idPrincipal ? { _id: new mongoose.Types.ObjectId(idTercero) } : null;
+        const filas = [
+            almacen.porId(idPrincipal),
+            { _id: idSegundo, nombre: 'Producto B', precioVenta: 4, estado: true },
+            { _id: idTercero, nombre: 'Producto C', precioVenta: 3, estado: false },
+        ];
+        t.mock.method(Helado.collection, 'find', (filtro, opciones) => {
+            assert.deepEqual(filtro, { estado: true });
+            assert.deepEqual(opciones.sort, { precioVenta: 1 });
+            return { toArray: async () => filas.filter(p => p.estado).sort((a, b) => a.precioVenta - b.precioVenta) };
         });
-        const borrado = t.mock.method(Modelo.collection, 'findOneAndDelete', async filtro => {
-            const id = String(filtro._id);
-            const registro = registros.get(id);
-            registros.delete(id);
-            return registro ?? null;
-        });
-        const rechazo = await pedir(router, 'DELETE', '/' + idPrincipal);
-        assert.equal(rechazo.codigo, 400);
-        assert.equal(typeof rechazo.datos.error, 'string');
-        assert.equal(borrado.mock.callCount(), 0);
-        assert.equal(registros.get(idPrincipal), conReferencia);
+        const lista = await pedir(productos, 'GET', '/');
+        assert.equal(lista.codigo, 200);
+        assert.deepEqual(lista.datos.map(p => p._id), [idSegundo, idPrincipal]);
 
-        const baja = await pedir(router, 'DELETE', '/' + idSegundo);
-        assert.equal(baja.codigo, 200);
-        assert.equal(typeof baja.datos.mensaje, 'string');
-        assert.equal(borrado.mock.callCount(), 1);
-        assert.deepEqual(consultas, [idPrincipal, idSegundo]);
-        assert.deepEqual([...registros.keys()], [idPrincipal]);
+        t.mock.method(Helado.collection, 'findOne', async filtro => almacen.porId(filtro._id));
+        const detalle = await pedir(productos, 'GET', '/' + idPrincipal);
+        assert.equal(detalle.codigo, 200);
+        verificarProducto(detalle.datos, producto.nombre, producto.imagen);
+        const cambios = { nombre: 'Producto editado', imagen: '/editado.png' };
+        const edicion = await pedir(productos, 'PUT', '/' + idPrincipal, cambios);
+        assert.equal(edicion.codigo, 200);
+        verificarProducto(edicion.datos, cambios.nombre, cambios.imagen);
+        const recarga = await pedir(productos, 'PUT', '/recargar/' + idPrincipal, { cantidadCajas: 3 });
+        assert.equal(recarga.codigo, 200);
+        assert.equal(recarga.datos.helado.stock, 3);
+        assert.equal(almacen.porId(idPrincipal).stock, 3);
+        const relectura = await pedir(productos, 'GET', '/' + idPrincipal);
+        verificarProducto(relectura.datos, cambios.nombre, cambios.imagen);
     });
+
+    test('T08 · alta, lista por estado, detalle y edición de vendedor mediante checkbox · ' + rol, async t => {
+        const pedir = await comoRol(t, rol);
+        const almacen = altaYEdicion(t, Vendedor);
+        const vendedor = {
+            _id: idPrincipal, nombre: 'Ada', apellido: 'Prueba', edad: 30,
+            ci: 'CI-PRUEBA-A', contacto: 'Contacto de prueba', estado: true,
+        };
+        const alta = await pedir(vendedores, 'POST', '/', vendedor);
+        assert.equal(alta.codigo, 201);
+        assert.equal(alta.datos._id, idPrincipal);
+        const inactivo = { ...vendedor, _id: idSegundo, ci: 'CI-PRUEBA-B', estado: false };
+        t.mock.method(Vendedor.collection, 'find', (filtro, opciones) => {
+            assert.deepEqual(filtro, {});
+            assert.deepEqual(opciones.sort, { estado: -1 });
+            return { toArray: async () => [almacen.porId(idPrincipal), inactivo] };
+        });
+        const lista = await pedir(vendedores, 'GET', '/');
+        assert.equal(lista.codigo, 200);
+        assert.deepEqual(lista.datos.map(v => [v._id, v.estado]), [[idPrincipal, true], [idSegundo, false]]);
+
+        t.mock.method(Vendedor.collection, 'findOne', async filtro => almacen.porId(filtro._id));
+        const detalle = await pedir(vendedores, 'GET', '/' + idPrincipal);
+        assert.equal(detalle.codigo, 200);
+        assert.equal(detalle.datos.nombre, vendedor.nombre);
+        assert.equal(detalle.datos._id, idPrincipal);
+        const edicion = await pedir(vendedores, 'PUT', '/' + idPrincipal, { ...vendedor, estado: 'off' });
+        assert.equal(edicion.codigo, 200);
+        assert.equal(edicion.datos._id, idPrincipal);
+        assert.equal(edicion.datos.estado, false);
+        assert.equal(almacen.porId(idPrincipal).estado, false);
+    });
+
+    for (const [maestro, referencia] of [['producto', 'catalogo.helado_id'], ['vendedor', 'vendedor_id']]) {
+        if (rol === 'usuario' && maestro === 'producto') continue;
+        test('T09 · baja de ' + maestro + ' con y sin referencia en nota · ' + rol, async t => {
+            const pedir = await comoRol(t, rol);
+            const [Modelo, router] = maestro === 'producto' ? [Helado, productos] : [Vendedor, vendedores];
+            const conReferencia = { _id: new mongoose.Types.ObjectId(idPrincipal), nombre: 'Vinculado' };
+            const sinReferencia = { _id: new mongoose.Types.ObjectId(idSegundo), nombre: 'Libre' };
+            const registros = new Map([[idPrincipal, conReferencia], [idSegundo, sinReferencia]]);
+            const consultas = [];
+            t.mock.method(Nota.collection, 'findOne', async filtro => {
+                assert.deepEqual(Object.keys(filtro), [referencia]);
+                const id = String(filtro[referencia]);
+                consultas.push(id);
+                return id === idPrincipal ? { _id: new mongoose.Types.ObjectId(idTercero) } : null;
+            });
+            const borrado = t.mock.method(Modelo.collection, 'findOneAndDelete', async filtro => {
+                const id = String(filtro._id);
+                const registro = registros.get(id);
+                registros.delete(id);
+                return registro ?? null;
+            });
+            const rechazo = await pedir(router, 'DELETE', '/' + idPrincipal);
+            assert.equal(rechazo.codigo, 400);
+            assert.equal(typeof rechazo.datos.error, 'string');
+            assert.equal(borrado.mock.callCount(), 0);
+            assert.equal(registros.get(idPrincipal), conReferencia);
+
+            const baja = await pedir(router, 'DELETE', '/' + idSegundo);
+            assert.equal(baja.codigo, 200);
+            assert.equal(typeof baja.datos.mensaje, 'string');
+            assert.equal(borrado.mock.callCount(), 1);
+            assert.deepEqual(consultas, [idPrincipal, idSegundo]);
+            assert.deepEqual([...registros.keys()], [idPrincipal]);
+        });
+    }
 }
 
 test('T18 · producto con ID inválido, ID ausente y fallo interno de lectura', async t => {
-    const pedir = comoAdministrador(t);
+    const pedir = await comoRol(t, 'administrador');
     const consultas = [];
     t.mock.method(Helado.collection, 'findOne', async filtro => {
         const id = String(filtro._id);
@@ -152,7 +159,7 @@ test('T18 · producto con ID inválido, ID ausente y fallo interno de lectura', 
 });
 
 test('T18 · una nota activa existente carece de factura de finalizada', async t => {
-    const pedir = comoAdministrador(t);
+    const pedir = await comoRol(t, 'administrador');
     t.mock.method(Nota.collection, 'findOne', async filtro => {
         assert.equal(String(filtro._id), idPrincipal);
         return {

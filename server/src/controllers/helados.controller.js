@@ -13,13 +13,12 @@ const heladoController = {
         } catch (error) {
             // Manejo específico de error de validación de Mongoose
             if (error.name === 'ValidationError') {
-                const mensajes = Object.values(error.errors).map(val => val.message);
                 return res.status(400).json({ 
                     error: 'Error de validación al crear el helado', 
-                    detalle: mensajes.join(', ') 
+                    detalle: 'Compruebe los datos del producto.'
                 });
             }
-            return res.status(500).json({ error: 'Error al crear el helado', detalle: error.message });
+            return res.status(500).json({ error: 'Error al crear el helado', detalle: 'No se pudo completar la operación.' });
         }
     },
 
@@ -28,8 +27,8 @@ const heladoController = {
             const helados = await Helado.find({ estado: true })
                 .sort({ precioVenta: 1 });
             res.json(helados);
-        } catch (error) {
-            res.status(500).json({ error: 'Error al obtener helados', detalle: error.message });
+        } catch {
+            res.status(500).json({ error: 'Error al obtener helados', detalle: 'No se pudo completar la operación.' });
         }
     },
 
@@ -49,7 +48,7 @@ const heladoController = {
              if (error.name === 'CastError') {
                  return res.status(400).json({ error: 'ID de helado inválido.' });
              }
-            res.status(500).json({ error: 'Error al obtener el helado', detalle: error.message });
+            res.status(500).json({ error: 'Error al obtener el helado', detalle: 'No se pudo completar la operación.' });
         }
     },
 
@@ -84,16 +83,15 @@ const heladoController = {
         } catch (error) {
             // Manejo específico de error de validación (la causa principal del 400)
             if (error.name === 'ValidationError') {
-                const mensajes = Object.values(error.errors).map(val => val.message);
                 return res.status(400).json({ 
                     error: 'Error de validación al actualizar el helado', 
-                    detalle: mensajes.join(', ') 
+                    detalle: 'Compruebe los datos del producto.'
                 });
             }
              if (error.name === 'CastError') {
                  return res.status(400).json({ error: 'ID de helado inválido.' });
              }
-            return res.status(500).json({ error: 'Error interno del servidor', detalle: error.message });
+            return res.status(500).json({ error: 'Error interno del servidor', detalle: 'No se pudo completar la operación.' });
         }
     },
 
@@ -128,8 +126,8 @@ const heladoController = {
             if (error.name === 'CastError') {
                  return res.status(400).json({ error: 'ID de helado inválido.' });
             }
-            console.error("Error al eliminar el helado:", error.message);
-            return res.status(500).json({ error: 'Error al eliminar el helado', detalle: error.message });
+
+            return res.status(500).json({ error: 'Error al eliminar el helado', detalle: 'No se pudo completar la operación.' });
         }
     },
     
@@ -169,13 +167,12 @@ const heladoController = {
         } catch (error) {
             // Captura errores de validación si el nuevo stock viola una regla (ej. stock máximo)
              if (error.name === 'ValidationError') {
-                const mensajes = Object.values(error.errors).map(val => val.message);
                 return res.status(400).json({ 
                     error: 'Error de validación al recargar el helado', 
-                    detalle: mensajes.join(', ') 
+                    detalle: 'Compruebe los datos del producto.'
                 });
             }
-            return res.status(500).json({ error: 'Error al recargar helados', detalle: error.message });
+            return res.status(500).json({ error: 'Error al recargar helados', detalle: 'No se pudo completar la operación.' });
         }
     }
 };

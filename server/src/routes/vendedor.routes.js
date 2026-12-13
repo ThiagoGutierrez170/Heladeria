@@ -1,7 +1,10 @@
 import express from 'express';
+import authenticate from '../../config/jwt.config.js';
+import autorizar from '../../config/autorizar.js';
 import vendedorController from '../controllers/vendedores.controller.js';
 
 const vendedorRouter = express.Router();
+vendedorRouter.use(authenticate, autorizar('administrador', 'usuario'));
 
 vendedorRouter.get('/', vendedorController.obtenerVendedor);
 

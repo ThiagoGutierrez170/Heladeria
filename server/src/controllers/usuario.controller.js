@@ -1,5 +1,10 @@
+import { randomUUID } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import Usuario from '../models/usuario.models.js';
+
+function cuentaPublica({ _id, nombreUsuario, correo, rol }) {
+    return { _id, nombreUsuario, correo, rol };
+}
 
 export const crearUsuario = async (req, res) => {
     try {
@@ -28,9 +33,9 @@ export const crearUsuario = async (req, res) => {
         });
 
         await nuevoUsuario.save();
-        return res.status(201).json({ message: 'Usuario creado exitosamente', nuevoUsuario });
-    } catch (error) {
-        return res.status(500).json({ error: 'Error al crear el usuario', detalles: error.message });
+        return res.status(201).json({ message: 'Usuario creado exitosamente', nuevoUsuario: cuentaPublica(nuevoUsuario) });
+    } catch {
+        return res.status(500).json({ error: 'Error al crear el usuario' });
     }
 };
 
@@ -58,16 +63,18 @@ export const editarUsuario = async (req, res) => {
             usuarioActualizado = { ...usuarioActualizado, contraseña: hashedPassword };
         }
         
-        // Actualizar el usuario en la base de datos
-        const usuario = await Usuario.findByIdAndUpdate(id, usuarioActualizado, { new: true });
+        const actual = await Usuario.findById(id, 'rol');
+        if (!actual) return res.status(404).json({ error: 'Usuario no encontrado' });
 
-        if (!usuario) {
-            return res.status(404).json({ error: 'Usuario no encontrado' });
-        }
+        if (contraseña || actual.rol !== rol) usuarioActualizado.versionSesiones = randomUUID();
+        // Detectar cambios de rol concurrentes antes de guardar la versión.
+        const usuario = await Usuario.findOneAndUpdate({ _id: id, rol: actual.rol }, usuarioActualizado,
+            { new: true, runValidators: true });
+        if (!usuario) return res.status(409).json({ error: 'La cuenta cambió durante la edición' });
 
-        return res.status(200).json({ message: 'Usuario actualizado exitosamente', usuario });
-    } catch (error) {
-        return res.status(500).json({ error: 'Error al actualizar el usuario', detalles: error.message });
+        return res.status(200).json({ message: 'Usuario actualizado exitosamente', usuario: cuentaPublica(usuario) });
+    } catch {
+        return res.status(500).json({ error: 'Error al actualizar el usuario' });
     }
 };
 
@@ -80,8 +87,8 @@ export const traerUsuario = async (req, res) => {
             return res.status(404).json({ error: 'Usuario no encontrado' });
         }
 
-        return res.status(200).json(usuario); // Enviar el usuario encontrado
-    } catch (error) {
+        return res.status(200).json(cuentaPublica(usuario)); // Enviar el usuario encontrado
+    } catch {
         return res.status(400).json({ error: 'Error al traer el usuario' });
     }
 };
@@ -99,8 +106,8 @@ export const eliminarUsuario = async (req, res) => {
         // Eliminar usuario
         await Usuario.findByIdAndDelete(id);
         return res.status(200).json({ message: 'Usuario eliminado exitosamente' });
-    } catch (error) {
-        return res.status(500).json({ error: 'Error al eliminar el usuario', detalles: error.message });
+    } catch {
+        return res.status(500).json({ error: 'Error al eliminar el usuario' });
     }
 };
 
@@ -108,7 +115,7 @@ export const listaUsuario = async (req, res) => {
     try {
         const usuarios = await Usuario.find({}, 'nombreUsuario correo rol'); // Excluir contraseña
         return res.status(200).json(usuarios);
-    } catch (error) {
-        return res.status(500).json({ error: 'Error al obtener la lista de usuarios', detalles: error.message });
+    } catch {
+        return res.status(500).json({ error: 'Error al obtener la lista de usuarios' });
     }
 };

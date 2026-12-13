@@ -12,6 +12,7 @@ import React, { act } from 'react';
 const require = createRequire(import.meta.url);
 let App, api, createRoot, MemoryRouter, useLocation;
 let dom, temporal;
+let alertaDestruida;
 const anteriores = new Map();
 
 before(async () => {
@@ -50,6 +51,8 @@ before(async () => {
                 // Los submódulos CommonJS de MUI publican el componente en exports.default.
                 plugin.onResolve({ filter: /^@mui\/(icons-material|material)\/[A-Z][\w-]*$/ }, args =>
                     ({ path: args.path, namespace: 'mui-default' }));
+                plugin.onResolve({ filter: /^react-material-ui-carousel$/ }, args =>
+                    ({ path: args.path, namespace: 'mui-default' }));
                 plugin.onLoad({ filter: /.*/, namespace: 'mui-default' }, args => ({
                     contents: 'export default require(' + JSON.stringify(require.resolve(args.path)) + ').default',
                     resolveDir: cliente,
@@ -62,6 +65,10 @@ before(async () => {
     ({ createRoot } = require('react-dom/client'));
     ({ MemoryRouter, useLocation } = require('react-router-dom'));
     ({ App, api } = require(archivo));
+    const Swal = require('sweetalert2');
+    Swal.on('willOpen', () => {
+        alertaDestruida = new Promise(resolve => Swal.once('didDestroy', resolve));
+    });
 });
 
 after(async () => {
@@ -99,8 +106,12 @@ export async function elegir(indice, valor) {
     await clic(opcion);
 }
 
+export function tokenPrueba(exp = Math.floor(Date.now() / 1000) + 604800) {
+    return 'prueba.' + Buffer.from(JSON.stringify({ exp })).toString('base64url') + '.firma';
+}
+
 export async function montar(t, { inicio, rol = 'usuario', token = true, respuestas = {} }) {
-    const peticiones = [], inesperadas = [];
+    const peticiones = [], sesiones = [], inesperadas = [];
     function bloquear(destino) {
         inesperadas.push(destino);
         throw Error('Transporte inesperado ' + destino);
@@ -112,15 +123,20 @@ export async function montar(t, { inicio, rol = 'usuario', token = true, respues
     api.defaults.adapter = async config => {
         const metodo = config.method.toUpperCase();
         const clave = metodo + ' ' + config.url;
-        peticiones.push({ clave, cuerpo: config.data && JSON.parse(config.data) });
+        const registro = { clave, cuerpo: config.data && JSON.parse(config.data), bearer: config.headers.get('Authorization') };
+        if (clave.includes(' /sesiones/')) sesiones.push(registro);
+        else peticiones.push(registro);
+        if (clave === 'GET /sesiones/verificar-sesion' && !Object.hasOwn(respuestas, clave)) {
+            return { status: 200, config, headers: {}, data: { usuario: { id: 'prueba', rol } } };
+        }
         if (!Object.hasOwn(respuestas, clave)) return bloquear(clave);
         const respuesta = respuestas[clave];
-        if (respuesta instanceof Error) throw respuesta;
+        if (respuesta instanceof Error) throw Object.assign(respuesta, { config });
         return { status: 200, config, headers: {}, data: structuredClone(respuesta) };
     };
     localStorage.clear();
-    if (token) localStorage.setItem('token', 'sesion-sintetica');
-    localStorage.setItem('rol', rol);
+    if (token) localStorage.setItem('token', typeof token === 'string' ? token : tokenPrueba());
+    localStorage.setItem('rol', 'administrador'); // Simula un rol residual previo a la migración.
     const contenedor = document.createElement('div');
     document.body.append(contenedor);
     const root = createRoot(contenedor);
@@ -132,13 +148,17 @@ export async function montar(t, { inicio, rol = 'usuario', token = true, respues
     });
     t.after(async () => {
         await act(async () => root.unmount());
+        // jsdom no ejecuta la animación CSS. SweetAlert necesita su fin para
+        // retirar el diálogo y terminar la restauración asíncrona del foco.
+        document.querySelector('.swal2-popup.swal2-hide')?.dispatchEvent(new window.Event('animationend'));
+        await alertaDestruida;
         contenedor.remove();
         api.defaults.adapter = original;
         localStorage.clear();
         assert.deepEqual(inesperadas, []);
     });
     await remontar();
-    return { peticiones, remontar };
+    return { peticiones, sesiones, remontar, api };
 }
 
 export const imagenPng = require('html-to-image');

@@ -1,6 +1,6 @@
 # Backlog técnico y funcional
 
-B01 conserva su evidencia de 33 pruebas y tiene acreditaciones operativas pendientes en D01. Producto aprobó los cinco bloques de B02. La línea base cubre 22/22 casos. La entrega espera autorización de integración. [Revisión final](../reports/fase-2a-revision-final-b02.md). P0 protege operación, acceso e integridad. RF-04 atraviesa las entregas. [Criterios de aceptación](../testing/estrategia-y-aceptacion.md) · [Decisiones](decisiones-pendientes.md)
+B01 conserva su evidencia de 33 pruebas y tiene acreditaciones operativas pendientes en D01. Producto aprobó los cinco bloques de B02. La línea base cubre 22/22 casos. B02 quedó integrada. B03 llega a revisión de entrega hacia `dev` con la implementación de 2B.5 aprobada. Véase la [revisión final de B03](../reports/fase-2b-06-revision-final-b03.md). [Revisión final](../reports/fase-2a-revision-final-b02.md). P0 protege operación, acceso e integridad. RF-04 atraviesa las entregas. [Criterios de aceptación](../testing/estrategia-y-aceptacion.md) · [Decisiones](decisiones-pendientes.md)
 
 | ID · fase | Prioridad y alcance | Depende de | Riesgo principal | Resultado exigible para revisión |
 |---|---|---|---|---|

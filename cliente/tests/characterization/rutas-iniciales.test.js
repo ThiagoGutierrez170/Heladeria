@@ -12,7 +12,7 @@ import { MemoryRouter } from 'react-router-dom';
 
 // Cubre la selección inicial del registro por App. La navegación por efectos y los
 // eventos de usuario requieren el ensayo DOM de T19/T21.
-test('App selecciona el registro general o el de ventas según la sesión sintética', async t => {
+test('App oculta ambos registros hasta verificar la sesión con el servidor', async t => {
     const cliente = fileURLToPath(new URL('../../', import.meta.url));
     const temporal = await mkdtemp(join(cliente, 'tests', 'render-b02-'));
     t.after(() => rm(temporal, { recursive: true, force: true }));
@@ -71,7 +71,9 @@ test('App selecciona el registro general o el de ventas según la sesión sinté
         ['supervisor', '/S-registro-finalizados', 'Control de Ventas (Supervisores)'],
     ]) {
         sesion.set('rol', rol);
-        assert.ok(render(ruta).includes(titulo), rol + ' en ' + ruta);
+        const inicial = render(ruta);
+        assert.ok(inicial.includes('Verificando sesión'), rol);
+        assert.ok(!inicial.includes(titulo));
     }
     // Sesión ausente con un rol residual. La redirección posterior depende de useEffect.
     sesion.delete('token');

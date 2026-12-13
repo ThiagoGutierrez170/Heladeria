@@ -1,4 +1,4 @@
-import { aislarPersistencia, solicitar } from '../support/router-aislado.js';
+import { aislarPersistencia, comoRol } from '../support/router-aislado.js';
 import { H1, linea, N, nota, V } from './persistencia-notas.js';
 
 export const fecha = '2026-01-15T12:00:00.000Z';
@@ -13,8 +13,9 @@ export function liquidacion(campos = {}) {
 }
 
 // Solo lecturas. Una escritura, aun si el controlador atrapa su error, falla en el arnés.
-export async function historia(t, { notas = [liquidacion()], maestro = { ...producto } } = {}) {
+export async function historia(t, { rol = 'administrador', notas = [liquidacion()], maestro = { ...producto }, vendedores = [{ _id: V, ...persona }] } = {}) {
     aislarPersistencia(t);
+    const pedir = await comoRol(t, rol);
     const { default: Nota } = await import('../../src/models/nota.models.js');
     const { default: Vendedor } = await import('../../src/models/vendedor.models.js');
     const { default: Helado } = await import('../../src/models/helado.models.js');
@@ -47,19 +48,19 @@ export async function historia(t, { notas = [liquidacion()], maestro = { ...prod
         consultas.push({ op: 'conteo', filtro });
         return seleccionar(filtro).length;
     });
-    for (const [Modelo, fila] of [[Vendedor, { _id: V, ...persona }], [Helado, maestro]]) {
+    for (const [Modelo, filas] of [[Vendedor, vendedores], [Helado, maestro ? [maestro] : []]]) {
         t.mock.method(Modelo.collection, 'find', ({ _id }, { projection }) => {
             const ids = _id.$in.map(String);
             consultas.push({ op: Modelo.modelName, ids, projection });
-            const campos = fila && projection
+            const elegidas = filas.filter(fila => ids.includes(fila._id));
+            return { toArray: async () => elegidas.map(fila => projection
                 ? Object.fromEntries(['_id', ...Object.keys(projection)].map(k => [k, fila[k]]))
-                : fila;
-            return { toArray: async () => fila && ids.includes(fila._id) ? [structuredClone(campos)] : [] };
+                : structuredClone(fila)) };
         });
     }
     return {
-        get: ruta => solicitar(router, 'GET', ruta),
-        detalle: sufijo => solicitar(router, 'GET', '/finalizadas/' + N + '/' + sufijo),
+        get: ruta => pedir(router, 'GET', ruta),
+        detalle: sufijo => pedir(router, 'GET', '/finalizadas/' + N + '/' + sufijo),
         consultas,
     };
 }

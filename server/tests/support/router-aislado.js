@@ -41,15 +41,16 @@ export function aislarPersistencia(t) {
     }
 }
 
-export function solicitar(router, method, url, { body = {}, headers = {} } = {}) {
+export function solicitar(router, method, url, { body = {}, headers = {}, ip = '127.0.0.1' } = {}) {
     return new Promise((resolve, reject) => {
         const req = {
-            method, url, body, headers,
+            method, url, body, headers, ip,
             query: Object.fromEntries(new URLSearchParams(url.split('?')[1])),
             header(nombre) { return this.headers[nombre.toLowerCase()]; },
         };
         const res = {
             statusCode: 200,
+            set() { return this; },
             status(codigo) {
                 this.statusCode = codigo;
                 return this;
@@ -68,8 +69,18 @@ export function firmaEfimera(t) {
     return firma;
 }
 
-export function comoAdministrador(t) {
-    const token = jwt.sign({ id: '0000000000000000000000ad', rol: 'administrador' }, firmaEfimera(t));
+export async function comoRol(t, rol, { vencida = false } = {}) {
+    const { default: Usuario } = await import('../../src/models/usuario.models.js');
+    const { default: Sesion } = await import('../../src/models/sesion.models.js');
+    const cuenta = new Usuario({ rol });
+    const sesion = new Sesion({ usuario: cuenta._id, vence: new Date(Date.now() + 60000) });
+    t.mock.method(Usuario.collection, 'findOne', async filtro =>
+        cuenta._id.equals(filtro._id) ? cuenta.toObject() : null);
+    t.mock.method(Sesion.collection, 'findOne', async filtro =>
+        sesion._id.equals(filtro._id) && cuenta._id.equals(filtro.usuario) ? sesion.toObject() : null);
+    // El rol declarado por el cliente nunca sustituye al rol persistido.
+    const token = jwt.sign({ id: String(cuenta._id), jti: String(sesion._id), rol: 'administrador' },
+        firmaEfimera(t), { expiresIn: vencida ? -1 : 60 });
     const headers = { authorization: 'Bearer ' + token };
     return (router, method, url, body) => solicitar(router, method, url, { body, headers });
 }

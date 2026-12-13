@@ -1,11 +1,10 @@
 import React, { useState } from 'react';
 //import axios from 'axios';
-import api from '../../utils/api';
+import api, { actualizarToken } from '../../utils/api';
 import { Button, Container, Stack, TextField, Typography, CircularProgress, Box } from "@mui/material";
 import { useNavigate } from 'react-router-dom';
-import Swal from 'sweetalert2';
 
-const Login = () => {
+const Login = ({ alIngresar }) => {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [loading, setLoading] = useState(false);
@@ -17,17 +16,15 @@ const Login = () => {
         setLoading(true);
         try {
             const response = await api.post('/sesiones/login', { correo: email, contraseña: password });
-            const { token, usuario } = response.data;
+            const { token } = response.data;
 
-            localStorage.setItem('token', token);
-            localStorage.setItem('rol', usuario.rol);
-
-            Swal.fire('Inicio de sesión!', 'Has iniciado sesión correctamente.', 'success');
-            navigate('/');
+            alIngresar();
+            actualizarToken(token);
+            navigate('/', { replace: true });
         } catch (error) {
             setLoading(false);
-            setError('Correo o contraseña incorrectos');
-            Swal.fire('Error!', 'Hubo un problema al iniciar sesión.', 'error');
+            setError(error.response?.status === 401 ? 'Correo o contraseña incorrectos' :
+                error.response?.status === 429 ? 'Demasiados intentos. Intente más tarde.' : 'Servicio no disponible. Puede reintentar.');
         }
     };
 

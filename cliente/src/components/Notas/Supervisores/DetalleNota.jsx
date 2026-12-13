@@ -31,6 +31,7 @@ const DetalleNotaS = () => {
     if (loading) return <Box display="flex" justifyContent="center" mt={5}><CircularProgress /></Box>;
     if (!datos) return <Typography align="center">No se encontró la nota.</Typography>;
 
+    const mostrarSubtotales = datos.detallesVenta.some(item => item.subtotalVenta != null);
     return (
         <Container maxWidth="md" sx={{ mt: 4, pb: 5 }}>
             <Paper sx={{ p: 3, mb: 3 }}>
@@ -54,7 +55,7 @@ const DetalleNotaS = () => {
                         <TableRow>
                             <TableCell><strong>Producto</strong></TableCell>
                             <TableCell align="center"><strong>Cantidad Vendida</strong></TableCell>
-                            <TableCell align="right"><strong>Subtotal Venta</strong></TableCell>
+                            {mostrarSubtotales && <TableCell align="right"><strong>Subtotal Venta</strong></TableCell>}
                         </TableRow>
                     </TableHead>
                     <TableBody>
@@ -62,7 +63,7 @@ const DetalleNotaS = () => {
                             <TableRow key={index}>
                                 <TableCell>{item.nombre}</TableCell>
                                 <TableCell align="center">{item.cantidadVendida}</TableCell>
-                                <TableCell align="right">{formatearGs(item.subtotalVenta)} Gs</TableCell>
+                                {mostrarSubtotales && <TableCell align="right">{item.subtotalVenta != null && formatearGs(item.subtotalVenta) + ' Gs'}</TableCell>}
                             </TableRow>
                         ))}
                     </TableBody>

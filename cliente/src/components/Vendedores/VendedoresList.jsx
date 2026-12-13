@@ -14,7 +14,7 @@ import AddIcon from '@mui/icons-material/Add';
 
 const InfoModal = lazy(() => import('../Vendedores/VendedorDetalles'));
 
-const ActionButtons = React.memo(({ onEdit, onDelete, onInfo, isMobile, usuarioRol }) => (
+const ActionButtons = React.memo(({ onEdit, onDelete, onInfo, isMobile }) => (
     <div
         style={{
             display: 'flex',
@@ -31,11 +31,10 @@ const ActionButtons = React.memo(({ onEdit, onDelete, onInfo, isMobile, usuarioR
         <IconButton size={isMobile ? "large" : "small"} onClick={onEdit} color="primary">
             <EditIcon fontSize={isMobile ? "medium" : "small"} />
         </IconButton>
-        {usuarioRol === 'administrador' && (
-            <IconButton size={isMobile ? "large" : "small"} onClick={onDelete} color="error">
-                <DeleteIcon fontSize={isMobile ? "medium" : "small"} />
-            </IconButton>
-        )}
+        <IconButton size={isMobile ? "large" : "small"} aria-label="Eliminar" onClick={onDelete} color="error">
+            <DeleteIcon fontSize={isMobile ? "medium" : "small"} />
+        </IconButton>
+
     </div>
 ));
 
@@ -50,15 +49,6 @@ const VendedoresList = () => {
     const [openInfoModal, setOpenInfoModal] = useState(false);
     const gridRef = useRef(null);
 
-    const [usuarioRol, setUsuarioRol] = useState(localStorage.getItem('rol'));
-
-    useEffect(() => {
-        const handleStorageChange = () => {
-            setUsuarioRol(localStorage.getItem('rol'));
-        };
-        window.addEventListener('storage', handleStorageChange);
-        return () => window.removeEventListener('storage', handleStorageChange);
-    }, []);
 
     const fetchVendedores = async () => {
         setLoading(true);
@@ -160,11 +150,10 @@ const VendedoresList = () => {
                     onEdit={() => handleEdit(params.data._id)}
                     onDelete={() => handleDelete(params.data._id)}
                     isMobile={true}
-                    usuarioRol={usuarioRol}
                 />
             ),
         }
-    ], [handleInfo, handleEdit, handleDelete, usuarioRol]);
+    ], [handleInfo, handleEdit, handleDelete]);
 
     // --- COLUMNAS ESCRITORIO (Solo Nombre) ---
     const desktopColumns = useMemo(() => [
@@ -195,11 +184,10 @@ const VendedoresList = () => {
                     onEdit={() => handleEdit(params.data._id)}
                     onDelete={() => handleDelete(params.data._id)}
                     isMobile={false}
-                    usuarioRol={usuarioRol}
                 />
             ),
         },
-    ], [handleInfo, handleEdit, handleDelete, usuarioRol]);
+    ], [handleInfo, handleEdit, handleDelete]);
 
     return (
         <div style={{ 

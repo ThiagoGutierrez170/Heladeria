@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import api from '../../utils/api';
 import {
@@ -13,6 +13,8 @@ const Factura = () => {
     const [catalogo, setCatalogo] = useState([]);
     const [gananciaTotal, setGananciaTotal] = useState(0);
     const [notaInfo, setNotaInfo] = useState(null);
+    const area = useRef(null);
+    const [generando, setGenerando] = useState(false);
     const navigate = useNavigate();
 
     useEffect(() => {
@@ -53,14 +55,10 @@ const Factura = () => {
 
     // --- FUNCIÓN DE DESCARGA AÑADIDA ---
     const handleDescargarImagen = () => {
-        const node = document.getElementById('area-factura');
+        const node = area.current;
         if (!node) return;
 
-        Swal.fire({
-            title: 'Generando factura...',
-            allowOutsideClick: false,
-            didOpen: () => Swal.showLoading()
-        });
+        setGenerando(true);
 
         const width = 370; // Ajustado para que el total y las tablas quepan bien
 
@@ -84,16 +82,16 @@ const Factura = () => {
             }
         })
         .then((dataUrl) => {
+            if (area.current !== node) return;
             const link = document.createElement('a');
             link.download = `factura-${id}.png`;
             link.href = dataUrl;
             link.click();
-            Swal.close();
         })
-        .catch((error) => {
-            console.error('Error al generar la imagen:', error);
+        .catch(() => {
+            if (area.current !== node) return;
             Swal.fire('Error', 'No se pudo generar la imagen.', 'error');
-        });
+        }).finally(() => { if (area.current === node) setGenerando(false); });
     };
 
     return (
@@ -111,15 +109,15 @@ const Factura = () => {
                 <Button
                     variant="contained"
                     color="warning"
-                    onClick={handleDescargarImagen}
+                    onClick={handleDescargarImagen} disabled={generando}
                     sx={{ flex: 1, py: 1.5 }}
                 >
-                    Descargar Imagen
+                    {generando ? 'Generando factura…' : 'Descargar Imagen'}
                 </Button>
             </Box>
 
             {/* ÁREA DE CAPTURA - ID: area-factura */}
-            <Box id="area-factura" sx={{ backgroundColor: 'white', p: 1 }}>
+            <Box ref={area} id="area-factura" sx={{ backgroundColor: 'white', p: 1 }}>
                 <Typography variant="h5" align="center" color="black" gutterBottom sx={{ fontWeight: 'bold' }}>
                     Factura de Nota
                 </Typography>

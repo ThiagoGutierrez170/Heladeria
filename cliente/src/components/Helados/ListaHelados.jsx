@@ -71,7 +71,7 @@ const ActionButtons = React.memo(({ onEdit, onDelete, onInfo, onRecarga, isMobil
 ));
 
 // Componente Principal
-const ListaHelados = () => {
+const ListaHelados = ({ usuarioRol }) => {
     const theme = useTheme();
     const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
     const [helados, setHelados] = useState([]);
@@ -84,16 +84,6 @@ const ListaHelados = () => {
     const gridRef = useRef(null);
     const navigate = useNavigate();
 
-    const [usuarioRol, setUsuarioRol] = useState(localStorage.getItem('rol'));
-
-    // Hook para actualizar el rol si cambia en localStorage
-    useEffect(() => {
-        const handleStorageChange = () => {
-            setUsuarioRol(localStorage.getItem('rol'));
-        };
-        window.addEventListener('storage', handleStorageChange);
-        return () => window.removeEventListener('storage', handleStorageChange);
-    }, []);
 
     // Función de obtención de helados (Sin paginación en el frontend)
     const obtenerHelados = useCallback(async () => {

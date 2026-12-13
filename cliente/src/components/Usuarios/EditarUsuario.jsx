@@ -32,13 +32,6 @@ const EditarUsuario = () => {
     const navigate = useNavigate();
 
     useEffect(() => {
-        const rolUsuario = localStorage.getItem('rol');
-        if (rolUsuario !== 'administrador') {
-            alert('Acceso no autorizado');
-            navigate('/');
-            return;
-        }
-
         const fetchUsuario = async () => {
             try {
                 const res = await api.get(`/usuario/${id}`);

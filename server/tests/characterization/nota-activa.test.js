@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { aislarPersistencia, solicitar } from '../support/router-aislado.js';
+import { aislarPersistencia, comoRol } from '../support/router-aislado.js';
 import { beforeEach, test } from 'node:test';
 import mongoose from 'mongoose';
 
@@ -11,10 +11,11 @@ const ids = {
     ausente: '000000000000000000000005',
 };
 
-let Nota, Helado, Vendedor, router;
+let Nota, Helado, Vendedor, router, pedir;
 
 beforeEach(async t => {
     aislarPersistencia(t);
+    pedir = await comoRol(t, 'usuario');
 
     ({ default: Vendedor } = await import('../../src/models/vendedor.models.js'));
     ({ default: Helado } = await import('../../src/models/helado.models.js'));
@@ -57,7 +58,7 @@ function lecturaDeReferencia(t, modelo, id, campos) {
 }
 
 function consultar(id) {
-    return solicitar(router, 'GET', '/activas/' + id);
+    return pedir(router, 'GET', '/activas/' + id);
 }
 
 test('T01 · el detalle activo devuelve vendedor, producto y cantidad total para la pantalla', async t => {

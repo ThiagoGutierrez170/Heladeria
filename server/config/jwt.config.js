@@ -1,20 +1,33 @@
 import jwt from 'jsonwebtoken';
+import Usuario from '../src/models/usuario.models.js';
+import Sesion from '../src/models/sesion.models.js';
 
-const authenticate = (req, res, next) => {
-    const token = req.cookies.userToken || '';
+const idValido = /^[a-f0-9]{24}$/;
+const rechazar = res => res.status(401).json({ error: 'Sesión inválida o expirada' });
 
-    if (!token) {
-        return res.status(401).json({ message: "No autorizado, token no proporcionado" });
+export default async function authenticate(req, res, next) {
+    const bearer = /^Bearer ([^\s]+)$/i.exec(req.header('Authorization') ?? '');
+    if (!bearer) return rechazar(res);
+
+    let claims;
+    try {
+        claims = jwt.verify(bearer[1], process.env.JWT_SECRET, { algorithms: ['HS256'] });
+    } catch {
+        return rechazar(res);
+    }
+    if (!Number.isInteger(claims.exp) || !idValido.test(claims.id) || !idValido.test(claims.jti)) {
+        return rechazar(res);
     }
 
     try {
-        const decoded = jwt.verify(token, process.env.JWT_SECRET);
-        req.user = { id: decoded.id };
-        next();
-    } catch (error) {
-        return res.status(401).json({ message: "Token inválido o expirado" });
+        const sesion = await Sesion.findOne({ _id: claims.jti, usuario: claims.id });
+        if (!sesion || sesion.vence.getTime() <= Date.now()) return rechazar(res);
+        const usuario = await Usuario.findById(claims.id, 'rol versionSesiones');
+        if (!usuario || sesion.version !== usuario.versionSesiones) return rechazar(res);
+        req.user = { id: String(usuario._id), rol: usuario.rol };
+        req.sesionId = sesion._id;
+    } catch {
+        return res.status(503).json({ error: 'Servicio de sesión no disponible' });
     }
-};
-
-
-export default authenticate;
+    next();
+}

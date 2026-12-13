@@ -107,20 +107,28 @@ test('T22 · devolución total y nula en la misma liquidación', async t => {
         [esperado(H1, 4, [], 0, 3, 0), esperado(H2, 3, [], 3, 6, 18)], [12, 18, 27]);
 });
 
-test('T10–T13 · ciclo integrado desde la apertura hasta los tres importes persistidos', async t => {
-    const db = await preparar(t);
-    const id = await abrir(db);
-    await cambiar(db, '/activas/' + id, { catalogoNuevosDatos: [linea(H1, 7)] }, id, [esperado(H1, 7)]);
-    const renglon = db.leer(id).catalogo[0]._id;
-    await cambiar(db, '/recargar/' + id, { recargas: { [H1]: 3 } }, id, [esperado(H1, 7, [3])]);
-    const recargada = db.leer(id);
-    assert.equal(recargada.catalogo[0]._id, renglon);
-    const { codigo, datos } = await db.pedir('GET', '/activas/' + id);
-    assert.equal(codigo, 200);
-    assert.equal(datos._id, id);
-    assert.equal(datos.catalogo.length, 1);
-    assert.equal(datos.catalogo[0].helado_id._id, H1);
-    assert.equal(datos.catalogo[0].cantidadTotal, 10);
-    assert.deepEqual(db.leer(id), recargada);
-    await cerrar(db, id, { [H1]: 2 }, [esperado(H1, 7, [3], 8, 3, 24)], [16, 24, 40]);
-});
+for (const rol of ['usuario', 'administrador']) {
+    test('T10–T13 · ciclo integrado desde la apertura hasta los tres importes persistidos · ' + rol, async t => {
+        const db = await preparar(t, { rol });
+        const id = await abrir(db);
+        await cambiar(db, '/activas/' + id, { catalogoNuevosDatos: [linea(H1, 7)] }, id, [esperado(H1, 7)]);
+        assert.equal((await db.pedir('GET', '/activas')).codigo, 200);
+        const renglon = db.leer(id).catalogo[0]._id;
+        await cambiar(db, '/recargar/' + id, { recargas: { [H1]: 3 } }, id, [esperado(H1, 7, [3])]);
+        const recargada = db.leer(id);
+        assert.equal(recargada.catalogo[0]._id, renglon);
+        const { codigo, datos } = await db.pedir('GET', '/activas/' + id);
+        assert.equal(codigo, 200);
+        assert.equal(datos._id, id);
+        assert.equal(datos.catalogo.length, 1);
+        assert.equal(datos.catalogo[0].helado_id._id, H1);
+        assert.equal(datos.catalogo[0].cantidadTotal, 10);
+        assert.deepEqual(db.leer(id), recargada);
+        await cerrar(db, id, { [H1]: 2 }, [esperado(H1, 7, [3], 8, 3, 24)], [16, 24, 40]);
+        const correccion = await db.pedir('PUT', '/finalizadas/' + id, { heladoId: H1, cantidadVendida: 5 });
+        assert.equal(correccion.codigo, 200);
+        assert.equal(db.leer(id).totalVenta, 25);
+        assert.equal((await db.pedir('DELETE', '/' + id)).codigo, 200);
+        assert.equal(db.leer(id), null);
+    });
+}

@@ -1,5 +1,5 @@
 import { test } from 'node:test';
-import { aislarPersistencia, solicitar } from '../support/router-aislado.js';
+import { aislarPersistencia, comoRol } from '../support/router-aislado.js';
 import { historia, liquidacion, producto } from './lecturas-historial.js';
 import { apertura, H1, N, preparar } from './persistencia-notas.js';
 
@@ -67,6 +67,7 @@ for (const estado of ['activo', 'finalizado']) {
 
 test('R10 · validación del modelo y respuesta de alta de vendedor', async t => {
     aislarPersistencia(t);
+    const pedir = await comoRol(t, 'usuario');
     const { default: Vendedor } = await import('../../src/models/vendedor.models.js');
     const { default: router } = await import('../../src/routes/vendedor.routes.js');
     const insercion = t.mock.method(Vendedor.collection, 'insertOne', async doc => ({ acknowledged: true, insertedId: doc._id }));
@@ -74,7 +75,7 @@ test('R10 · validación del modelo y respuesta de alta de vendedor', async t =>
     for (const body of [base, { ...base, estado: false, contacto: 'Contacto de prueba' }]) {
         const error = new Vendedor(body).validateSync();
         t.diagnostic(JSON.stringify({ estado: body.estado, contactoPresente: !!body.contacto,
-            modeloValido: !error, ...await solicitar(router, 'POST', '/', { body }), inserciones: insercion.mock.callCount() }));
+            modeloValido: !error, ...await pedir(router, 'POST', '/', body), inserciones: insercion.mock.callCount() }));
     }
 });
 

@@ -1,6 +1,6 @@
 # Arquitectura objetivo propuesta
 
-**Estado: pendiente de revisión y aprobación.** Mantener los paquetes `cliente/` y `server/`, la SPA React, la API Express y los modelos Mongoose. Las fronteras siguientes permiten cambiar una operación por vez y conservar sus consumidores. El primer candidato es una lectura de nota activa, antes de extraer reglas de cantidades y liquidación de notas.
+**Estado: aprobada el 24/12/2026 como destino de la fase 4. Cada incremento requiere su propia autorización.** Mantener los paquetes `cliente/` y `server/`, la SPA React, la API Express y los modelos Mongoose. Las fronteras siguientes permiten cambiar una operación por vez y conservar sus consumidores. El primer candidato es una lectura de nota activa, antes de extraer reglas de cantidades y liquidación de notas.
 
 ```mermaid
 flowchart LR
@@ -42,12 +42,8 @@ Las rutas de destino son ejemplos para revisión. Crear cada carpeta al mover su
 
 ### Límites para aprobar el diseño
 
-**RF-09 · propuesta para B04/B06.** Hoy cada renglón contiene un arreglo numérico `recargas`. Conserva cantidades por producto pero carece de identidad, instante y agrupación entre productos. T12 verificó que una incorporación durante la recarga puede quedar como `cantidad_inicial`. Es imposible reconstruir con certeza cuándo llegó ese producto a partir de ese campo. [RecargarCatalogo](../../server/src/controllers/notas.controller.js#L93) · [Evidencia T12](../reports/fase-2a-03-caracterizacion-cantidades-y-liquidaciones.md)
-
-Para v2 se propone registrar la entrega inicial por separado y, por operación confirmada, un identificador único, instante y líneas con referencia de producto y cantidad adicional. Un producto nuevo tendría cero en la apertura y su primera entrega en la operación correspondiente. Los acumulados y la liquidación deben conciliar con ambas fuentes una sola vez. El identificador debe sobrevivir a un reintento desde un borrador y ser distinto en una entrega intencional nueva. El registro vive dentro de la nueva base y prescinde del stock general.
-
-Evaluar un arreglo de operaciones dentro de la nota (confirmación de un documento, crecimiento por recarga) frente a registros separados (consulta paginable, coordinación con cantidades, versión y cierre). D09/D14 resolverán persistencia, orden y tratamiento de correcciones. B07/B11 evaluarán la sección cronológica desplegable y el resumen en los detalles. Las pantallas operativas solo precisan acumulados. La factura queda fuera de la propuesta. [Decisiones abiertas](../roadmap/decisiones-pendientes.md)
+**RF-09 · implementado en B04.** Cada recarga confirmada se guarda dentro de la nota con identidad, fecha de servidor y líneas por producto (D09/D14). La extracción de B06 conserva ese contrato y la agrupación. La factura queda fuera del historial. [Contratos](../reports/fase-3-02-contratos-y-decisiones-comerciales.md)
 
 Conservar rutas `/api/helado`, `/api/nota`, `/api/vendedor`, `/api/usuario` y `/api/sesiones`, métodos y contratos de catálogo y notas durante su transición. RF-06 retira `PUT /api/helado/recargar/:id` y sus consumidores al habilitar v2. La generalización visible a «productos» puede convivir con el nombre interno `Helado`. Una nueva dependencia, un cambio de framework o una separación en servicios desplegables requeriría un problema demostrado, coste de operación, alternativa con el stack actual y plan de reversión. Esta propuesta usa las dependencias existentes.
 
-Antes del primer traslado, comparar la lectura real `GET /api/nota/activas/:id` y su pantalla con una nota antigua y otra nueva sintéticas bajo la política aprobada. Registrar las diferencias permitidas y poder retirar la extracción sin tocar datos. [Ruta actual](../../server/src/routes/nota.routes.js) · [Modelo](../../server/src/models/nota.models.js) · [Secuencia de refactorización](../roadmap/refactorizacion-incremental.md) · [Decisiones abiertas](../roadmap/decisiones-pendientes.md)
+Antes de cada traslado, fijar el contrato de la operación con datos sintéticos de v2, comparar la salida antes y después y poder retirar la extracción sin tocar datos. No se compara con notas de la versión anterior. El primer traslado, `GET /api/nota/activas/:id`, consta en el [informe 4.1](../reports/fase-4-01-extraccion-lectura-nota-activa.md). [Ruta actual](../../server/src/routes/nota.routes.js) · [Modelo](../../server/src/models/nota.models.js) · [Secuencia de refactorización](../roadmap/refactorizacion-incremental.md) · [Decisiones abiertas](../roadmap/decisiones-pendientes.md)

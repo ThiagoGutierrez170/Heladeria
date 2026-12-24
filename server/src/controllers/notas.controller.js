@@ -1,5 +1,7 @@
 import { guardar, entregadas, liquidar, recargado, sinHistorial } from './operaciones-nota.js';
 import { camposPrecio, errorPrecios } from '../models/precios.js';
+import { traerNotaActiva } from '../modules/notas/nota-activa.controller.js';
+import { productosDe } from '../modules/notas/productos-de-nota.js';
 import Nota, { turnos } from "../models/nota.models.js";
 import Helado, { tiposProducto } from "../models/helado.models.js";
 import mongoose from 'mongoose';
@@ -19,12 +21,6 @@ async function comprobarProductos(ids, tipo) {
 
 // Los importes salen de los precios guardados en el renglón, nunca del maestro.
 const importe = (cantidad, precio) => precio == null ? null : cantidad * precio;
-
-// Se consulta aparte del renglón para conservar el ID aunque el producto ya no exista.
-async function productosDe(nota, campos) {
-    const productos = await Helado.find({ _id: { $in: nota.catalogo.map(item => item.helado_id) } }, campos);
-    return new Map(productos.map(producto => [String(producto._id), producto]));
-}
 
 // Crear una nueva nota
 const Crear = async (req, res) => {
@@ -56,44 +52,6 @@ const ListaNotasActivas = async (req, res) => {
         res.status(200).json(notasActivas.map(sinHistorial));
     } catch {
         res.status(500).json({ error: 'Error al obtener notas activas', detalle: 'No se pudo completar la operación.' });
-    }
-};
-
-// Obtener una nota activa específica
-const TraerNotaActiva = async (req, res) => {
-    try {
-        const { id } = req.params;
-
-        // Obtén la nota activa junto con los detalles del catálogo
-        const notaActiva = await Nota.findOne({ _id: id, estado: 'activo' })
-            .populate('vendedor_id', 'nombre apellido');
-
-        if (!notaActiva) {
-            return res.status(404).json({ error: 'Nota activa no encontrada' });
-        }
-
-        const productos = await productosDe(notaActiva, 'nombre imagen');
-        const catalogo = notaActiva.catalogo.map((item) => {
-            const totalRecargado = recargado(notaActiva, item);
-            return {
-                helado_id: productos.get(String(item.helado_id))
-                    ?? { _id: item.helado_id, nombre: 'Producto no disponible' },
-                cantidad_inicial: item.cantidad_inicial,
-                totalRecargado,
-                cantidadTotal: item.cantidad_inicial + totalRecargado,
-            };
-        });
-        // Recargar y finalizar trabajan solo con acumulados.
-        const conHistorial = ['detalle', 'edicion'].includes(req.query.vista);
-
-        res.status(200).json({
-            ...(conHistorial ? notaActiva.toObject() : sinHistorial(notaActiva)),
-            revision: notaActiva.__v,
-            catalogo,
-        });
-    } catch {
-
-        res.status(500).json({ error: 'Error al obtener la nota activa', detalle: 'No se pudo completar la operación.' });
     }
 };
 
@@ -538,7 +496,7 @@ const MigrarTurnoYClima = async (req, res) => {
 export default {
     Crear,
     ListaNotasActivas,
-    TraerNotaActiva,
+    TraerNotaActiva: traerNotaActiva,
     RecargarCatalogo,
     EditarNotaActiva,
     ListaNotasFinalizada,

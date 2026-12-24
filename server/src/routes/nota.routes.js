@@ -32,7 +32,6 @@ NotaRouter.get('/finalizadas/:id/factura', operacion, notaController.TraerFactur
 NotaRouter.get('/finalizadas/:id/detalle', operacion, notaController.DetalleNota);
 NotaRouter.get('/finalizadas/:id/detalle-supervisor', vistaSupervisor, notaController.getDetalleNotaSupervisor);
 NotaRouter.put('/finalizadas/:id', operacion, operacionNota('corregir', 'finalizado', notaController.EditarFinalizado));
-//NotaRouter.post('/migrar-notas-viejas', notaController.MigrarNotasViejas);
 //NotaRouter.post('/migrar-turno-clima', notaController.MigrarTurnoYClima);
 
 

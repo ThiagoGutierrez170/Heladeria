@@ -11,12 +11,13 @@ for (const caso of ['referencia', 'precios cambiados', 'cero legítimo', 'campos
         let maestro = { ...producto };
         if (caso === 'precios cambiados') Object.assign(maestro, { costo: 4, precioBase: 6, precioVenta: 9 });
         if (caso === 'cero legítimo') {
-            // La base pactada al cierre era cero. Costo y venta sí tenían valor.
-            Object.assign(n.catalogo[0], { precio: 0, subtotal: 0 });
+            // Costo y base pactados al cierre eran cero. Venta sí tenía valor.
+            Object.assign(n.catalogo[0], { costo: 0, precioBase: 0, subtotal: 0 });
+            n.totalCosto = 0;
             n.totalBase = 0;
         }
         if (caso === 'campos ausentes') {
-            delete n.catalogo[0].precio;
+            for (const k of ['costo', 'precioBase', 'precioVenta']) delete n.catalogo[0][k];
             delete n.catalogo[0].subtotal;
             for (const k of ['totalCosto', 'totalBase', 'totalVenta']) delete n[k];
         }

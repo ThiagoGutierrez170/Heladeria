@@ -11,7 +11,7 @@ function medir(t, db, paso, respuesta) {
         estado: n.estado,
         filas: n.catalogo.map(r => ({
             renglon: r._id, producto: r.helado_id, inicial: r.cantidad_inicial, recargas: cantidades(n, r.helado_id),
-            vendida: r.cantidad_vendida, precio: r.precio, subtotal: r.subtotal,
+            vendida: r.cantidad_vendida, precios: [r.costo, r.precioBase, r.precioVenta], subtotal: r.subtotal,
         })),
         totales: [n.totalCosto, n.totalBase, n.totalVenta],
     }));
@@ -97,7 +97,7 @@ for (const devolucion of [-1, 0.5, 11]) {
 }
 
 test('R06 · corrección con recargas y precios vigentes distintos, seguida de anulación', async t => {
-    const historica = nota([{ ...linea(H1, 7, [3]), cantidad_vendida: 7, precio: 3, subtotal: 21 }],
+    const historica = nota([{ ...linea(H1, 7, [3]), cantidad_vendida: 7, nombre: 'Producto A', costo: 2, precioBase: 3, precioVenta: 5, subtotal: 21 }],
         { estado: 'finalizado', totalCosto: 14, totalBase: 21, totalVenta: 35 });
     const db = await preparar(t, { notas: [historica], preciosH1: { costo: 4, precioBase: 6, precioVenta: 9 } });
     medir(t, db, 'liquidación histórica');

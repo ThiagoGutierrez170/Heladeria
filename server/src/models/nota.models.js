@@ -17,10 +17,11 @@ const CatalogoSchema = new Schema({
         type: Number,
         default: 0  // Inicialmente no se ha vendido nada
     },
-    precio: { 
-        type: Number, 
-        default: 0 
-    }, // Guardamos el precio unitario (Base) al momento de cerrar
+    // Nombre y precios unitarios definitivos. Solo en finalizadas: las activas usan el maestro.
+    nombre: String,
+    costo: Number,
+    precioBase: Number,
+    precioVenta: Number,
     subtotal: { 
         type: Number, 
         default: 0 

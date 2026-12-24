@@ -6,6 +6,7 @@ import CancelIcon from '@mui/icons-material/Cancel';
 import api from '../../utils/api';
 import { useNavigate, useParams } from 'react-router-dom';
 import Swal from 'sweetalert2';
+import { formatearPrecio, propsPrecio, validarPrecios } from '../../utils/precios';
 
 const EditarHelado = () => {
     const { id } = useParams();
@@ -20,11 +21,15 @@ const EditarHelado = () => {
         estado: true,
     });
 
+    const [errors, setErrors] = useState({});
+
     useEffect(() => {
         const obtenerHelado = async () => {
             try {
                 const response = await api.get(`/helado/${id}`);
-                setHelado(response.data);
+                const { costo, precioBase, precioVenta } = response.data;
+                setHelado({ ...response.data, costo: formatearPrecio(costo),
+                    precioBase: formatearPrecio(precioBase), precioVenta: formatearPrecio(precioVenta) });
             } catch (error) {
                 console.error('Error al obtener el helado:', error);
             }
@@ -41,15 +46,23 @@ const EditarHelado = () => {
         setHelado({ ...helado, estado: e.target.checked });
     };
 
+    const cambiarPrecio = (name, valor) => setHelado(previo => ({ ...previo, [name]: valor }));
+    const avisarPrecio = (name, mensaje) => setErrors(previos => ({ ...previos, [name]: mensaje }));
+
     const handleSubmit = async (e) => {
         e.preventDefault();
+        const { errores, precios } = validarPrecios(helado);
+        if (!helado.nombre) errores.nombre = 'Por favor proporciona nombre del producto';
+        if (!helado.imagen) errores.imagen = 'Por favor proporciona url de imagen';
+        setErrors(errores);
+        if (Object.keys(errores).length > 0) return;
         try {
-            const { nombre, imagen, costo, precioBase, precioVenta, estado } = helado;
-            await api.put(`/helado/${id}`, { nombre, imagen, costo, precioBase, precioVenta, estado });
+            const { nombre, imagen, estado } = helado;
+            await api.put(`/helado/${id}`, { nombre, imagen, ...precios, estado });
             Swal.fire('Éxito', 'El helado ha sido actualizado.', 'success');
             navigate('/helados');
         } catch (error) {
-            Swal.fire('Error', 'Hubo un problema al actualizar el helado.', 'error');
+            Swal.fire('Error', error.response?.data?.error || 'Hubo un problema al actualizar el helado.', 'error');
         }
     };
 
@@ -74,7 +87,7 @@ const EditarHelado = () => {
             <Typography variant="h4" align="center" gutterBottom sx={{ mb: 3, color: 'black' }}>
                 Editar producto
             </Typography>
-            <form onSubmit={handleSubmit} style={{ width: '100%' }}>
+            <form onSubmit={handleSubmit} style={{ width: '100%' }} noValidate>
                 <TextField
                     fullWidth
                     label="Nombre"
@@ -82,6 +95,8 @@ const EditarHelado = () => {
                     value={helado.nombre}
                     onChange={handleChange}
                     variant="outlined"
+                    error={!!errors.nombre}
+                    helperText={errors.nombre}
                     sx={{
                         mb: 2,
                         '& .MuiInputBase-root': {
@@ -101,6 +116,8 @@ const EditarHelado = () => {
                     value={helado.imagen}
                     onChange={handleChange}
                     variant="outlined"
+                    error={!!errors.imagen}
+                    helperText={errors.imagen}
                     sx={{
                         mb: 2,
                         '& .MuiInputBase-root': {
@@ -120,6 +137,9 @@ const EditarHelado = () => {
                     value={helado.costo}
                     onChange={handleChange}
                     variant="outlined"
+                    error={!!errors.costo}
+                    helperText={errors.costo}
+                    {...propsPrecio(helado.costo, cambiarPrecio, avisarPrecio)}
                     sx={{
                         mb: 2,
                         '& .MuiInputBase-root': {
@@ -139,6 +159,9 @@ const EditarHelado = () => {
                     value={helado.precioBase}
                     onChange={handleChange}
                     variant="outlined"
+                    error={!!errors.precioBase}
+                    helperText={errors.precioBase}
+                    {...propsPrecio(helado.precioBase, cambiarPrecio, avisarPrecio)}
                     sx={{
                         mb: 2,
                         '& .MuiInputBase-root': {
@@ -158,6 +181,9 @@ const EditarHelado = () => {
                     value={helado.precioVenta}
                     onChange={handleChange}
                     variant="outlined"
+                    error={!!errors.precioVenta}
+                    helperText={errors.precioVenta}
+                    {...propsPrecio(helado.precioVenta, cambiarPrecio, avisarPrecio)}
                     sx={{
                         mb: 2,
                         '& .MuiInputBase-root': {

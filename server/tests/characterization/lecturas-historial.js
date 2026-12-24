@@ -6,7 +6,7 @@ export const persona = { nombre: 'Ada', apellido: 'Prueba' };
 export const producto = { _id: H1, nombre: 'Producto A', imagen: '/prueba.png', costo: 2, precioBase: 3, precioVenta: 5 };
 
 export function liquidacion(campos = {}) {
-    return nota([{ ...linea(H1, 7, [3]), cantidad_vendida: 8, precio: 3, subtotal: 24 }], {
+    return nota([{ ...linea(H1, 7, [3]), cantidad_vendida: 8, nombre: 'Producto A', costo: 2, precioBase: 3, precioVenta: 5, subtotal: 24 }], {
         estado: 'finalizado', createdAt: fecha, updatedAt: '2026-01-17T15:00:00.000Z',
         totalCosto: 16, totalBase: 24, totalVenta: 40, ...campos,
     });
@@ -31,8 +31,8 @@ export async function historia(t, { rol = 'administrador', notas = [liquidacion(
                 && (!filtro.createdAt?.$lte || creado <= filtro.createdAt.$lte);
         });
     }
-    t.mock.method(Nota.collection, 'findOne', async filtro => {
-        consultas.push({ op: 'nota', filtro });
+    t.mock.method(Nota.collection, 'findOne', async (filtro, opciones) => {
+        consultas.push({ op: 'nota', filtro, projection: opciones?.projection });
         return structuredClone(seleccionar(filtro)[0] ?? null);
     });
     t.mock.method(Nota.collection, 'find', (filtro, opciones) => {

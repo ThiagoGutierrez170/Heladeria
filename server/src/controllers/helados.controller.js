@@ -3,6 +3,7 @@
 import Helado, { tiposProducto } from '../models/helado.models.js';
 import Nota from '../models/nota.models.js';
 import mongoose from 'mongoose';
+import { camposPrecio, errorPrecios } from '../models/precios.js';
 
 const camposEditables = ['nombre', 'imagen', 'costo', 'precioBase', 'precioVenta', 'estado'];
 const proyeccion = [...camposEditables, 'tipo', 'createdAt', 'updatedAt', '__v'].join(' ');
@@ -14,6 +15,8 @@ const heladoController = {
             if (Object.keys(req.body).some(campo => ![...camposEditables, 'tipo', '_id'].includes(campo))) {
                 return res.status(400).json({ error: 'Campo de producto inválido' });
             }
+            const motivo = errorPrecios(req.body);
+            if (motivo) return res.status(400).json({ error: motivo });
             const nuevoHelado = await Helado.create(req.body);
             return res.status(201).json(nuevoHelado);
         } catch (error) {
@@ -76,6 +79,13 @@ const heladoController = {
             }
             if (Object.keys(req.body).some(campo => !camposEditables.includes(campo))) {
                 return res.status(400).json({ error: 'Campo de producto inválido' });
+            }
+
+            // Los precios se cambian juntos: así una sola escritura conserva el orden,
+            // también ante dos ediciones simultáneas.
+            if (camposPrecio.some(campo => campo in req.body)) {
+                const motivo = errorPrecios(req.body);
+                if (motivo) return res.status(400).json({ error: motivo });
             }
 
             const heladoActualizado = await Helado.findByIdAndUpdate(

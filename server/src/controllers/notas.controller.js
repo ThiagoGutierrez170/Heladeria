@@ -1,4 +1,5 @@
-import { guardar, entregadas, recargado, sinHistorial } from './operaciones-nota.js';
+import { guardar, entregadas, liquidar, recargado, sinHistorial } from './operaciones-nota.js';
+import { camposPrecio, errorPrecios } from '../models/precios.js';
 import Nota, { turnos } from "../models/nota.models.js";
 import Helado, { tiposProducto } from "../models/helado.models.js";
 import mongoose from 'mongoose';
@@ -14,6 +15,15 @@ async function comprobarProductos(ids, tipo) {
     if (!tiposProducto.includes(tipo) || productos.some(p => p.tipo !== tipo)) {
         return { codigo: 400, error: 'El producto no corresponde al tipo de la nota' };
     }
+}
+
+// Los importes salen de los precios guardados en el renglón, nunca del maestro.
+const importe = (cantidad, precio) => precio == null ? null : cantidad * precio;
+
+// Se consulta aparte del renglón para conservar el ID aunque el producto ya no exista.
+async function productosDe(nota, campos) {
+    const productos = await Helado.find({ _id: { $in: nota.catalogo.map(item => item.helado_id) } }, campos);
+    return new Map(productos.map(producto => [String(producto._id), producto]));
 }
 
 // Crear una nueva nota
@@ -56,17 +66,18 @@ const TraerNotaActiva = async (req, res) => {
 
         // Obtén la nota activa junto con los detalles del catálogo
         const notaActiva = await Nota.findOne({ _id: id, estado: 'activo' })
-            .populate('vendedor_id', 'nombre apellido')
-            .populate('catalogo.helado_id', 'nombre imagen'); // Asegura que los helados están poblados
+            .populate('vendedor_id', 'nombre apellido');
 
         if (!notaActiva) {
             return res.status(404).json({ error: 'Nota activa no encontrada' });
         }
 
+        const productos = await productosDe(notaActiva, 'nombre imagen');
         const catalogo = notaActiva.catalogo.map((item) => {
             const totalRecargado = recargado(notaActiva, item);
             return {
-                helado_id: item.helado_id,
+                helado_id: productos.get(String(item.helado_id))
+                    ?? { _id: item.helado_id, nombre: 'Producto no disponible' },
                 cantidad_inicial: item.cantidad_inicial,
                 totalRecargado,
                 cantidadTotal: item.cantidad_inicial + totalRecargado,
@@ -301,45 +312,30 @@ const TraerFactura = async (req, res) => {
 
         // Encuentra la nota por ID y popula el vendedor y el catálogo
         const nota = await Nota.findById(id)
-            .populate('vendedor_id', 'nombre apellido') 
-            .populate('catalogo.helado_id', 'nombre precioBase imagen'); 
+            .populate('vendedor_id', 'nombre apellido');
 
         if (!nota || nota.estado !== 'finalizado') {
             return res.status(404).json({ error: 'Nota finalizada no encontrada' });
         }
 
-        let calculoTotalEnVivo = 0; // Variable para recalcular el total
-
-        // Crea el detalle de la factura calculando la ganancia base
+        // Detalle de la factura, exclusivamente a precio base
+        const productos = await productosDe(nota, 'imagen');
         const detallesFactura = nota.catalogo.map(item => {
-            // Protección por si se borró el helado
-            if (!item.helado_id) return null;
-
             const cantidadTotal = entregadas(nota, item);
             const cantidadVendida = item.cantidad_vendida;
-            
-            // Usamos el precio guardado en el item si existe, si no el del helado actual
-            const precioUnitario = item.precio || item.helado_id.precioBase;
-            const gananciaItem = cantidadVendida * precioUnitario;
-
-            calculoTotalEnVivo += gananciaItem; // Sumamos al total global
 
             return {
-                imagen: item.helado_id.imagen, 
-                nombre: item.helado_id.nombre,
+                imagen: productos.get(String(item.helado_id))?.imagen,
+                nombre: item.nombre,
                 cantidadTotal,
                 cantidadVendida,
-                gananciaBase: gananciaItem
+                gananciaBase: importe(cantidadVendida, item.precioBase)
             };
-        }).filter(item => item !== null);
-
-        // Usamos el cálculo en vivo si el guardado en BD es 0 o inconsistente
-        // Esto soluciona el error visual del "0"
-        const gananciaTotalBase = (nota.totalBase > 0) ? nota.totalBase : calculoTotalEnVivo;
+        });
 
         res.status(200).json({
             detallesFactura,
-            gananciaTotalBase, // Ahora enviamos el valor asegurado
+            gananciaTotalBase: nota.totalBase,
             vendedor: nota.vendedor_id ? { nombre: nota.vendedor_id.nombre, apellido: nota.vendedor_id.apellido } : null,
             playa: nota.playa,
             clima: nota.clima,
@@ -356,40 +352,33 @@ const DetalleNota = async (req, res) => {
     try {
         const { id } = req.params;
         const nota = await Nota.findById(id)
-            .populate('catalogo.helado_id')
             .populate('vendedor_id', 'nombre apellido');
 
         if (!nota || nota.estado !== 'finalizado') {
             return res.status(404).json({ error: 'Nota finalizada no encontrada' });
         }
 
+        const productos = await productosDe(nota, 'imagen');
         const detallesGanancias = nota.catalogo.map(item => {
-            // Protección por si se borró el helado
-            if (!item.helado_id) return null;
-
-            const subtotalReal = item.subtotal > 0 
-                ? item.subtotal 
-                : (item.cantidad_vendida * (item.precio || item.helado_id.precioBase));
-
             return {
                 // CORRECCIÓN AQUÍ: Solo enviamos el ID como texto, no el objeto entero
-                helado_id: item.helado_id._id, 
-                
-                nombre: item.helado_id.nombre,
-                imagen: item.helado_id.imagen,
+                helado_id: item.helado_id,
+
+                nombre: item.nombre,
+                imagen: productos.get(String(item.helado_id))?.imagen,
                 cantidadInicial: item.cantidad_inicial,
                 totalRecargado: recargado(nota, item),
                 cantidadOriginal: entregadas(nota, item),
                 cantidadVendida: item.cantidad_vendida,
                 
-                precioUnitario: item.precio || item.helado_id.precioBase,
-                subtotal: subtotalReal,
+                precioUnitario: item.precioBase,
+                subtotal: item.subtotal,
 
-                gananciaMinima: item.cantidad_vendida * item.helado_id.costo,
-                gananciaBase: item.cantidad_vendida * item.helado_id.precioBase,
-                gananciaTotal: item.cantidad_vendida * item.helado_id.precioVenta
+                gananciaMinima: importe(item.cantidad_vendida, item.costo),
+                gananciaBase: importe(item.cantidad_vendida, item.precioBase),
+                gananciaTotal: importe(item.cantidad_vendida, item.precioVenta)
             };
-        }).filter(item => item !== null); // Filtramos nulos
+        });
 
         res.status(200).json({
             revision: nota.__v,
@@ -413,19 +402,18 @@ const getDetalleNotaSupervisor = async (req, res) => {
     try {
         const { id } = req.params;
         const nota = await Nota.findOne({ _id: id, estado: 'finalizado' })
-            .select('vendedor_id playa clima createdAt totalVenta catalogo.helado_id catalogo.cantidad_vendida')
-            .populate('vendedor_id', 'nombre apellido')
-            .populate('catalogo.helado_id', 'nombre imagen');
+            .select('vendedor_id playa clima createdAt totalVenta catalogo.helado_id catalogo.nombre catalogo.cantidad_vendida catalogo.precioVenta')
+            .populate('vendedor_id', 'nombre apellido');
 
         if (!nota) return res.status(404).json({ error: "Nota no encontrada" });
 
         // Mapeamos solo los datos permitidos para supervisores
+        const productos = await productosDe(nota, 'imagen');
         const detallesVenta = nota.catalogo.map(item => ({
-            nombre: item.helado_id.nombre,
-            imagen: item.helado_id.imagen,
+            nombre: item.nombre,
+            imagen: productos.get(String(item.helado_id))?.imagen,
             cantidadVendida: item.cantidad_vendida,
-            // El esquema conserva el total de venta histórico solo a nivel de nota.
-            subtotalVenta: null
+            subtotalVenta: importe(item.cantidad_vendida, item.precioVenta)
         }));
 
         res.json({
@@ -451,10 +439,6 @@ const FinalizarNota = async (req, res) => {
         || Object.keys(devoluciones).some(id => !nota.catalogo.some(item => String(item.helado_id) === id))) {
         return res.status(400).json({ error: 'Devoluciones inválidas' });
     }
-    let acumTotalCosto = 0;
-    let acumTotalBase = 0;
-    let acumTotalVenta = 0;
-
     // Procesa cada item en el catálogo de la nota
     for (let item of nota.catalogo) {
         const heladoId = item.helado_id.toString();
@@ -471,24 +455,19 @@ const FinalizarNota = async (req, res) => {
         // Calcula y asigna cantidad vendida
         item.cantidad_devuelta = cantidadDevuelta;
         item.cantidad_vendida = cantidadTotal - cantidadDevuelta;
-
-        const helado = await Helado.findById(heladoId);
-        if (!helado) return res.status(404).json({ error: 'Producto no encontrado' });
-        if (![helado.precioBase, helado.costo, helado.precioVenta].every(Number.isFinite)) {
-            return res.status(400).json({ error: 'Faltan precios válidos para liquidar el producto' });
-        }
-        const vendida = item.cantidad_vendida;
-        item.precio = helado.precioBase;
-        item.subtotal = vendida * helado.precioBase;
-        acumTotalCosto += vendida * helado.costo;
-        acumTotalBase += vendida * helado.precioBase;
-        acumTotalVenta += vendida * helado.precioVenta;
     }
 
-    // Actualiza los totales en la nota
-    nota.totalCosto = acumTotalCosto;
-    nota.totalBase = acumTotalBase;
-    nota.totalVenta = acumTotalVenta;
+    // El nombre y los precios vigentes al finalizar quedan fijados en cada renglón. Cada producto se lee
+    // completo, pero la consulta no es una foto única del catálogo ni es atómica con la nota.
+    const vigentes = await productosDe(nota, ['nombre', ...camposPrecio].join(' '));
+    for (const item of nota.catalogo) {
+        const producto = vigentes.get(String(item.helado_id));
+        if (!producto) return res.status(404).json({ error: 'Producto no encontrado' });
+        const motivo = errorPrecios(producto);
+        if (motivo) return res.status(400).json({ error: 'No se puede liquidar: revise los precios del producto. ' + motivo });
+        for (const campo of ['nombre', ...camposPrecio]) item[campo] = producto[campo];
+    }
+    liquidar(nota);
 
     // Cambia el estado de la nota a 'finalizado'
     nota.estado = 'finalizado';
@@ -526,97 +505,13 @@ const EditarFinalizado = async (req, res) => {
     itemAModificar.cantidad_vendida = cantidadVendida;
     itemAModificar.cantidad_devuelta = entregadas(nota, itemAModificar) - cantidadVendida;
 
-    let nuevoTotalCosto = 0;
-    let nuevoTotalBase = 0;
-    let nuevoTotalVenta = 0;
-    for (const item of nota.catalogo) {
-        const producto = await Helado.findById(item.helado_id);
-        if (!producto) return res.status(404).json({ error: 'Producto no encontrado' });
-        if (![producto.precioBase, producto.costo, producto.precioVenta].every(Number.isFinite)) {
-            return res.status(400).json({ error: 'Faltan precios válidos para liquidar el producto' });
-        }
-        if (item === itemAModificar) {
-            item.precio = item.precio || producto.precioBase;
-            item.subtotal = cantidadVendida * item.precio;
-        }
-        nuevoTotalCosto += item.cantidad_vendida * producto.costo;
-        nuevoTotalBase += item.precio > 0 ? item.subtotal : item.cantidad_vendida * producto.precioBase;
-        nuevoTotalVenta += item.cantidad_vendida * producto.precioVenta;
-    }
-    nota.totalCosto = nuevoTotalCosto;
-    nota.totalBase = nuevoTotalBase;
-    nota.totalVenta = nuevoTotalVenta;
+    // 2. Recalculamos con los precios guardados al finalizar
+    liquidar(nota);
 
     const confirmacion = await guardar(nota, req);
 
     res.status(200).json({ mensaje: 'Nota actualizada correctamente', nota: sinHistorial(nota), confirmacion });
 };
-/*
-const MigrarNotasViejas = async (req, res) => {
-    try {
-        const notas = await Nota.find({ estado: 'finalizado' }).populate('catalogo.helado_id');
-        
-        let actualizadas = 0;
-
-        for (let nota of notas) {
-            // OPCIONAL: Si quieres forzar la actualización aunque ya tenga totales, 
-            // comenta la línea del 'continue'. Si solo quieres arreglar las que están en 0, déjala.
-            // if (nota.totalBase > 0) continue; 
-
-            console.log(`Procesando nota ID: ${nota._id}`);
-
-            let costoGlobal = 0;
-            let baseGlobal = 0;
-            let ventaGlobal = 0;
-
-            // 2. Iteramos sobre cada helado dentro de la nota (el catálogo)
-            // Usamos un bucle for clásico o for..of para poder modificar el objeto 'item'
-            for (let item of nota.catalogo) {
-                
-                // Verificamos que el helado exista y que el populate haya funcionado
-                if (item.helado_id) {
-                    const cantidad = item.cantidad_vendida;
-                    
-                    // Obtenemos los precios de referencia del producto (Helado)
-                    const pCosto = item.helado_id.costo || 0;
-                    const pBase = item.helado_id.precioBase || 0;     // Usamos Precio Base como referencia
-                    const pVenta = item.helado_id.precioVenta || 0;
-
-                    // --- ACTUALIZAMOS EL ITEM INDIVIDUAL (LO QUE PEDISTE) ---
-                    // Guardamos el precio unitario en el detalle
-                    item.precio = pBase; 
-                    // Guardamos el subtotal individual
-                    item.subtotal = cantidad * pBase; 
-
-                    // --- SUMAMOS A LOS TOTALES GENERALES ---
-                    costoGlobal += cantidad * pCosto;
-                    baseGlobal += cantidad * pBase;   // Sumamos al total de la nota
-                    ventaGlobal += cantidad * pVenta;
-                }
-            }
-
-            // 3. Asignamos los nuevos acumulados a la Nota principal
-            nota.totalCosto = costoGlobal;
-            nota.totalBase = baseGlobal;
-            nota.totalVenta = ventaGlobal;
-
-            // Guardamos la nota completa (esto guarda los cambios en catalogo y en los totales)
-            await nota.save();
-            actualizadas++;
-        }
-
-        res.json({ 
-            mensaje: 'Migración detallada completada con éxito', 
-            notas_procesadas: notas.length, 
-            notas_actualizadas: actualizadas 
-        });
-
-    } catch (error) {
-        console.error(error);
-        res.status(500).json({ error: 'Error en migración' });
-    }
-};*/
-
 /*
 const MigrarTurnoYClima = async (req, res) => {
     try {
@@ -653,6 +548,5 @@ export default {
     getDetalleNotaSupervisor,
     FinalizarNota,
     EditarFinalizado,
-    //MigrarNotasViejas
     //MigrarTurnoYClima
 };

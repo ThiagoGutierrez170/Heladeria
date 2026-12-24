@@ -5,6 +5,7 @@ import CancelIcon from '@mui/icons-material/Cancel';
 import Swal from 'sweetalert2';
 //import axios from 'axios';
 import api from '../../utils/api';
+import { propsPrecio, validarPrecios } from '../../utils/precios';
 import { useNavigate } from 'react-router-dom';
 import SaveIcon from '@mui/icons-material/Save';
 
@@ -39,12 +40,16 @@ const CrearHelado = () => {
         });
     };
 
+    const cambiarPrecio = (name, valor) => setDatosFormulario(datos => ({ ...datos, [name]: valor }));
+    const avisarPrecio = (name, mensaje) => setErrors(previos => ({ ...previos, [name]: mensaje }));
+
     const manejarEnvio = async (e) => {
         e.preventDefault();
 
-        const newErrors = {};
-        Object.keys(datosFormulario).forEach((field) => {
-            if (!datosFormulario[field] && field !== 'estado') {
+        const { errores, precios } = validarPrecios(datosFormulario);
+        const newErrors = { ...errores };
+        ['nombre', 'imagen', 'tipo'].forEach((field) => {
+            if (!datosFormulario[field]) {
                 newErrors[field] = `Por favor proporciona ${labels[field].toLowerCase()}`;
             }
         });
@@ -53,7 +58,7 @@ const CrearHelado = () => {
 
         if (Object.keys(newErrors).length === 0) {
             try {
-                await api.post('/helado', datosFormulario);
+                await api.post('/helado', { ...datosFormulario, ...precios });
                 Swal.fire('Producto agregado!', 'Has agregado correctamente el producto.', 'success');
                 setDatosFormulario({
                     nombre: '',
@@ -66,7 +71,7 @@ const CrearHelado = () => {
                 });
                 navigate('/helados');
             } catch (error) {
-                Swal.fire('Error!', 'Hubo un problema al registrar el helado.', 'error');
+                Swal.fire('Error!', error.response?.data?.error || 'Hubo un problema al registrar el helado.', 'error');
             }
         }
     };
@@ -90,7 +95,7 @@ const CrearHelado = () => {
             <Typography variant="h4" align="center" gutterBottom sx={{ mb: 3, color: '#333', fontSize: { xs: '1.5rem', sm: '2rem' } }}>
                 Agregar producto
             </Typography>
-            <form onSubmit={manejarEnvio}>
+            <form onSubmit={manejarEnvio} noValidate>
                 {['nombre', 'imagen', 'costo', 'precioBase', 'precioVenta'].map((field) => (
                     <TextField
                         key={field}
@@ -103,8 +108,9 @@ const CrearHelado = () => {
                         error={!!errors[field]}
                         helperText={errors[field]}
                         margin="normal"
-                        type={['costo', 'precioBase', 'precioVenta'].includes(field) ? 'number' : 'text'}
                         sx={{ fontSize: { xs: '0.9rem', sm: '1rem' } }}
+                        {...(['costo', 'precioBase', 'precioVenta'].includes(field)
+                            ? propsPrecio(datosFormulario[field], cambiarPrecio, avisarPrecio) : {})}
                     />
                 ))}
                 <TextField select fullWidth label="Tipo" name="tipo" value={datosFormulario.tipo} onChange={manejarCambio}>

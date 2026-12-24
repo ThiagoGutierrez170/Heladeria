@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Button, Container, TextField, Typography, FormControlLabel, Checkbox, Stack } from '@mui/material';
+import { Button, Container, TextField, Typography, FormControlLabel, Checkbox, MenuItem, Stack } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import CancelIcon from '@mui/icons-material/Cancel';
 import Swal from 'sweetalert2';
@@ -15,8 +15,7 @@ const CrearHelado = () => {
         costo: '',
         precioBase: '',
         precioVenta: '',
-        cantidadCaja: '',
-        stock: '',
+        tipo: 'helados',
         estado: true,
     });
 
@@ -24,13 +23,12 @@ const CrearHelado = () => {
     const navigate = useNavigate();
 
     const labels = {
-        nombre: 'Nombre del Helado',
+        nombre: 'Nombre del producto',
         imagen: 'URL de Imagen',
         costo: 'Costo',
         precioBase: 'Precio Base',
         precioVenta: 'Precio de Venta',
-        cantidadCaja: 'Cantidad en Caja',
-        stock: 'Stock Disponible',
+        tipo: 'Tipo',
     };
 
     const manejarCambio = (e) => {
@@ -56,15 +54,14 @@ const CrearHelado = () => {
         if (Object.keys(newErrors).length === 0) {
             try {
                 await api.post('/helado', datosFormulario);
-                Swal.fire('Helado agregado!', 'Has agregado correctamente el helado.', 'success');
+                Swal.fire('Producto agregado!', 'Has agregado correctamente el producto.', 'success');
                 setDatosFormulario({
                     nombre: '',
                     imagen: '',
                     costo: '',
                     precioBase: '',
                     precioVenta: '',
-                    cantidadCaja: '',
-                    stock: '',
+                    tipo: 'helados',
                     estado: true,
                 });
                 navigate('/helados');
@@ -91,10 +88,10 @@ const CrearHelado = () => {
             }}
         >
             <Typography variant="h4" align="center" gutterBottom sx={{ mb: 3, color: '#333', fontSize: { xs: '1.5rem', sm: '2rem' } }}>
-                Agregar Helado
+                Agregar producto
             </Typography>
             <form onSubmit={manejarEnvio}>
-                {['nombre', 'imagen', 'costo', 'precioBase', 'precioVenta', 'cantidadCaja', 'stock'].map((field) => (
+                {['nombre', 'imagen', 'costo', 'precioBase', 'precioVenta'].map((field) => (
                     <TextField
                         key={field}
                         label={labels[field]}
@@ -106,10 +103,14 @@ const CrearHelado = () => {
                         error={!!errors[field]}
                         helperText={errors[field]}
                         margin="normal"
-                        type={['costo', 'precioBase', 'precioVenta', 'cantidadCaja', 'stock'].includes(field) ? 'number' : 'text'}
+                        type={['costo', 'precioBase', 'precioVenta'].includes(field) ? 'number' : 'text'}
                         sx={{ fontSize: { xs: '0.9rem', sm: '1rem' } }}
                     />
                 ))}
+                <TextField select fullWidth label="Tipo" name="tipo" value={datosFormulario.tipo} onChange={manejarCambio}>
+                    <MenuItem value="helados">Helados</MenuItem>
+                    <MenuItem value="golosinas">Golosinas</MenuItem>
+                </TextField>
                 <FormControlLabel
                     control={
                         <Checkbox

@@ -107,7 +107,7 @@ export async function elegir(indice, valor) {
 }
 
 export function tokenPrueba(exp = Math.floor(Date.now() / 1000) + 604800) {
-    return 'prueba.' + Buffer.from(JSON.stringify({ exp })).toString('base64url') + '.firma';
+    return 'prueba.' + Buffer.from(JSON.stringify({ id: "prueba", exp })).toString('base64url') + '.firma';
 }
 
 export async function montar(t, { inicio, rol = 'usuario', token = true, respuestas = {} }) {
@@ -135,6 +135,7 @@ export async function montar(t, { inicio, rol = 'usuario', token = true, respues
         return { status: 200, config, headers: {}, data: structuredClone(respuesta) };
     };
     localStorage.clear();
+    window.sessionStorage.clear();
     if (token) localStorage.setItem('token', typeof token === 'string' ? token : tokenPrueba());
     localStorage.setItem('rol', 'administrador'); // Simula un rol residual previo a la migración.
     const contenedor = document.createElement('div');

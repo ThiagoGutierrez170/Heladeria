@@ -11,7 +11,7 @@ for (const actor of ['sin sesión', 'sesión vencida', 'supervisor', 'usuario'])
         const { default: cuentas } = await import('../../src/routes/usuario.routes.js');
         const { default: productos } = await import('../../src/routes/helado.routes.js');
         const { default: vendedores } = await import('../../src/routes/vendedor.routes.js');
-        const body = { rol: 'administrador', cantidadCajas: 3 };
+        const body = { rol: 'administrador' };
         const vencida = actor === 'sesión vencida';
         const pedir = actor === 'sin sesión'
             ? (router, metodo, ruta) => solicitar(router, metodo, ruta, { body })
@@ -19,7 +19,7 @@ for (const actor of ['sin sesión', 'sesión vencida', 'supervisor', 'usuario'])
         const esperado = actor === 'sin sesión' || vencida ? 401 : 403;
         const operaciones = [
             [cuentas, [['GET', '/lista'], ...crud.slice(1)]],
-            [productos, actor === 'usuario' ? [['DELETE', detalle]] : [...crud, ['PUT', '/recargar' + detalle]]],
+            [productos, actor === 'usuario' ? [['DELETE', detalle]] : crud],
         ];
         if (actor !== 'usuario') operaciones.push([vendedores, crud]);
 

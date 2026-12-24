@@ -37,7 +37,7 @@ const HeladoDetalle = ({ open, onClose, helado }) => {
                     position: 'relative'
                 }}
             >
-                Detalles del helado
+                Detalles del producto
                 <Button
                     onClick={onClose}
                     sx={{
@@ -67,7 +67,7 @@ const HeladoDetalle = ({ open, onClose, helado }) => {
                     <strong>Precio venta:</strong> {helado?.precioVenta}
                 </Typography>
                 <Typography variant="h6" gutterBottom sx={{ color: 'black', pb: 5, pt: 4, fontSize: { xs: '1rem', sm: '1.25rem' } }}>
-                    <strong>Cantidad:</strong> {helado?.cantidadCaja}
+                    <strong>Tipo:</strong> {helado?.tipo}
                 </Typography>
                 <Typography variant="h6" gutterBottom sx={{ color: 'black', pb: 5, pt: 4, fontSize: { xs: '1rem', sm: '1.25rem' } }}>
                     <strong>Estado:</strong> {helado?.estado ? 'Activo' : 'Inactivo'}

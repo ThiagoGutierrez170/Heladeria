@@ -29,14 +29,14 @@ La Fase 0 y B01 tienen informes propios. La revisión final de B02 recoge la evi
 | ID | Solicitud | Alcance |
 |---|---|---|
 | RF-01 | Retirar clima | Omitir el campo del esquema, API, pantallas y comprobantes nuevos. Conservar la base anterior como archivo propuesto. |
-| RF-02 | Incorporar turnos | Añadir a las notas la clasificación Día y Noche. Permitir su selección y consulta de forma consistente. |
-| RF-03 | Incorporar categorías de productos | Solo dos categorías de negocio: Helados y Golosinas. Adaptar el maestro de productos y los flujos existentes para ambos tipos. |
+| RF-02 | Incorporar turnos | B04 incorpora Día por defecto y Noche, seleccionables al crear y modificables desde Editar nota. C08. |
+| RF-03 | Incorporar tipos de producto y nota | Helados por defecto y Golosinas como alternativa. Un tipo inmutable por nota creada. Validación de productos compatibles en cliente y API. B04, C10. |
 | RF-04 | Preservar la operación | Catálogo con nombres, imágenes, costo, precio base y venta, vendedores, unidades de notas, liquidaciones, historial v2 y comprobantes. |
 | RF-05 | Mejorar interfaz | Mobile First obligatorio en los recorridos de cada rol. |
 | RF-06 | Eliminar el stock general | Retirar saldo por producto, cajas, controles de disponibilidad, movimientos del depósito en notas y presentación del inventario. C03–C05. |
 | RF-07 | Recuperar borradores automáticamente | Creación, edición, recarga y finalización, en ese orden. B07 y B11, con soporte de B03/B04. C13. |
 | RF-08 | Estrenar base productiva | Corte coordinado sin notas activas. Esquemas propios, relaciones e historia consistentes dentro de v2. C12. |
-| RF-09 | Registrar y consultar cada recarga de una nota | Conservar las entregas adicionales por operación, incluso al incorporar productos y después del cierre. Consultarlas únicamente en detalles de nota. B04/B06/B07/B11, C14. |
+| RF-09 | Registrar y consultar cada recarga | Operaciones embebidas con identidad, hora del servidor y cantidades corregibles desde Editar nota. Historia en detalles autorizados de activas y finalizadas. C14. |
 
 ### 3.1 Retiro del clima
 
@@ -44,11 +44,11 @@ El esquema nuevo omite clima, incluido su valor por defecto. Crear, editar, cerr
 
 ### 3.2 Turnos Día y Noche
 
-Incorporar ambos turnos directamente en el modelo nuevo. Se proponen valores técnicos `dia` y `noche` y selección explícita. D06 resuelve el día de negocio, edición, filtros y presentación. Aceptar ambos valores, rechazar otros y verificar la misma liquidación en ambos turnos.
+D06 adelanta ambos turnos a B04. Día es el valor inicial al crear. Editar nota permite cambiarlo. Los dos valores son válidos para ambos tipos de nota y conservan las mismas reglas de liquidación.
 
 ### 3.3 Helados y Golosinas
 
-Incorporar ambas categorías directamente en un catálogo con nombre, imagen, costo unitario, precio base y precio de venta. Probar la nota mixta desde su apertura hasta el comprobante. D08 resuelve presentación, unidades y uso comercial independiente de `cantidadCaja`. La clasificación de maestros solo procede si se aprueba reutilizarlos. D09 cubre nombres internos y contratos, con referencias válidas dentro de cada base.
+D08 adelanta Helados y Golosinas a B04. El catálogo mantiene nombre, imagen y tres precios. Crear permite elegir el tipo antes de confirmar. Después la nota conserva su tipo. Crear, editar y recargar filtran productos y la API valida cada referencia. Listados unificados y vendedores compartidos. Se eliminan stock y cantidadCaja sin sustitutos. Marcas y proveedores quedan fuera. D13 cubre la clasificación de maestros si se aprueba reutilizarlos.
 
 ### 3.4 Mobile First como requisito transversal del frontend
 
@@ -64,9 +64,9 @@ El único operador productivo es el padre del responsable. Se coordinará la pau
 
 ### 3.6 Devoluciones e historial individual de recargas
 
-El 08/12/2026 producto confirmó que la devolución al cierre son las unidades sin vender. Entregadas = inicial + suma de todas las recargas. Vendidas = entregadas − devueltas. Se admite desde cero hasta la totalidad entregada, inclusive. Con 10 iniciales, 5 adicionales y 3 devueltas se venden 12. La propuesta de unidades enteras queda en D04.
+El 08/12/2026 producto confirmó que la devolución al cierre son las unidades sin vender. Entregadas = inicial + suma de todas las recargas. Vendidas = entregadas − devueltas. Se admite desde cero hasta la totalidad entregada, inclusive. Con 10 iniciales, 5 adicionales y 3 devueltas se venden 12. D04 exige cantidades enteras no negativas, corrección directa y eliminación física confirmada de activas y finalizadas.
 
-RF-09 exige distinguir cada entrega adicional y conservar su relación con la nota en v2 (RF-08), independiente del depósito (RF-06). Recuperar un borrador o reenviar tras una respuesta perdida debe reconocer la misma intención (RF-07). Bajo RF-05, recarga y finalización muestran únicamente datos operativos y cantidades acumuladas. La propuesta para detalles de activas y finalizadas es un resumen inicial/recargado/entregado y una sección desplegable por fecha, hora, productos y cantidades. La presentación y los roles quedan por acordar. La factura conserva su alcance financiero. [Diseño a evaluar](../architecture/arquitectura-objetivo.md) · [Aceptación C14](../testing/estrategia-y-aceptacion.md)
+RF-09 conserva las recargas y su agrupación hasta la baja física de la nota. Editar nota permite corregir cantidades y recalcula entregadas conservando identidad, agrupación y fecha original. Detalles autorizados (administrador y usuario) muestran las entregas individuales. El supervisor no accede al historial ni a cantidades iniciales o entregadas (D14). Recarga y cierre muestran acumulados. Listas y factura excluyen la cronología. [Contratos B04](../reports/fase-3-02-contratos-y-decisiones-comerciales.md) · [Aceptación C14](../testing/estrategia-y-aceptacion.md)
 
 ## 4. Reglas no negociables de operación y seguridad
 
@@ -140,12 +140,12 @@ Las ramas son nombres sugeridos; crear una por tarea aprobada desde `dev` actual
 | 1 | `fix/environment-isolation` | Entornos reproducibles, configuración validada, aislamiento de DB y DNS local configurable. |
 | 2a | `test/characterization` | Línea de base de contratos y flujos críticos sin datos reales. |
 | 2b | `fix/backend-authorization` y ramas de seguridad acotadas | Seguridad efectiva en backend, sesiones compatibles, proyecciones de usuarios y pruebas negativas. |
-| 3 | B04/B05, por operación | Retirar dependencias del depósito, proteger cantidades de notas y liquidaciones ante fallo, concurrencia y repetición. |
+| 3 | B04/B05, por operación | B04 entrega integridad, retiro del depósito, tipos y turnos. B05 aplicará D05 con los tres precios del primer ingreso de cada producto en la nota. |
 | 4 | `refactor/backend-architecture` (por módulo) | Backend organizado, manejo de errores y validación, separación de arranque, contratos documentados. |
 | 5 | `refactor/frontend-architecture` | Servicios HTTP, sesión, formularios y recuperación automática de borradores por recorrido. |
-| 6a | `feature/note-shifts` | Turnos Día/Noche en notas de la nueva base. |
+| 6a | B08 absorbido | Turnos y C08 se entregan en B04. |
 | 6b | `refactor/remove-weather` | Esquema y consumidores v2 sin clima. |
-| 6c | `feature/product-categories` | Helados/Golosinas en todo el recorrido operativo. |
+| 6c | B10 absorbido | Tipos y C10 se entregan en B04. |
 | 7 | `feature/ui-redesign` (dividir por módulo) | Implementación integral de Mobile First, con interfaz responsiva y accesible en celulares, tablets y computadoras. |
 | 8 | `chore/ci-quality` (iniciar controles mínimos antes, consolidar aquí) | CI, pruebas completas, operación, respaldos y preparación de release. |
 
@@ -163,7 +163,7 @@ Las ramas son nombres sugeridos; crear una por tarea aprobada desde `dev` actual
 - Entornos: validar configuración antes de conectar; evitar nombre de DB fijo; separar secretos y usuarios de desarrollo/producción; establecer puerto y orígenes coherentes con Vite; distinguir configuración build/runtime y documentar despliegue real. B01 admite hoy únicamente `Heladeria` en producción. Revisar esa restricción para el corte a la base nueva con autorización propia. El error SRV observado en Node.js requiere diagnóstico; considerar la solución optativa de ServiciosEnc (`node:dns`) solo tras probarla y limitarla a desarrollo. Documentar comportamiento y rollback. Revisar inicialización de administrador y preferir aprovisionamiento explícito.
 - Pruebas: caracterizar contratos y comportamiento vigente, sin convertir defectos conocidos en requisitos permanentes. Incorporar pruebas positivas y negativas de autorización, validaciones, reintentos, concurrencia e integridad. Separar app de listen cuando resulte necesario para probar sin bootstrap. Introducir controles mínimos de lint/build/test en CI desde temprano, conforme se autoricen las tareas.
 - Seguridad: los routers de negocio de Heladeria fueron observados sin autorización efectiva. Definir matriz de roles `administrador`, `usuario`, `supervisor` y alcance por operación. No inferir permisos definitivos. Revisar tokens, expiración, manejo de sesión, proyecciones de usuarios (sin hashes), CORS y CSRF si se adoptan cookies. Planificar compatibilidad y pruebas del cliente y API; no cambiar contratos de sesión sin aprobación.
-- Integridad de notas (B04/B05). Retirar cajas y movimientos de depósito. Validar todos los renglones antes de confirmar, incluida la devolución. Evaluar control de versión, guarda de estado y reconocimiento de solicitudes repetidas. Conciliar costo, base y venta con D05. Ensayar fallos y concurrencia antes de atribuir garantías al motor.
+- Integridad de notas (B04/B05). Retirar cajas y movimientos de depósito. Validar todos los renglones antes de confirmar, incluida la devolución. Aplicar control de revisión, guarda de estado y reconocimiento de solicitudes repetidas mientras exista la nota. Conciliar costo, base y venta con D05. Ensayar fallos y concurrencia antes de atribuir garantías al motor.
 
 ### Fases 4–5 — Refactorizaciones
 
@@ -171,7 +171,7 @@ Migrar módulo por módulo manteniendo contrato y comportamiento. Revisar import
 
 ### Fases 6–7 — Funcionalidades y diseño
 
-Completar RF-01–RF-03 sobre el esquema nuevo, sin poblar documentos de la base anterior. Validar RF-04–RF-07 en la experiencia móvil. Cada funcionalidad incluye contratos, validaciones e historia generada en v2. Para UI, inventariar pantallas y problemas actuales; presentar propuesta visual y flujo de navegación antes de rediseñar. Crear un tema consistente (tipografía, espaciado, colores, estados, formularios, tablas), mejorar carga/vacío/error y feedback, accesibilidad de teclado y foco, contraste y adaptación desde celulares a tablets y computadoras. No asumir identidad visual nueva ni quitar funciones. Validar con el responsable mediante capturas o prototipos y casos de uso reales. Verificar impresión/descarga de comprobantes y vistas por rol.
+B09 retira clima del esquema nuevo y sus consumidores. B04 ya cubre la entrega funcional de RF-02/RF-03. Validar RF-04–RF-07 en la experiencia móvil. Cada funcionalidad incluye contratos, validaciones e historia generada en v2. Para UI, inventariar pantallas y problemas actuales; presentar propuesta visual y flujo de navegación antes de rediseñar. Crear un tema consistente (tipografía, espaciado, colores, estados, formularios, tablas), mejorar carga/vacío/error y feedback, accesibilidad de teclado y foco, contraste y adaptación desde celulares a tablets y computadoras. No asumir identidad visual nueva ni quitar funciones. Validar con el responsable mediante capturas o prototipos y casos de uso reales. Verificar impresión/descarga de comprobantes y vistas por rol.
 
 ### Fase 8 — Entrega controlada
 
@@ -196,11 +196,11 @@ Agregar `ui-ux-design` cuando se apruebe el rediseño y una skill de entornos si
 
 Registrar estas preguntas como bloqueos para la fase correspondiente, no para la preparación documental. No decidir unilateralmente reglas que cambien el negocio:
 
-- D06 y D08 cubren asignación de turno, día de negocio, presentación de categorías y posible utilidad de las unidades por caja fuera del depósito.
-- D02/D03 cubren permisos y sesión. D04/D05 cubren unidades, correcciones, anulación y liquidación. D07 queda resuelta para el esquema v2.
+- D06 y D08 están resueltas. Turno y tipo se implementan en B04. D13 conserva la decisión sobre los maestros del corte.
+- D02/D03 fijan permisos y sesión. D04 fija unidades, corrección y baja física. D05 conserva las decisiones financieras. D07 queda resuelta para v2.
 - D12 cubre tecnología y adelanto de borradores. D13 cubre maestros, D01/D11 el nombre productivo, archivo, respaldo y reversión con operaciones posteriores.
 
-- Finanzas: significado de costo/base/venta, ganancia, precios de apertura/recarga/cierre, correcciones de datos históricos y naturaleza del comprobante. No asumir validez fiscal del documento llamado factura.
+- Finanzas: significado de costo/base/venta, ganancia, presentación de los importes históricos acordados en D05, correcciones de datos históricos y naturaleza del comprobante. No asumir validez fiscal del documento llamado factura.
 - Operación: topología real de producción, despliegues, credenciales de desarrollo limitadas, respaldo, restauración y clientes que consumen la API.
 - UI: identidad visual, orden de los recorridos a prototipar en celular y preferencias de diseño. Confirmar si se mantiene MUI antes de cambiar biblioteca.
 

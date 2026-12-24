@@ -36,7 +36,7 @@ for (const rol of ['administrador', 'usuario']) {
         const producto = {
             _id: idPrincipal, nombre: 'Producto A', imagen: '/a.png',
             costo: 2, precioBase: 3, precioVenta: 5, estado: true,
-            cantidadCaja: 1, stock: 0, // Requeridos únicamente al validar el alta actual.
+            tipo: 'helados',
         };
         const alta = await pedir(productos, 'POST', '/', producto);
         assert.equal(alta.codigo, 201);
@@ -64,10 +64,11 @@ for (const rol of ['administrador', 'usuario']) {
         const edicion = await pedir(productos, 'PUT', '/' + idPrincipal, cambios);
         assert.equal(edicion.codigo, 200);
         verificarProducto(edicion.datos, cambios.nombre, cambios.imagen);
-        const recarga = await pedir(productos, 'PUT', '/recargar/' + idPrincipal, { cantidadCajas: 3 });
-        assert.equal(recarga.codigo, 200);
-        assert.equal(recarga.datos.helado.stock, 3);
-        assert.equal(almacen.porId(idPrincipal).stock, 3);
+        await assert.rejects(pedir(productos, 'PUT', '/recargar/' + idPrincipal, {}), /Ruta de prueba no encontrada/);
+        assert.equal((await pedir(productos, 'PUT', '/' + idPrincipal, { tipo: 'golosinas' })).codigo, 409);
+        assert.equal((await pedir(productos, 'PUT', '/' + idPrincipal, { stock: 3 })).codigo, 400);
+        assert.equal(almacen.porId(idPrincipal).tipo, 'helados');
+        assert.equal('stock' in alta.datos || 'cantidadCaja' in alta.datos, false);
         const relectura = await pedir(productos, 'GET', '/' + idPrincipal);
         verificarProducto(relectura.datos, cambios.nombre, cambios.imagen);
     });
@@ -173,4 +174,24 @@ test('T18 · una nota activa existente carece de factura de finalizada', async t
     const respuesta = await pedir(notas, 'GET', '/finalizadas/' + idPrincipal + '/factura');
     assert.equal(respuesta.codigo, 404);
     assert.equal(typeof respuesta.datos.error, 'string');
+});
+
+test('C10 · el catálogo acepta Golosinas y filtra activos por tipo', async t => {
+    const pedir = await comoRol(t, 'usuario');
+    const almacen = altaYEdicion(t, Helado);
+    const producto = { _id: idPrincipal, nombre: 'Caramelo', costo: 2, precioBase: 3, precioVenta: 5, estado: true };
+    for (const tipo of [undefined, null, 'otro']) {
+        assert.equal((await pedir(productos, 'POST', '/', { ...producto, tipo })).codigo, 400);
+    }
+    const alta = await pedir(productos, 'POST', '/', { ...producto, tipo: 'golosinas' });
+    assert.equal(alta.codigo, 201);
+    assert.equal(alta.datos.tipo, 'golosinas');
+    t.mock.method(Helado.collection, 'find', filtro => {
+        assert.deepEqual(filtro, { estado: true, tipo: 'golosinas' });
+        return { toArray: async () => [almacen.porId(idPrincipal)] };
+    });
+    const lista = await pedir(productos, 'GET', '/?tipo=golosinas');
+    assert.equal(lista.codigo, 200);
+    assert.deepEqual(lista.datos.map(p => p.tipo), ['golosinas']);
+    assert.equal((await pedir(productos, 'GET', '/?tipo=otro')).codigo, 400);
 });

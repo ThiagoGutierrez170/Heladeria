@@ -1,18 +1,23 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { campos, clic, escribir, montar } from './support/dom.js';
-import { completar, formularios, valores } from './support/formularios.js';
+import { escribir, montar } from './support/dom.js';
+import { activa, completar, formularios, nota, valores } from './support/formularios.js';
+
+// Solo para la edición: una recarga confirmada de 2 que el borrador corrige.
+const conRecarga = { ...nota, recargas: [{ _id: 'A', fecha: '2026-01-15T12:00:00.000Z',
+    productos: [{ helado_id: 'H', cantidad: 2 }] }] };
 
 for (const caso of formularios) {
     test('RF-07 observar remontaje de ' + caso.nombre, async t => {
-        const { remontar, peticiones } = await montar(t, { inicio: caso.inicio, respuestas: caso.lecturas });
+        const edicion = caso.nombre === 'edición';
+        const respuestas = edicion ? { ...caso.lecturas, ['GET ' + activa + '?vista=edicion']: conRecarga } : caso.lecturas;
+        const { remontar, peticiones } = await montar(t, { inicio: caso.inicio, respuestas });
         const inicial = valores();
-        assert.deepEqual(inicial, caso.inicial);
+        assert.deepEqual(inicial, edicion ? [...caso.inicial, '2'] : caso.inicial);
         await completar(caso);
         const esperado = [...caso.borrador];
-        if (caso.nombre === 'edición') {
-            await clic(document.querySelector('[data-testid="AddCircleOutlineIcon"]').closest('button'));
-            await escribir(campos('form input[type="number"]')[1], '4');
+        if (edicion) {
+            await escribir(document.querySelector('[aria-label="Recarga 1, Crema sintética"]'), '4');
             esperado.push('4');
         }
         const borrador = valores();

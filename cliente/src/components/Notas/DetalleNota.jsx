@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import api from '../../utils/api';
 import Swal from 'sweetalert2';
+import HistorialRecargas from './HistorialRecargas';
 import {
     Container, Typography, Paper, Divider, Table, TableBody,
     TableCell, TableContainer, TableHead, TableRow, Button, CircularProgress, Box
@@ -36,7 +37,7 @@ const DetalleNota = () => {
                         base: gananciaBase || 0, 
                         venta: gananciaTotal || 0 
                     });
-                    setNotaInfo({ vendedor: vendedor_id, playa, clima, fecha });
+                    setNotaInfo({ vendedor: vendedor_id, playa, clima, fecha, revision: response.data.revision, recargas: response.data.recargas });
                 }
             } catch (error) {
                 console.error('Error cargando nota:', error);
@@ -61,11 +62,11 @@ const DetalleNota = () => {
 
         if (result.isConfirmed) {
             try {
-                await api.delete(`/nota/${id}`);
+                await api.delete(`/nota/${id}`, { data: { revision: notaInfo.revision } });
                 await Swal.fire('Eliminado', '', 'success');
                 navigate('/registro-finalizados');
             } catch (error) {
-                Swal.fire('Error', 'No se pudo eliminar', 'error');
+                Swal.fire('Error', error.response?.data?.error || 'No se pudo eliminar', 'error');
             }
         }
     };
@@ -138,6 +139,14 @@ const DetalleNota = () => {
                     </TableBody>
                 </Table>
             </TableContainer>
+
+            <HistorialRecargas
+                recargas={notaInfo.recargas}
+                productos={detallesGanancias.map(item => ({
+                    id: item.helado_id, nombre: item.nombre,
+                    inicial: item.cantidadInicial, recargado: item.totalRecargado, entregado: item.cantidadOriginal
+                }))}
+            />
 
             <Paper sx={{ p: 2, bgcolor: '#f5f5f5' }}>
                 <Typography variant="h6" align="center" gutterBottom>Totales</Typography>

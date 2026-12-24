@@ -1,3 +1,4 @@
+import { useOperacionNota } from '../../utils/useOperacionNota';
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 //import axios from 'axios';
@@ -20,6 +21,8 @@ import Swal from 'sweetalert2';
 const FinalizarNota = () => {
     const { id } = useParams();
     const navigate = useNavigate();
+    const [revision, setRevision] = useState(null);
+    const enviar = useOperacionNota(id);
 
     const [catalogo, setCatalogo] = useState([]);
     const [devoluciones, setDevoluciones] = useState({});
@@ -30,6 +33,7 @@ const FinalizarNota = () => {
                 const response = await api.get(`/nota/activas/${id}`);
 
                 if (response.data && Array.isArray(response.data.catalogo)) {
+                    setRevision(response.data.revision);
                     setCatalogo(response.data.catalogo);
 
                     const initialDevoluciones = response.data.catalogo.reduce((acc, item) => {
@@ -50,38 +54,23 @@ const FinalizarNota = () => {
     }, [id]);
 
     const handleDevolucionChange = (heladoId, value) => {
-        const cantidadTotal = catalogo.find((item) => item.helado_id._id === heladoId)?.cantidadTotal;
-
-        let cantidadDevuelta = parseInt(value, 10) || '';
-
-        if (cantidadDevuelta < 0) {
-            Swal.fire('Error', 'La cantidad devuelta no puede ser menor a 0.', 'error');
-            cantidadDevuelta = '';
-        }
-
-        if (cantidadDevuelta > cantidadTotal) {
-            Swal.fire('Error', 'La cantidad devuelta no puede ser mayor a la cantidad total.', 'error');
-            cantidadDevuelta = cantidadTotal;
-        }
-
-        setDevoluciones({
-            ...devoluciones,
-            [heladoId]: cantidadDevuelta,
-        });
+        setDevoluciones(anterior => ({ ...anterior, [heladoId]: value }));
     };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
 
         try {
-            const response = await api.put(`/nota/activas/${id}/finalizar`, { devoluciones });
+            const response = await enviar(`/nota/activas/${id}/finalizar`, {
+                devoluciones: Object.fromEntries(Object.entries(devoluciones).map(([k, v]) => [k, Number(v)])),
+            }, revision);
 
             if (response.status === 200) {
-                Swal.fire('Nota Finalizada', 'Los helados devueltos han sido registrados y el stock se ha actualizado.', 'success');
+                Swal.fire('Nota Finalizada', 'Los productos devueltos han sido registrados.', 'success');
                 navigate(`/factura/${id}`);
             }
         } catch (error) {
-            const errorMessage = error.response?.data?.error || 'Hubo un problema al finalizar la nota';
+            const errorMessage = error.response?.data?.error || (!error.response && error.message) || 'Hubo un problema al finalizar la nota';
             Swal.fire('Error', errorMessage, 'error');
         }
     };
@@ -92,7 +81,7 @@ const FinalizarNota = () => {
                 Finalizar Nota
             </Typography>
             <Typography variant="body1" align="center" gutterBottom color="black" sx={{ fontSize: { xs: '16px', sm: '18px' } }}>
-                Ingrese la cantidad de helados devueltos.
+                Ingrese la cantidad de productos devueltos.
             </Typography>
             <form onSubmit={handleSubmit}>
                 <TableContainer component={Paper} sx={{ mt: 3 }}>
@@ -103,7 +92,7 @@ const FinalizarNota = () => {
                                     <strong>Imagen</strong>
                                 </TableCell>
                                 <TableCell align="center" sx={{ fontSize: '16px' }}>
-                                    <strong>Helado</strong>
+                                    <strong>Producto</strong>
                                 </TableCell>
                                 <TableCell align="center" sx={{ fontSize: '16px' }}>
                                     <strong>Cantidad Total</strong>
@@ -140,9 +129,9 @@ const FinalizarNota = () => {
                                                 type="number"
                                                 variant="outlined"
                                                 fullWidth
-                                                value={devoluciones[item.helado_id._id] || ''}
+                                                value={devoluciones[item.helado_id._id] ?? ''}
                                                 onChange={(e) => handleDevolucionChange(item.helado_id._id, e.target.value)}
-                                                inputProps={{ style: { fontSize: '16px' } }}
+                                                inputProps={{ min: 0, max: item.cantidadTotal, step: 1, style: { fontSize: '16px' } }}
                                             />
                                         </TableCell>
                                     </TableRow>
@@ -150,7 +139,7 @@ const FinalizarNota = () => {
                             ) : (
                                 <TableRow>
                                     <TableCell colSpan={4} align="center" sx={{ fontSize: '14px' }}>
-                                        No hay helados disponibles en el catálogo.
+                                        No hay productos disponibles en el catálogo.
                                     </TableCell>
                                 </TableRow>
                             )}

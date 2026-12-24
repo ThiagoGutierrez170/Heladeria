@@ -101,7 +101,7 @@ const Navbar = ({ usuarioRol }) => {
                             <ListItem key="helados" disablePadding>
                                 <ListItemButton component={Link} to="/helados" onClick={closeDrawer}>
                                     <IceCreamIcon sx={{ mr: 2 }} />
-                                    <ListItemText primary="Helados" />
+                                    <ListItemText primary="Productos" />
                                 </ListItemButton>
                             </ListItem>
                         )}

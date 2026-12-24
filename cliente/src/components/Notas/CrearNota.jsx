@@ -1,3 +1,4 @@
+import { useOperacionNota } from '../../utils/useOperacionNota';
 import React, { useState, useEffect } from 'react';
 import { 
     Container, Grid, TextField, Typography, Button, MenuItem, Select, InputLabel, 
@@ -8,6 +9,8 @@ import api from '../../utils/api';
 import { useNavigate } from 'react-router-dom';
 
 const CrearNota = () => {
+    const [tipo, setTipo] = useState('helados');
+    const [turno, setTurno] = useState('dia');
     const [vendedor, setVendedor] = useState('');
     const [playa, setPlaya] = useState('');
     const [clima, setClima] = useState('');
@@ -16,6 +19,7 @@ const CrearNota = () => {
     const [errors, setErrors] = useState({});
     const [isSubmitting, setIsSubmitting] = useState(false);
     const navigate = useNavigate();
+    const enviar = useOperacionNota();
 
     useEffect(() => {
         const fetchData = async () => {
@@ -27,6 +31,7 @@ const CrearNota = () => {
 
                 const heladosActivos = heladoResponse.data.map((helado) => ({
                     helado_id: helado._id,
+                    tipo: helado.tipo,
                     nombre: helado.nombre,
                     imagen: helado.imagen,
                     cantidad_inicial: '', // CAMBIO: Inicializamos vacío para mejor UX
@@ -42,17 +47,22 @@ const CrearNota = () => {
         fetchData();
     }, []);
 
-    const handleChangeCantidad = (index, cantidad) => {
-        const cantidadNumerica = parseInt(cantidad, 10);
+    const compatibles = catalogo.filter(item => item.tipo === tipo);
+    const cambiarTipo = (nuevoTipo) => {
+        setTipo(nuevoTipo);
+        setCatalogo(anterior => anterior.map(item => ({ ...item, cantidad_inicial: '' })));
+    };
 
-        if (cantidad !== '' && cantidadNumerica < 0) {
+    const handleChangeCantidad = (id, cantidad) => {
+        const cantidadNumerica = Number(cantidad);
+
+        if (cantidad !== '' && (!Number.isSafeInteger(cantidadNumerica) || cantidadNumerica < 0)) {
             return;
         }
 
-        const newCatalogo = [...catalogo];
-        // Permitimos que el valor sea '' o el número
-        newCatalogo[index].cantidad_inicial = cantidad === '' ? '' : cantidadNumerica;
-        setCatalogo(newCatalogo);
+        setCatalogo(anterior => anterior.map(item => item.helado_id === id
+            ? { ...item, cantidad_inicial: cantidad === '' ? '' : cantidadNumerica }
+            : item));
     };
 
     const handleSubmit = async (e) => {
@@ -64,14 +74,14 @@ const CrearNota = () => {
         if (!clima) newErrors.clima = 'Seleccione el clima';
         
         // Convertimos los vacíos a 0 solo al momento de enviar
-        const catalogoParaEnviar = catalogo.map(item => ({
-            ...item,
+        const catalogoParaEnviar = compatibles.map(item => ({
+            helado_id: item.helado_id,
             cantidad_inicial: item.cantidad_inicial === '' ? 0 : item.cantidad_inicial
         }));
 
         // Validamos que al menos uno tenga cantidad > 0
         if (catalogoParaEnviar.every(item => item.cantidad_inicial === 0)) {
-            newErrors.catalogo = 'Agregue cantidades para al menos un helado';
+            newErrors.catalogo = 'Agregue cantidades para al menos un producto';
         }
 
         setErrors(newErrors);
@@ -79,7 +89,8 @@ const CrearNota = () => {
         if (Object.keys(newErrors).length === 0) {
             setIsSubmitting(true);
             try {
-                await api.post('/nota', {
+                await enviar('/nota', {
+                    tipo, turno,
                     vendedor_id: vendedor,
                     playa,
                     clima,
@@ -98,7 +109,7 @@ const CrearNota = () => {
                 console.error(error);
                 Swal.fire({
                     title: 'Error!',
-                    text: error.response?.data?.message || 'Hubo un problema al crear la nota.',
+                    text: error.response?.data?.message || (!error.response && error.message) || 'Hubo un problema al crear la nota.',
                     icon: 'error',
                     confirmButtonText: 'Intentar de nuevo'
                 });
@@ -168,10 +179,22 @@ const CrearNota = () => {
                             {errors.clima && <Typography variant="caption" color="error">{errors.clima}</Typography>}
                         </FormControl>
                     </Grid>
+                    <Grid item xs={12} md={4}>
+                        <TextField fullWidth select label="Tipo de nota" value={tipo} onChange={e => cambiarTipo(e.target.value)}>
+                            <MenuItem value="helados">Helados</MenuItem>
+                            <MenuItem value="golosinas">Golosinas</MenuItem>
+                        </TextField>
+                    </Grid>
+                    <Grid item xs={12} md={4}>
+                        <TextField fullWidth select label="Turno" value={turno} onChange={e => setTurno(e.target.value)}>
+                            <MenuItem value="dia">Día</MenuItem>
+                            <MenuItem value="noche">Noche</MenuItem>
+                        </TextField>
+                    </Grid>
                 </Grid>
 
                 <Typography variant="h5" sx={{ mt: 4, mb: 2, fontWeight: 'bold' }} color='text.primary'>
-                    Catálogo de Helados
+                    Productos de la nota
                 </Typography>
 
                 <TableContainer component={Paper} elevation={2}>
@@ -184,7 +207,7 @@ const CrearNota = () => {
                             </TableRow>
                         </TableHead>
                         <TableBody>
-                            {catalogo.map((item, index) => (
+                            {compatibles.map((item) => (
                                 <TableRow key={item.helado_id} hover>
                                     <TableCell align="center">
                                         <img 
@@ -207,7 +230,7 @@ const CrearNota = () => {
                                             size="small"
                                             fullWidth
                                             value={item.cantidad_inicial}
-                                            onChange={(e) => handleChangeCantidad(index, e.target.value)}
+                                            onChange={(e) => handleChangeCantidad(item.helado_id, e.target.value)}
                                             inputProps={{ min: 0, style: { textAlign: 'center', fontSize: '1.1rem', fontWeight: 'bold' } }}
                                         />
                                     </TableCell>

@@ -16,6 +16,4 @@ Heladorouter.put('/:id', heladoController.actualizarHelado);
 
 Heladorouter.delete('/:id', autorizar('administrador'), heladoController.eliminarHelado);
 
-Heladorouter.put('/recargar/:id', heladoController.recargarHelados);
-
 export default Heladorouter;

@@ -9,7 +9,7 @@ for (const supervisor of [false, true]) {
             _id: n.toString(16).padStart(24, '0'), createdAt: '2026-01-' + dia + 'T12:00:00.000Z', ...campos,
         });
         const anterior = otra(101, '13');
-        const intermedia = otra(102, '14');
+        const intermedia = otra(102, '14', { tipo: 'golosinas', turno: 'noche' });
         const db = await historia(t, { rol: supervisor ? 'supervisor' : 'usuario', notas: [
             anterior, otra(103, '14', { estado: 'activo' }), otra(104, '12'),
             liquidacion(), otra(105, '17'), otra(106, '14', { playa: 'San José' }), intermedia,
@@ -31,6 +31,7 @@ for (const supervisor of [false, true]) {
             const [lista] = consultas.filter(c => c.op === 'lista');
             const [conteo] = consultas.filter(c => c.op === 'conteo');
             assert.deepEqual(lista.filtro, conteo.filtro);
+            assert.equal('tipo' in lista.filtro || 'tipo' in conteo.filtro, false);
             assert.equal(lista.filtro.estado, 'finalizado');
             assert.equal(lista.filtro.playa, 'Evento');
             assert.ok(lista.filtro.createdAt.$gte instanceof Date);
@@ -55,8 +56,10 @@ test('T15–T17 · tres vistas de la misma nota finalizada y factura tras cambia
     const general = await db.detalle('detalle');
     assert.equal(general.codigo, 200);
     assert.deepEqual(general.datos, {
+        revision: 0,
         detallesGanancias: [{ helado_id: H1, nombre: producto.nombre, imagen: producto.imagen,
-            cantidadVendida: 8, precioUnitario: 3, subtotal: 24, gananciaMinima: 16, gananciaBase: 24, gananciaTotal: 40 }],
+            cantidadInicial: 7, totalRecargado: 3, cantidadOriginal: 10, cantidadVendida: 8, precioUnitario: 3, subtotal: 24, gananciaMinima: 16, gananciaBase: 24, gananciaTotal: 40 }],
+        recargas: liquidacion().recargas,
         gananciaMinima: 16, gananciaBase: 24, gananciaTotal: 40,
         vendedor_id: persona, playa: 'Evento', clima: 'nublado', fecha,
     });
@@ -91,7 +94,8 @@ test('T15–T17 · tres vistas de la misma nota finalizada y factura tras cambia
 
 function corregible(estado) {
     const n = liquidacion({ estado, totalCosto: 12, totalBase: 18, totalVenta: 30 });
-    Object.assign(n.catalogo[0], { cantidad_inicial: 8, recargas: [], cantidad_vendida: 6, subtotal: 18 });
+    // 5 iniciales más la recarga de 3 de la liquidación: 8 entregadas.
+    Object.assign(n.catalogo[0], { cantidad_inicial: 5, cantidad_vendida: 6, subtotal: 18 });
     return n;
 }
 
@@ -102,17 +106,20 @@ test('T23 · corregir a 5 vendidas, releer el renglón y sus tres importes', asy
     assert.equal(respuesta.codigo, 200);
     assert.ok(respuesta.datos.mensaje);
     const guardada = db.leer(N);
-    assert.deepEqual(respuesta.datos.nota, guardada);
+    assert.equal(Object.hasOwn(respuesta.datos.nota, 'recargas'), false);
+    const { recargas, ...publica } = guardada;
+    assert.deepEqual(respuesta.datos.nota, publica);
+    assert.deepEqual(recargas, n.recargas);
     assert.equal(guardada._id, N);
     assert.equal(guardada.vendedor_id, V);
     assert.equal(guardada.estado, 'finalizado');
-    assert.deepEqual(guardada.catalogo, [{ ...n.catalogo[0], cantidad_vendida: 5, subtotal: 15 }]);
+    assert.deepEqual(guardada.catalogo, [{ ...n.catalogo[0], cantidad_vendida: 5, cantidad_devuelta: 3, subtotal: 15 }]);
     assert.deepEqual([guardada.totalCosto, guardada.totalBase, guardada.totalVenta], [10, 15, 25]);
 });
 
 test('T23 · intentar corregir una activa conserva el documento', async t => {
     const db = await preparar(t, { notas: [liquidacion({ estado: 'activo', totalCosto: 0, totalBase: 0, totalVenta: 0,
-        catalogo: [{ helado_id: H1, cantidad_inicial: 8, cantidad_vendida: 0, recargas: [] }] })] });
+        catalogo: [{ helado_id: H1, cantidad_inicial: 8, cantidad_vendida: 0 }], recargas: [] })] });
     const antes = db.leer(N);
     const respuesta = await db.pedir('PUT', '/finalizadas/' + N, { heladoId: H1, cantidadVendida: 5 });
     assert.equal(respuesta.codigo, 404);

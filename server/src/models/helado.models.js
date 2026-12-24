@@ -1,4 +1,6 @@
-import mongoose, { Schema, model } from 'mongoose';
+import { Schema, model } from 'mongoose';
+
+export const tiposProducto = ['helados', 'golosinas'];
 
 const heladoSchema = new Schema({
     nombre: { type: String, required: true },
@@ -11,9 +13,7 @@ const heladoSchema = new Schema({
 
     precioVenta: { type: Number, required: true },
 
-    cantidadCaja: { type: Number, required: true },
-
-    stock: { type: Number, required: true },
+    tipo: { type: String, enum: tiposProducto, required: true, immutable: true },
 
     estado: {type:Boolean, required: true}
 }, {

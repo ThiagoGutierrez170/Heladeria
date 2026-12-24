@@ -1,5 +1,5 @@
 import bcrypt from 'bcryptjs';
-import Usuario from '../src/models/usuario.models.js';
+import Usuario from '../src/modules/usuarios/usuario.models.js';
 
 const initAdmin = async () => {
     try {

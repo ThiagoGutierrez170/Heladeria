@@ -18,10 +18,10 @@ beforeEach(async t => {
     aislarPersistencia(t);
     pedir = await comoRol(t, 'usuario');
 
-    ({ default: Vendedor } = await import('../../src/models/vendedor.models.js'));
-    ({ default: Helado } = await import('../../src/models/helado.models.js'));
-    ({ default: Nota } = await import('../../src/models/nota.models.js'));
-    ({ default: router } = await import('../../src/routes/nota.routes.js'));
+    ({ default: Vendedor } = await import('../../src/modules/vendedores/vendedor.models.js'));
+    ({ default: Helado } = await import('../../src/modules/productos/helado.models.js'));
+    ({ default: Nota } = await import('../../src/modules/notas/nota.models.js'));
+    ({ default: router } = await import('../../src/modules/notas/nota.routes.js'));
 });
 
 function notaActiva() {

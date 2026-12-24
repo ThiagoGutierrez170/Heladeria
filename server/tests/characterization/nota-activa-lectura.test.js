@@ -17,10 +17,10 @@ const guardada = () => nota([linea(H1, 7, [3]), linea(H2, 0, [2])], {
 async function preparar(t, { rol = 'usuario', falla, vendedores = [vendedor] } = {}) {
     aislarPersistencia(t);
     const pedir = await comoRol(t, rol);
-    const { default: Nota } = await import('../../src/models/nota.models.js');
-    const { default: Helado } = await import('../../src/models/helado.models.js');
-    const { default: Vendedor } = await import('../../src/models/vendedor.models.js');
-    const { default: router } = await import('../../src/routes/nota.routes.js');
+    const { default: Nota } = await import('../../src/modules/notas/nota.models.js');
+    const { default: Helado } = await import('../../src/modules/productos/helado.models.js');
+    const { default: Vendedor } = await import('../../src/modules/vendedores/vendedor.models.js');
+    const { default: router } = await import('../../src/modules/notas/nota.routes.js');
     const consultas = [];
     const documento = guardada();
     t.mock.method(Nota.collection, 'findOne', async (filtro, opciones) => {

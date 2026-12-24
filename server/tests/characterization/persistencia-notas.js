@@ -58,10 +58,10 @@ function actualizar(anterior, cambio) {
 export async function preparar(t, { rol = 'usuario', notas = [], preciosH1 = {} } = {}) {
     aislarPersistencia(t);
     const pedir = await comoRol(t, rol);
-    const { default: Helado } = await import('../../src/models/helado.models.js');
-    const { default: Vendedor } = await import('../../src/models/vendedor.models.js');
-    const { default: Nota } = await import('../../src/models/nota.models.js');
-    const { default: router } = await import('../../src/routes/nota.routes.js');
+    const { default: Helado } = await import('../../src/modules/productos/helado.models.js');
+    const { default: Vendedor } = await import('../../src/modules/vendedores/vendedor.models.js');
+    const { default: Nota } = await import('../../src/modules/notas/nota.models.js');
+    const { default: router } = await import('../../src/modules/notas/nota.routes.js');
     t.mock.method(Nota, 'init', async () => Nota); // Colección e índice simulados abajo.
     const vendedor = { _id: V, nombre: 'Ada', apellido: 'Prueba' };
     const productos = [

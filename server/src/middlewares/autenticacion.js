@@ -1,6 +1,6 @@
 import jwt from 'jsonwebtoken';
-import Usuario from '../src/models/usuario.models.js';
-import Sesion from '../src/models/sesion.models.js';
+import Usuario from '../modules/usuarios/usuario.models.js';
+import Sesion from '../modules/auth/sesion.models.js';
 
 const idValido = /^[a-f0-9]{24}$/;
 const rechazar = res => res.status(401).json({ error: 'Sesión inválida o expirada' });

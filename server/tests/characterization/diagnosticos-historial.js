@@ -69,8 +69,8 @@ for (const estado of ['activo', 'finalizado']) {
 test('R10 · validación del modelo y respuesta de alta de vendedor', async t => {
     aislarPersistencia(t);
     const pedir = await comoRol(t, 'usuario');
-    const { default: Vendedor } = await import('../../src/models/vendedor.models.js');
-    const { default: router } = await import('../../src/routes/vendedor.routes.js');
+    const { default: Vendedor } = await import('../../src/modules/vendedores/vendedor.models.js');
+    const { default: router } = await import('../../src/modules/vendedores/vendedor.routes.js');
     const insercion = t.mock.method(Vendedor.collection, 'insertOne', async doc => ({ acknowledged: true, insertedId: doc._id }));
     const base = { nombre: 'Ada', apellido: 'Prueba', edad: 30, ci: 'V-01', estado: true };
     for (const body of [base, { ...base, estado: false, contacto: 'Contacto de prueba' }]) {

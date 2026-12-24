@@ -1,6 +1,6 @@
-// GET /api/nota/activas/:id. La sesión y el rol se comprueban en el router.
-import Nota from '../../models/nota.models.js';
-import { recargado, sinHistorial } from '../../controllers/operaciones-nota.js';
+// Lecturas de notas activas. La sesión y el rol se comprueban en el router.
+import Nota from './nota.models.js';
+import { recargado, sinHistorial } from './reglas-nota.js';
 import { productosDe } from './productos-de-nota.js';
 
 // Respuesta de la pantalla: nombre e imagen vigentes y cantidades acumuladas.
@@ -40,3 +40,13 @@ export async function traerNotaActiva(req, res) {
         res.status(500).json({ error: 'Error al obtener la nota activa', detalle: 'No se pudo completar la operación.' });
     }
 }
+
+// Lista de notas activas (solo información)
+export const ListaNotasActivas = async (req, res) => {
+    try {
+        const notasActivas = await Nota.find({ estado: 'activo' }).populate('vendedor_id', 'nombre apellido');
+        res.status(200).json(notasActivas.map(sinHistorial));
+    } catch {
+        res.status(500).json({ error: 'Error al obtener notas activas', detalle: 'No se pudo completar la operación.' });
+    }
+};

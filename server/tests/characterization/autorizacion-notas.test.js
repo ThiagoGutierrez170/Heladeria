@@ -15,12 +15,12 @@ const supervision = [['GET', '/finalizadas/supervisor'], ['GET', '/finalizadas/'
 for (const actor of ['ausente', 'vencida', 'revocada', 'supervisor', 'usuario']) {
     test('D02 · rechazos de notas con sesión o rol ' + actor, async t => {
         aislarPersistencia(t);
-        const { default: router } = await import('../../src/routes/nota.routes.js');
+        const { default: router } = await import('../../src/modules/notas/nota.routes.js');
         const sesionInvalida = ['ausente', 'vencida', 'revocada'].includes(actor);
         const pedir = actor === 'ausente' ? (r, m, u, body) => solicitar(r, m, u, { body })
             : await comoRol(t, sesionInvalida ? 'administrador' : actor, { vencida: actor === 'vencida' });
         if (actor === 'revocada') {
-            const { default: Sesion } = await import('../../src/models/sesion.models.js');
+            const { default: Sesion } = await import('../../src/modules/auth/sesion.models.js');
             t.mock.method(Sesion.collection, 'findOne', async () => null);
         }
         const rutas = sesionInvalida ? [...generales, ...supervision] : actor === 'usuario' ? supervision : generales;
@@ -95,8 +95,8 @@ test('Errores de persistencia conservan el contrato público en los tres módulo
     aislarPersistencia(t);
     const pedir = await comoRol(t, 'usuario');
     for (const nombre of ['nota', 'helado', 'vendedor']) {
-        const { default: Modelo } = await import('../../src/models/' + nombre + '.models.js');
-        const { default: router } = await import('../../src/routes/' + nombre + '.routes.js');
+        const { default: Modelo } = await import('../../src/modules/' + { nota: 'notas', helado: 'productos', vendedor: 'vendedores', usuario: 'usuarios' }[nombre] + '/' + nombre + '.models.js');
+        const { default: router } = await import('../../src/modules/' + { nota: 'notas', helado: 'productos', vendedor: 'vendedores', usuario: 'usuarios' }[nombre] + '/' + nombre + '.routes.js');
         t.mock.method(Modelo.collection, 'find', () => { throw new Error('fallo interno sintético'); });
         const res = await pedir(router, 'GET', nombre === 'nota' ? '/activas' : '/');
         assert.equal(res.codigo, 500);

@@ -1,7 +1,7 @@
 import express from 'express';
-import authenticate from '../../config/jwt.config.js';
-import autorizar from '../../config/autorizar.js';
-import { crearUsuario, editarUsuario, eliminarUsuario, listaUsuario, traerUsuario } from '../controllers/usuario.controller.js';
+import authenticate from '../../middlewares/autenticacion.js';
+import autorizar from '../../middlewares/autorizar.js';
+import { crearUsuario, editarUsuario, eliminarUsuario, listaUsuario, traerUsuario } from './usuario.controller.js';
 
 const usuarioRouter = express.Router();
 usuarioRouter.use(authenticate, autorizar('administrador'));

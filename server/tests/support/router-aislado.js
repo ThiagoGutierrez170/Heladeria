@@ -70,8 +70,8 @@ export function firmaEfimera(t) {
 }
 
 export async function comoRol(t, rol, { vencida = false } = {}) {
-    const { default: Usuario } = await import('../../src/models/usuario.models.js');
-    const { default: Sesion } = await import('../../src/models/sesion.models.js');
+    const { default: Usuario } = await import('../../src/modules/usuarios/usuario.models.js');
+    const { default: Sesion } = await import('../../src/modules/auth/sesion.models.js');
     const cuenta = new Usuario({ rol });
     const sesion = new Sesion({ usuario: cuenta._id, vence: new Date(Date.now() + 60000) });
     t.mock.method(Usuario.collection, 'findOne', async filtro =>

@@ -16,10 +16,10 @@ export function liquidacion(campos = {}) {
 export async function historia(t, { rol = 'administrador', notas = [liquidacion()], maestro = { ...producto }, vendedores = [{ _id: V, ...persona }] } = {}) {
     aislarPersistencia(t);
     const pedir = await comoRol(t, rol);
-    const { default: Nota } = await import('../../src/models/nota.models.js');
-    const { default: Vendedor } = await import('../../src/models/vendedor.models.js');
-    const { default: Helado } = await import('../../src/models/helado.models.js');
-    const { default: router } = await import('../../src/routes/nota.routes.js');
+    const { default: Nota } = await import('../../src/modules/notas/nota.models.js');
+    const { default: Vendedor } = await import('../../src/modules/vendedores/vendedor.models.js');
+    const { default: Helado } = await import('../../src/modules/productos/helado.models.js');
+    const { default: router } = await import('../../src/modules/notas/nota.routes.js');
     const consultas = [];
     function seleccionar(filtro) {
         return notas.filter(n => {

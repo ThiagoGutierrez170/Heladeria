@@ -10,7 +10,7 @@ let Usuario, Sesion, sesiones, usuarios;
 
 beforeEach(async t => {
     aislarPersistencia(t);
-    ({ default: Sesion } = await import('../../src/models/sesion.models.js'));
+    ({ default: Sesion } = await import('../../src/modules/auth/sesion.models.js'));
     const registros = new Map();
     t.mock.method(Sesion.collection, 'insertOne', async doc => {
         registros.set(String(doc._id), { ...doc });
@@ -23,9 +23,9 @@ beforeEach(async t => {
     t.mock.method(Sesion.collection, 'deleteOne', async filtro => ({
         deletedCount: Number(registros.delete(String(filtro._id)))
     }));
-    ({ default: Usuario } = await import('../../src/models/usuario.models.js'));
-    ({ default: sesiones } = await import('../../src/routes/sesiones.routes.js'));
-    ({ default: usuarios } = await import('../../src/routes/usuario.routes.js'));
+    ({ default: Usuario } = await import('../../src/modules/usuarios/usuario.models.js'));
+    ({ default: sesiones } = await import('../../src/modules/auth/sesiones.routes.js'));
+    ({ default: usuarios } = await import('../../src/modules/usuarios/usuario.routes.js'));
 });
 
 function claveEfimera() {

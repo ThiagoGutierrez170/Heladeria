@@ -22,8 +22,8 @@ const precios = ([costo, precioBase, precioVenta]) => ({ costo, precioBase, prec
 async function catalogo(t) {
     aislarPersistencia(t);
     const pedir = await comoRol(t, 'usuario');
-    const { default: Helado } = await import('../../src/models/helado.models.js');
-    const { default: router } = await import('../../src/routes/helado.routes.js');
+    const { default: Helado } = await import('../../src/modules/productos/helado.models.js');
+    const { default: router } = await import('../../src/modules/productos/helado.routes.js');
     return { Helado, pedir: (metodo, ruta, body) => pedir(router, metodo, ruta, body) };
 }
 

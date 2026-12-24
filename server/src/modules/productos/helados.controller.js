@@ -1,9 +1,7 @@
-// heladoController.js
-
-import Helado, { tiposProducto } from '../models/helado.models.js';
-import Nota from '../models/nota.models.js';
+import Helado, { tiposProducto } from './helado.models.js';
+import Nota from '../notas/nota.models.js';
 import mongoose from 'mongoose';
-import { camposPrecio, errorPrecios } from '../models/precios.js';
+import { camposPrecio, errorPrecios } from './precios.js';
 
 const camposEditables = ['nombre', 'imagen', 'costo', 'precioBase', 'precioVenta', 'estado'];
 const proyeccion = [...camposEditables, 'tipo', 'createdAt', 'updatedAt', '__v'].join(' ');

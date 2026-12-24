@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { apertura, G1, H1, H2, linea, N, nota, preparar, V } from './persistencia-notas.js';
+import { apertura, cantidades, G1, H1, H2, linea, N, nota, preparar, V } from './persistencia-notas.js';
 
 function esperado(helado_id, cantidad_inicial, recargas = [], cantidad_vendida = 0, precio = 0, subtotal = 0) {
     return { helado_id, cantidad_inicial, recargas, cantidad_vendida, precio, subtotal };
@@ -15,7 +15,8 @@ function verificarNota(doc, id, estado, renglones, totales) {
     const ids = doc.catalogo.map(r => r._id);
     for (const renglon of ids) assert.match(renglon, /^[a-f0-9]{24}$/);
     assert.equal(new Set(ids).size, ids.length);
-    assert.deepEqual(doc.catalogo.map(({ _id, cantidad_devuelta, ...campos }) => campos), renglones);
+    assert.deepEqual(doc.catalogo.map(({ _id, cantidad_devuelta, ...campos }) =>
+        ({ ...campos, recargas: cantidades(doc, campos.helado_id) })), renglones);
     assert.deepEqual([doc.totalCosto, doc.totalBase, doc.totalVenta], totales);
 }
 
@@ -26,7 +27,10 @@ async function abrir(db) {
     const guardada = db.leer(datos._id);
     const { confirmacion, ...publica } = datos;
     assert.equal(confirmacion.revision, 0);
-    assert.deepEqual(guardada, publica);
+    assert.equal(Object.hasOwn(publica, 'recargas'), false);
+    const { recargas, ...comercial } = guardada;
+    assert.deepEqual(comercial, publica);
+    assert.deepEqual(recargas, []);
     verificarNota(guardada, datos._id, 'activo', [esperado(H1, 8)], [0, 0, 0]);
     return datos._id;
 }
@@ -36,7 +40,9 @@ async function cambiar(db, ruta, body, id, renglones) {
     assert.equal(codigo, 200);
     assert.ok(datos.mensaje);
     const guardada = db.leer(id);
-    assert.deepEqual(datos.nota, guardada);
+    assert.equal(Object.hasOwn(datos.nota, 'recargas'), false);
+    const { recargas, ...publica } = guardada;
+    assert.deepEqual(datos.nota, publica);
     verificarNota(guardada, id, 'activo', renglones, [0, 0, 0]);
 }
 
@@ -57,7 +63,8 @@ test('T10 · abrir con 8 y listar únicamente las activas con su vendedor', asyn
     const activa = db.leer(id);
     const { codigo, datos } = await db.pedir('GET', '/activas');
     assert.equal(codigo, 200);
-    assert.deepEqual(datos, [{ ...activa, vendedor_id: { _id: V, nombre: 'Ada', apellido: 'Prueba' } }]);
+    const { recargas, ...publica } = activa;
+    assert.deepEqual(datos, [{ ...publica, vendedor_id: { _id: V, nombre: 'Ada', apellido: 'Prueba' } }]);
     assert.deepEqual(db.leer(id), activa);
     assert.deepEqual(db.leer(), finalizada);
 });
@@ -67,9 +74,13 @@ test('T11 · editar la cantidad inicial de 8 a 7', async t => {
     await cambiar(db, '/activas/' + N, { catalogoNuevosDatos: [linea(H1, 7)] }, N, [esperado(H1, 7)]);
 });
 
-test('T11 · retirar el renglón de 2 + 1 y conservar las recargas del otro', async t => {
-    const db = await preparar(t, { notas: [nota([linea(H1, 7, [3]), linea(H2, 2, [1])])] });
-    await cambiar(db, '/activas/' + N, { catalogoNuevosDatos: [linea(H1, 7, [3])] },
+test('T11 · retirar un renglón sin recargas y conservar el que las tiene', async t => {
+    const db = await preparar(t, { notas: [nota([linea(H1, 7, [3]), linea(H2, 2)])] });
+    const antes = db.leer();
+    const sinEntregado = await db.pedir('PUT', '/activas/' + N, { catalogoNuevosDatos: [linea(H2, 2)] });
+    assert.equal(sinEntregado.codigo, 400);
+    assert.deepEqual(db.leer(), antes);
+    await cambiar(db, '/activas/' + N, { catalogoNuevosDatos: [linea(H1, 7)] },
         N, [esperado(H1, 7, [3])]);
 });
 
@@ -84,7 +95,7 @@ test('T12 · incorporar un producto nuevo como primera entrega de 2', async t =>
     const db = await preparar(t, { notas: [nota([linea(H1, 7, [3])])] });
     const renglon = db.leer().catalogo[0]._id;
     await cambiar(db, '/recargar/' + N, { recargas: { [H2]: 2 } },
-        N, [esperado(H1, 7, [3]), esperado(H2, 2)]);
+        N, [esperado(H1, 7, [3]), esperado(H2, 0, [2])]);
     assert.equal(db.leer().catalogo[0]._id, renglon);
 });
 

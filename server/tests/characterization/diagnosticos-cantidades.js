@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { apertura, H1, H2, linea, N, nota, preparar } from './persistencia-notas.js';
+import { apertura, cantidades, H1, H2, linea, N, nota, preparar } from './persistencia-notas.js';
 
 // Ejecutar explícitamente con node --test. Cada medición relee las escrituras confirmadas.
 // Los códigos y resultados observados quedan en TAP para revisión al cambiar el comportamiento.
@@ -10,7 +10,7 @@ function medir(t, db, paso, respuesta) {
         version: n.__v,
         estado: n.estado,
         filas: n.catalogo.map(r => ({
-            renglon: r._id, producto: r.helado_id, inicial: r.cantidad_inicial, recargas: r.recargas,
+            renglon: r._id, producto: r.helado_id, inicial: r.cantidad_inicial, recargas: cantidades(n, r.helado_id),
             vendida: r.cantidad_vendida, precio: r.precio, subtotal: r.subtotal,
         })),
         totales: [n.totalCosto, n.totalBase, n.totalVenta],

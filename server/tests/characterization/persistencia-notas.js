@@ -8,13 +8,21 @@ export const G1 = '000000000000000000000033';
 export const H2 = '000000000000000000000032';
 const copia = dato => JSON.parse(JSON.stringify(dato));
 
-export function linea(helado_id, cantidad_inicial, recargas = []) {
-    return { helado_id, cantidad_inicial, recargas };
+// El tercer argumento describe entregas previas. nota() las convierte en operaciones.
+export function linea(helado_id, cantidad_inicial, recargas) {
+    return { helado_id, cantidad_inicial, ...(recargas && { recargas }) };
+}
+
+export function cantidades(doc, helado_id) {
+    return doc.recargas.flatMap(r => r.productos).filter(p => p.helado_id === helado_id).map(p => p.cantidad);
 }
 
 export function nota(catalogo, campos = {}) {
-    const filas = catalogo.map((r, i) => ({ _id: (64 + i).toString(16).padStart(24, '0'), ...r }));
-    return { _id: N, vendedor_id: V, tipo: 'helados', turno: 'dia', playa: 'Evento', clima: 'nublado', catalogo: filas, __v: 0, ...campos };
+    const filas = catalogo.map(({ recargas, ...r }, i) => ({ _id: (64 + i).toString(16).padStart(24, '0'), ...r }));
+    const recargas = catalogo.flatMap(r => (r.recargas ?? []).map(cantidad => ({ helado_id: r.helado_id, cantidad })))
+        .map((producto, i) => ({ _id: (128 + i).toString(16).padStart(24, '0'),
+            fecha: '2026-01-15T1' + i + ':00:00.000Z', productos: [producto] }));
+    return { _id: N, vendedor_id: V, tipo: 'helados', turno: 'dia', playa: 'Evento', clima: 'nublado', catalogo: filas, recargas, __v: 0, ...campos };
 }
 
 export function apertura() {
@@ -116,7 +124,9 @@ export async function preparar(t, { rol = 'usuario', notas = [], preciosH1 = {} 
         [Helado, productos, ['nombre', 'imagen']],
     ]) {
         t.mock.method(Modelo.collection, 'find', ({ _id }, { projection }) => {
-            const seleccionados = Modelo === Helado && projection.tipo ? ['tipo'] : campos;
+            // Proyecciones admitidas: tipo (escrituras), factura y detalle activo o de supervisor.
+            const seleccionados = Modelo === Helado && projection.tipo ? ['tipo']
+                : Modelo === Helado && projection.precioBase ? ['nombre', 'precioBase', 'imagen'] : campos;
             assert.deepEqual(projection, Object.fromEntries(seleccionados.map(c => [c, 1])));
             const ids = _id.$in.map(String);
             const seleccion = filas.filter(f => ids.includes(String(f._id))).map(f =>

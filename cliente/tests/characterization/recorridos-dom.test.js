@@ -5,10 +5,12 @@ import { activa, completar, factura, formularios, golosina, id, nota, valores } 
 
 for (const rol of ['administrador', 'usuario']) {
     test('T19 acceso directo y edición con el mismo ID como ' + rol, async t => {
-        const { peticiones } = await montar(t, { inicio: '/nota-activa/' + id, rol, respuestas: formularios[1].lecturas });
+        const lectura = 'GET ' + activa + '?vista=detalle';
+        const { peticiones } = await montar(t, { inicio: '/nota-activa/' + id, rol,
+            respuestas: { ...formularios[1].lecturas, [lectura]: nota } });
         assert.equal(ruta(), '/nota-activa/' + id);
         assert.match(document.body.textContent, /Crema sintética/);
-        assert.deepEqual(peticiones.map(p => p.clave), ['GET ' + activa]);
+        assert.deepEqual(peticiones.map(p => p.clave), [lectura]);
         await clic(boton('Editar'));
         assert.equal(ruta(), formularios[1].inicio);
         assert.deepEqual(valores(), formularios[1].inicial);
@@ -122,7 +124,8 @@ test('C10 · cambiar el tipo antes del alta descarta cantidades incompatibles', 
 
 for (const caso of formularios.slice(1, 3)) {
     test('C10 · ' + caso.nombre + ' presenta solo productos del tipo fijo', async t => {
-        const respuestas = { ...caso.lecturas, ['GET ' + activa]: {
+        const lectura = 'GET ' + activa + (caso.nombre === 'edición' ? '?vista=edicion' : '');
+        const respuestas = { ...caso.lecturas, [lectura]: {
             ...nota, tipo: 'golosinas', catalogo: [{ ...nota.catalogo[0], helado_id: golosina }],
         } };
         await montar(t, { inicio: caso.inicio, respuestas });
@@ -171,4 +174,55 @@ test('Corregir una finalizada transmite el ID de producto, el cero y la revisió
     assert.match(claveOperacion, /^[a-f0-9]{32}$/);
     assert.deepEqual(cuerpo, { heladoId: 'H', cantidadVendida: 0, revision: 7 });
     await clic(document.querySelector('.swal2-confirm'));
+});
+
+const operaciones = [
+    { _id: 'A', fecha: '2026-01-15T12:00:00.000Z', productos: [{ helado_id: 'H', cantidad: 2 }] },
+    { _id: 'B', fecha: '2026-01-15T13:00:00.000Z', productos: [{ helado_id: 'H', cantidad: 3 }] },
+];
+const acumulada = { ...nota, recargas: operaciones,
+    catalogo: [{ ...nota.catalogo[0], totalRecargado: 5, cantidadTotal: 13 }] };
+const finalizada = { revision: 4, vendedor_id: nota.vendedor_id, fecha: '2026-01-15', recargas: operaciones,
+    detallesGanancias: [{ helado_id: 'H', nombre: 'Crema sintética', cantidadInicial: 8, totalRecargado: 5,
+        cantidadOriginal: 13, cantidadVendida: 13 }] };
+
+for (const [vista, inicio, lectura, datos] of [
+    ['activo', '/nota-activa/' + id, 'GET ' + activa + '?vista=detalle', acumulada],
+    ['finalizado', '/nota-detalle/' + id, 'GET /nota/finalizadas/' + id + '/detalle', finalizada],
+]) {
+    test('RF-09 · detalle ' + vista + ' despliega cada recarga y los acumulados', async t => {
+        await montar(t, { inicio, respuestas: { [lectura]: datos } });
+        assert.doesNotMatch(document.body.textContent, /Recarga 1/);
+        const desplegable = document.querySelector('.MuiAccordionSummary-root');
+        assert.equal(desplegable.textContent, 'Historial de recargas (2)');
+        await clic(desplegable);
+        assert.match(document.body.textContent, /Recarga 1 · .*Crema sintética: 2.*Recarga 2 · .*Crema sintética: 3/);
+        const filas = Array.from(document.querySelectorAll('[aria-label="Entregas por producto"] tbody td'), td => td.textContent);
+        assert.deepEqual(filas, ['Crema sintética', '8', '5', '13']);
+    });
+}
+
+for (const caso of [formularios[2], formularios[3]]) {
+    test('RF-09 · ' + caso.nombre + ' solo presenta acumulados', async t => {
+        await montar(t, { inicio: caso.inicio, respuestas: caso.lecturas });
+        assert.doesNotMatch(document.body.textContent, /Historial de recargas|Recarga 1/);
+    });
+}
+
+test('RF-09 · editar corrige una recarga por identidad y exige completar la cantidad', async t => {
+    const caso = formularios[1];
+    const { peticiones } = await montar(t, { inicio: caso.inicio, respuestas: {
+        ...caso.lecturas, ['GET ' + activa + '?vista=edicion']: acumulada, [caso.escritura]: {}, 'GET /nota/activas': [],
+    } });
+    const primera = () => document.querySelector('[aria-label="Recarga 1, Crema sintética"]');
+    await escribir(primera(), '');
+    await clic(document.querySelector('button[type="submit"]'));
+    assert.equal(peticiones.some(p => p.clave === caso.escritura), false);
+    await clic(document.querySelector('.swal2-confirm'));
+    await escribir(primera(), '0');
+    await clic(document.querySelector('button[type="submit"]'));
+    await clic(document.querySelector('.swal2-confirm'));
+    assert.deepEqual(peticiones.find(p => p.clave === caso.escritura).cuerpo.correcciones, [
+        { recarga_id: 'A', helado_id: 'H', cantidad: 0 }, { recarga_id: 'B', helado_id: 'H', cantidad: 3 },
+    ]);
 });

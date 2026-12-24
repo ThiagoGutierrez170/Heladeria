@@ -66,7 +66,7 @@ El único operador productivo es el padre del responsable. Se coordinará la pau
 
 El 08/12/2026 producto confirmó que la devolución al cierre son las unidades sin vender. Entregadas = inicial + suma de todas las recargas. Vendidas = entregadas − devueltas. Se admite desde cero hasta la totalidad entregada, inclusive. Con 10 iniciales, 5 adicionales y 3 devueltas se venden 12. D04 exige cantidades enteras no negativas, corrección directa y eliminación física confirmada de activas y finalizadas.
 
-RF-09 conserva las recargas y su agrupación hasta la baja física de la nota. Editar nota permite corregir cantidades y recalcula entregadas conservando identidad, agrupación y fecha original. Detalles autorizados muestran las entregas individuales. Recarga y cierre muestran acumulados. Listas y factura excluyen la cronología. [Contratos B04](../reports/fase-3-02-contratos-y-decisiones-comerciales.md) · [Aceptación C14](../testing/estrategia-y-aceptacion.md)
+RF-09 conserva las recargas y su agrupación hasta la baja física de la nota. Editar nota permite corregir cantidades y recalcula entregadas conservando identidad, agrupación y fecha original. Detalles autorizados (administrador y usuario) muestran las entregas individuales. El supervisor no accede al historial ni a cantidades iniciales o entregadas (D14). Recarga y cierre muestran acumulados. Listas y factura excluyen la cronología. [Contratos B04](../reports/fase-3-02-contratos-y-decisiones-comerciales.md) · [Aceptación C14](../testing/estrategia-y-aceptacion.md)
 
 ## 4. Reglas no negociables de operación y seguridad
 

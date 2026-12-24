@@ -29,23 +29,38 @@ function repetir(res, nota, recibo, esperado) {
     return res.json({ confirmacion: confirmacion(nota, recibo) });
 }
 
-export function entregadas(item) {
-    return item.recargas.reduce((total, cantidad) => total + cantidad, item.cantidad_inicial);
+// El historial solo viaja en los detalles autorizados y en la edición.
+export function sinHistorial(nota) {
+    const { recargas, ...publica } = nota.toObject();
+    return publica;
+}
+
+export function recargado(nota, item) {
+    const id = String(item.helado_id?._id ?? item.helado_id);
+    return nota.recargas.flatMap(r => r.productos)
+        .reduce((total, p) => String(p.helado_id) === id ? total + p.cantidad : total, 0);
+}
+
+export function entregadas(nota, item) {
+    return item.cantidad_inicial + recargado(nota, item);
 }
 
 export async function guardar(nota, req) {
     for (const item of nota.catalogo) {
         if (nota.estado === 'finalizado') {
-            const total = entregadas(item);
+            const total = entregadas(nota, item);
             const vendidas = item.cantidad_vendida;
             if (!Number.isSafeInteger(vendidas) || vendidas < 0 || vendidas > total
                 || (item.cantidad_devuelta !== undefined && item.cantidad_devuelta !== total - vendidas)) {
                 throw new RangeError('Cantidades de cierre incoherentes');
             }
         }
-        if (![item.cantidad_inicial, ...item.recargas, entregadas(item)].every(n => Number.isSafeInteger(n) && n >= 0)) {
+        if (![item.cantidad_inicial, entregadas(nota, item)].every(n => Number.isSafeInteger(n) && n >= 0)) {
             throw new RangeError('Cantidad fuera de rango');
         }
+    }
+    if (!nota.recargas.every(r => r.productos.every(p => Number.isSafeInteger(p.cantidad) && p.cantidad >= 0))) {
+        throw new RangeError('Cantidad fuera de rango');
     }
     if (![nota.totalCosto, nota.totalBase, nota.totalVenta, ...nota.catalogo.map(i => i.subtotal)].every(Number.isFinite)) {
         throw new RangeError('Importe fuera de rango');
@@ -79,7 +94,7 @@ export function operacionNota(clase, estado, ejecutar) {
                 if (nota.__v !== revision) return conflicto(res);
                 if (baja) {
                     const borrada = await Nota.findOneAndDelete({ _id: nota._id, __v: revision, estado: nota.estado });
-                    if (borrada) return res.json({ mensaje: 'Nota eliminada con éxito', notaEliminada: borrada });
+                    if (borrada) return res.json({ mensaje: 'Nota eliminada con éxito', notaEliminada: sinHistorial(borrada) });
                     return await leer() ? conflicto(res) : ausente(res);
                 }
                 nota.$where = { estado };

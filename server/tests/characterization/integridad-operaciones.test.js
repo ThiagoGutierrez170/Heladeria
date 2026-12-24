@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { apertura, H1, H2, linea, N, nota, preparar } from './persistencia-notas.js';
+import { apertura, cantidades, H1, H2, linea, N, nota, preparar } from './persistencia-notas.js';
 
 const activa = '/activas/' + N;
 const recarga = '/recargar/' + N;
@@ -44,12 +44,12 @@ test('Dos recargas simultáneas con la misma clave confirman una vez, otra inten
     const repetida = await db.solicitar('PUT', recarga, entrega);
     assert.equal(ganadora.codigo, 200);
     assert.deepEqual(repetida.datos, { confirmacion: ganadora.datos.confirmacion });
-    assert.deepEqual(db.leer().catalogo[0].recargas, [3]);
+    assert.deepEqual(cantidades(db.leer(), H1), [3]);
     assert.equal((await db.solicitar('PUT', recarga, { ...entrega, revision: 1 })).codigo, 409);
     assert.equal((await db.solicitar('PUT', activa, entrega)).codigo, 409);
     const nueva = { ...entrega, claveOperacion: 'otra', revision: 1 };
     assert.equal((await db.solicitar('PUT', recarga, nueva)).codigo, 200);
-    assert.deepEqual(db.leer().catalogo[0].recargas, [3, 3]);
+    assert.deepEqual(cantidades(db.leer(), H1), [3, 3]);
     const editar = { claveOperacion: 'editar', revision: 2, turno: 'noche' };
     const editada = await db.solicitar('PUT', activa, editar);
     const cerrar = { ...devolver, revision: 3 };
@@ -76,7 +76,7 @@ for (const ganaCierre of [false, true]) {
         const final = db.leer();
         assert.equal(final.__v, 1);
         assert.equal(final.estado, ganaCierre ? 'finalizado' : 'activo');
-        assert.deepEqual(final.catalogo[0].recargas, ganaCierre ? [] : [3]);
+        assert.deepEqual(cantidades(final, H1), ganaCierre ? [] : [3]);
         assert.equal(final.totalBase, ganaCierre ? 18 : 0);
     });
 }

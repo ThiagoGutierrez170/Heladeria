@@ -12,10 +12,6 @@ const CatalogoSchema = new Schema({
         type: Number,
         required: true
     },
-    recargas: {
-        type: [Number],  // Array de números que representan las recargas
-        default: []  // Por defecto será un array vacío
-    },
     cantidad_devuelta: Number,
     cantidad_vendida: {
         type: Number,
@@ -40,6 +36,15 @@ function ocultarRecibos(doc, salida) {
     return salida;
 }
 
+// Una operación agrupa los productos entregados juntos. Editar solo cambia sus cantidades.
+const RecargaSchema = new Schema({
+    fecha: { type: Date, required: true },
+    productos: [new Schema({
+        helado_id: { type: Schema.Types.ObjectId, ref: 'Helado', required: true },
+        cantidad: { type: Number, required: true },
+    }, { _id: false })],
+});
+
 const recibo = new Schema({
     actor: String, clave: String, clase: String, huella: String, revision: Number,
 }, { _id: false });
@@ -56,6 +61,7 @@ const NotaSchema = new Schema({
         type:[CatalogoSchema],  // Array de helados en el catálogo
         required:true
     },
+    recargas: [RecargaSchema], // En orden de confirmación
     estado: {
         type: String,
         enum: ['activo', 'finalizado'],  // Valores permitidos

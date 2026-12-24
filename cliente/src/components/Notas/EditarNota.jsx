@@ -1,13 +1,12 @@
 import { useOperacionNota } from '../../utils/useOperacionNota';
-import React, { useEffect, useState } from 'react';
+import { formatearFecha } from '../../utils/formatearFecha';
+import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import api from '../../utils/api';
 import { 
     Container, Typography, TextField, Button, MenuItem, 
-    Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper, Box, CircularProgress,
-    IconButton, Tooltip
+    Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper, Box, CircularProgress
 } from '@mui/material';
-import { AddCircleOutline, RemoveCircleOutline } from '@mui/icons-material'; // Importar Iconos
 import Swal from 'sweetalert2';
 
 const EditarNota = () => {
@@ -25,6 +24,7 @@ const EditarNota = () => {
 
     const [catalogoExtendido, setCatalogoExtendido] = useState([]);
     const [vendedores, setVendedores] = useState([]);
+    const [recargas, setRecargas] = useState([]);
     
     const opcionesPlaya = ['San José', 'Mboi ka´e', 'San Isidro', 'Evento'];
     const opcionesClima = ['soleado', 'despejado', 'nublado', 'lluvia', 'tormenta'];
@@ -33,7 +33,7 @@ const EditarNota = () => {
         const fetchData = async () => {
             try {
                 const [notaRes, heladosRes, vendRes] = await Promise.all([
-                    api.get(`/nota/activas/${id}`),
+                    api.get(`/nota/activas/${id}?vista=edicion`),
                     api.get('/helado?estado=true'),
                     api.get('/vendedor')
                 ]);
@@ -57,6 +57,7 @@ const EditarNota = () => {
                 });
 
                 setVendedores(listaVendedores);
+                setRecargas(notaData.recargas);
 
                 // 2. Fusión de Catálogos
                 const catalogoFusionado = todosLosHelados.map(helado => {
@@ -64,27 +65,12 @@ const EditarNota = () => {
                         const idEnNota = item.helado_id._id || item.helado_id;
                         return String(idEnNota) === String(helado._id);
                     });
-                    
-                    let cantidad = '';
-                    // Usamos un array vacío si no hay recargas
-                    let recargas = [];
-
-                    if (itemEnNota) {
-                        if (itemEnNota.cantidad_inicial > 0) {
-                            cantidad = itemEnNota.cantidad_inicial;
-                        }
-                        // Aseguramos que recargas sea un array
-                        if (Array.isArray(itemEnNota.recargas)) {
-                            recargas = itemEnNota.recargas;
-                        }
-                    }
 
                     return {
                         helado_id: helado._id,
                         nombre: helado.nombre,
                         imagen: helado.imagen,
-                        cantidad_inicial: cantidad,
-                        recargas: recargas // Array de números [10, 5, ...]
+                        cantidad_inicial: itemEnNota?.cantidad_inicial > 0 ? itemEnNota.cantidad_inicial : ''
                     };
                 });
 
@@ -123,52 +109,26 @@ const EditarNota = () => {
         }));
     };
 
-    // --- FUNCIONES NUEVAS PARA RECARGAS ---
-
-    // Editar valor de una recarga específica
-    const handleRecargaValueChange = (heladoId, index, nuevoValor) => {
-        const valorNumerico = Number(nuevoValor);
-        if (nuevoValor !== '' && (!Number.isSafeInteger(valorNumerico) || valorNumerico < 0)) return; // No negativos
-
-        setCatalogoExtendido(prev => prev.map(item => {
-            if (item.helado_id === heladoId) {
-                const nuevasRecargas = [...item.recargas];
-                // Si está vacío el input, ponemos 0 momentáneamente o manejamos como vacío
-                nuevasRecargas[index] = nuevoValor === '' ? 0 : valorNumerico; 
-                return { ...item, recargas: nuevasRecargas };
-            }
-            return item;
+    // Corrige una cantidad sin cambiar la identidad ni la fecha de la recarga.
+    const handleRecargaChange = (recargaId, heladoId, valor) => {
+        if (valor !== '' && (!Number.isSafeInteger(Number(valor)) || Number(valor) < 0)) return;
+        const cantidad = valor === '' ? '' : Number(valor);
+        setRecargas(prev => prev.map(r => r._id !== recargaId ? r : {
+            ...r,
+            productos: r.productos.map(p => p.helado_id === heladoId ? { ...p, cantidad } : p)
         }));
     };
-
-    // Agregar nueva ranura de recarga (inicia en 0)
-    const handleAddRecarga = (heladoId) => {
-        setCatalogoExtendido(prev => prev.map(item => {
-            if (item.helado_id === heladoId) {
-                return { ...item, recargas: [...item.recargas, 0] };
-            }
-            return item;
-        }));
-    };
-
-    // Eliminar una recarga
-    const handleRemoveRecarga = (heladoId, index) => {
-        setCatalogoExtendido(prev => prev.map(item => {
-            if (item.helado_id === heladoId) {
-                const nuevasRecargas = item.recargas.filter((_, i) => i !== index);
-                return { ...item, recargas: nuevasRecargas };
-            }
-            return item;
-        }));
-    };
-
-    // --------------------------------------
 
     const handleSubmit = async (e) => {
         e.preventDefault();
 
         if (!nota.playa || !nota.clima || !nota.vendedor) {
             Swal.fire('Atención', 'Por favor completa todos los datos generales.', 'warning');
+            return;
+        }
+
+        if (recargas.some(r => r.productos.some(p => p.cantidad === ''))) {
+            Swal.fire('Atención', 'Complete las cantidades de las recargas. Use 0 para anular una entrega.', 'warning');
             return;
         }
 
@@ -179,10 +139,10 @@ const EditarNota = () => {
             turno: nota.turno,
             catalogoNuevosDatos: catalogoExtendido.map(item => ({
                 helado_id: item.helado_id,
-                cantidad_inicial: item.cantidad_inicial === '' ? 0 : item.cantidad_inicial,
-                // Filtramos recargas que sean 0 para no llenar la BD de ceros, opcional
-                recargas: item.recargas
-            }))
+                cantidad_inicial: item.cantidad_inicial === '' ? 0 : item.cantidad_inicial
+            })),
+            correcciones: recargas.flatMap(r => r.productos.map(
+                p => ({ recarga_id: r._id, helado_id: p.helado_id, cantidad: p.cantidad })))
         };
 
         try {
@@ -257,16 +217,15 @@ const EditarNota = () => {
 
                 <Paper sx={{ p: 2, mb: 3 }}>
                     <Typography variant="h6" gutterBottom>
-                        Catálogo y Recargas
+                        Cantidades iniciales
                     </Typography>
                     <TableContainer component={Paper} sx={{ overflowX: 'auto' }}>
-                        <Table size="small" sx={{ minWidth: 600 }}>
+                        <Table size="small">
                             <TableHead>
                                 <TableRow>
                                     <TableCell align="center" sx={{ width: 60 }}><strong>Imagen</strong></TableCell>
                                     <TableCell sx={{ minWidth: 80 }}><strong>Producto</strong></TableCell>
                                     
-                                    {/* CAMBIO CLAVE: minWidth en lugar de width fijo */}
                                     <TableCell 
                                         align="center" 
                                         sx={{ 
@@ -276,8 +235,7 @@ const EditarNota = () => {
                                     >
                                         <strong>Cant. Inicial</strong>
                                     </TableCell>
-                                    
-                                    <TableCell align="left" sx={{ minWidth: 200 }}><strong>Recargas (Editar)</strong></TableCell>
+
                                 </TableRow>
                             </TableHead>
                             <TableBody>
@@ -317,55 +275,45 @@ const EditarNota = () => {
                                                 }}
                                             />
                                         </TableCell>
-                                        
-                                        <TableCell sx={{ verticalAlign: 'middle' }}>
-                                            <Box display="flex" flexWrap="wrap" gap={1} alignItems="center">
-                                                {item.recargas.map((recarga, index) => (
-                                                    <Box 
-                                                        key={index} 
-                                                        display="flex" 
-                                                        alignItems="center" 
-                                                        bgcolor="#f5f5f5" 
-                                                        border="1px solid #ddd" // Borde para definirlo mejor en móvil
-                                                        borderRadius={1} 
-                                                        p={0.5}
-                                                    >
-                                                        <TextField
-                                                            type="number"
-                                                            variant="standard"
-                                                            size="small"
-                                                            value={recarga}
-                                                            onChange={(e) => handleRecargaValueChange(item.helado_id, index, e.target.value)}
-                                                            InputProps={{ disableUnderline: true }}
-                                                            inputProps={{ 
-                                                                style: { textAlign: 'center', width: '45px', fontWeight: 'bold' } 
-                                                            }}
-                                                        />
-                                                        <IconButton 
-                                                            size="small" 
-                                                            color="error" 
-                                                            onClick={() => handleRemoveRecarga(item.helado_id, index)}
-                                                        >
-                                                            <RemoveCircleOutline fontSize="small" />
-                                                        </IconButton>
-                                                    </Box>
-                                                ))}
-                                                
-                                                <IconButton 
-                                                    size="medium" // Un poco más grande para facilitar el toque
-                                                    color="primary" 
-                                                    onClick={() => handleAddRecarga(item.helado_id)}
-                                                >
-                                                    <AddCircleOutline />
-                                                </IconButton>
-                                            </Box>
-                                        </TableCell>
                                     </TableRow>
                                 ))}
                             </TableBody>
                         </Table>
                     </TableContainer>
                 </Paper>
+
+                {recargas.length > 0 && (
+                    <Paper sx={{ p: 2, mb: 3 }}>
+                        <Typography variant="h6" gutterBottom>Corregir recargas</Typography>
+                        {recargas.map((recarga, i) => (
+                            <Box component="fieldset" key={recarga._id} sx={{ border: '1px solid #ddd', borderRadius: 1, mb: 2, minWidth: 0 }}>
+                                <Typography component="legend" variant="subtitle2">
+                                    Recarga {i + 1} · {formatearFecha(recarga.fecha)}
+                                </Typography>
+                                {recarga.productos.map(p => {
+                                    const nombre = catalogoExtendido.find(h => h.helado_id === p.helado_id)?.nombre ?? 'Producto';
+                                    return (
+                                    <Box key={p.helado_id} display="flex" alignItems="center" justifyContent="space-between" gap={2} py={0.5}>
+                                        <Typography>{nombre}</Typography>
+                                        <TextField
+                                            type="number"
+                                            size="small"
+                                            value={p.cantidad}
+                                            onChange={(ev) => handleRecargaChange(recarga._id, p.helado_id, ev.target.value)}
+                                            inputProps={{
+                                                min: 0, step: 1,
+                                                'aria-label': `Recarga ${i + 1}, ${nombre}`,
+                                                style: { textAlign: 'center', fontSize: '16px' }
+                                            }}
+                                            sx={{ width: 90, flexShrink: 0 }}
+                                        />
+                                    </Box>
+                                    );
+                                })}
+                            </Box>
+                        ))}
+                    </Paper>
+                )}
 
                 <Box display="flex" gap={2} justifyContent="flex-end">
                     <Button variant="outlined" color="secondary" size="large" onClick={() => navigate(-1)}>

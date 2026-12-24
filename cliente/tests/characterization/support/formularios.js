@@ -5,8 +5,8 @@ export const activa = '/nota/activas/' + id;
 const vendedor = { _id: 'V', nombre: 'Vera', apellido: 'Prueba' };
 const helado = { tipo: 'helados', _id: 'H', nombre: 'Crema sintética', imagen: '/fixture.png' };
 const datos = { revision: 4, tipo: 'helados', turno: 'dia', vendedor_id: vendedor, playa: 'San José', clima: 'soleado' };
-const item = { helado_id: helado, cantidad_inicial: 8, cantidadTotal: 8, recargas: [] };
-export const nota = { ...datos, catalogo: [item] };
+const item = { helado_id: helado, cantidad_inicial: 8, totalRecargado: 0, cantidadTotal: 8 };
+export const nota = { ...datos, catalogo: [item], recargas: [] };
 export const factura = { vendedor, playa: 'Evento', clima: 'lluvia', createdAt: '2026-01-02',
     detallesFactura: [{ nombre: helado.nombre, cantidadVendida: 8, gananciaBase: 24 }], gananciaTotalBase: 24 };
 export const golosina = { _id: 'G', tipo: 'golosinas', nombre: 'Caramelo sintético', imagen: '/g.png' };
@@ -26,8 +26,8 @@ export const formularios = [
     },
     {
         nombre: 'edición', inicio: '/editar-nota/' + id, escritura: 'PUT ' + activa,
-        lecturas: { ['GET ' + activa]: nota, ...maestros },
-        cuerpo: { ...generales, revision: 4, turno: 'noche', catalogoNuevosDatos: [{ helado_id: 'H', cantidad_inicial: 7, recargas: [] }] },
+        lecturas: { ['GET ' + activa + '?vista=edicion']: nota, ...maestros },
+        cuerpo: { ...generales, revision: 4, turno: 'noche', catalogoNuevosDatos: [{ helado_id: 'H', cantidad_inicial: 7 }], correcciones: [] },
         inicial: ['V', 'San José', 'soleado', 'dia', '8'], borrador: ['W', 'Evento', 'lluvia', 'noche', '7'],
         destino: '/notas-activas', exito: 'Actualizado', fallo: 'Error de prueba',
     },
@@ -41,7 +41,7 @@ export const formularios = [
     {
         nombre: 'cierre', inicio: '/finalizar-nota/' + id, escritura: 'PUT ' + activa + '/finalizar',
         lecturas: { ['GET ' + activa]: { ...datos, catalogo: [{ ...item, cantidad_inicial: 7,
-            recargas: [3], cantidadTotal: 10 }] } },
+            totalRecargado: 3, cantidadTotal: 10 }] } },
         cuerpo: { revision: 4, devoluciones: { H: 2 } }, inicial: [''], borrador: ['2'],
         destino: '/factura/' + id, exito: 'Nota Finalizada', fallo: 'Error de prueba',
     },

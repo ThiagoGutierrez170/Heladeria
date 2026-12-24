@@ -2,6 +2,10 @@
 
 B01 conserva su evidencia de 33 pruebas y tiene acreditaciones operativas pendientes en D01. Producto aprobó los cinco bloques de B02. La línea base cubre 22/22 casos. B02 quedó integrada. B03 llega a revisión de entrega hacia `dev` con la implementación de 2B.5 aprobada. Véase la [revisión final de B03](../reports/fase-2b-06-revision-final-b03.md). [Revisión final](../reports/fase-2a-revision-final-b02.md). P0 protege operación, acceso e integridad. RF-04 atraviesa las entregas. [Criterios de aceptación](../testing/estrategia-y-aceptacion.md) · [Decisiones](decisiones-pendientes.md)
 
+**B04 (24/12/2026):** implementado en `refactor/note-integrity` y verificado con dobles de persistencia. Pendiente de revisión y commit. Quedan fuera de esta verificación el ensayo con MongoDB (C04/C13) y la prueba móvil (C11). [Informe de cierre](../reports/fase-3-06-integracion-y-cierre-b04.md)
+
+**Deuda técnica para la refactorización del frontend (B07):** definir una estrategia unificada de validación de propiedades considerando React 19 y la arquitectura prevista. Hay 39 errores `react/prop-types` en 9 archivos, incluidos 7 introducidos en B04. Por decisión del 24/12/2026 no se incorpora `prop-types` por ahora.
+
 | ID · fase | Prioridad y alcance | Depende de | Riesgo principal | Resultado exigible para revisión |
 |---|---|---|---|---|
 | B01 · 1 | P0 · aislamiento y arranque | Revisión F0, D01 | Conexión cruzada y alta de administrador | Configuración inválida falla antes de conectar, permisos exclusivos acreditados, puertos coherentes, DNS local optativo solo si procede. C01 |

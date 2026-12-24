@@ -9,6 +9,7 @@ const ids = {
     producto: '000000000000000000000003',
     renglon: '000000000000000000000004',
     ausente: '000000000000000000000005',
+    recarga: '000000000000000000000006',
 };
 
 let Nota, Helado, Vendedor, router, pedir;
@@ -35,7 +36,10 @@ function notaActiva() {
             _id: new ObjectId(ids.renglon),
             helado_id: new ObjectId(ids.producto),
             cantidad_inicial: 7,
-            recargas: [3],
+        }],
+        recargas: [{
+            _id: new ObjectId(ids.recarga), fecha: new Date('2026-01-15T12:00:00.000Z'),
+            productos: [{ helado_id: new ObjectId(ids.producto), cantidad: 3 }],
         }],
     };
 }
@@ -77,7 +81,8 @@ test('T01 · el detalle activo devuelve vendedor, producto y cantidad total para
     const [item] = datos.catalogo;
     assert.deepEqual(item.helado_id, { _id: ids.producto, nombre: 'Producto de prueba', imagen: '/fixture.png' });
     assert.equal(item.cantidad_inicial, 7);
-    assert.deepEqual(item.recargas, [3]);
+    assert.equal(item.totalRecargado, 3);
+    assert.equal('recargas' in item || 'recargas' in datos, false);
     assert.equal(item.cantidadTotal, 10);
     assert.equal(lectura.mock.callCount(), 1);
     assert.equal(vendedores.mock.callCount(), 1);

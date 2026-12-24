@@ -58,7 +58,8 @@ test('T15–T17 · tres vistas de la misma nota finalizada y factura tras cambia
     assert.deepEqual(general.datos, {
         revision: 0,
         detallesGanancias: [{ helado_id: H1, nombre: producto.nombre, imagen: producto.imagen,
-            cantidadOriginal: 10, cantidadVendida: 8, precioUnitario: 3, subtotal: 24, gananciaMinima: 16, gananciaBase: 24, gananciaTotal: 40 }],
+            cantidadInicial: 7, totalRecargado: 3, cantidadOriginal: 10, cantidadVendida: 8, precioUnitario: 3, subtotal: 24, gananciaMinima: 16, gananciaBase: 24, gananciaTotal: 40 }],
+        recargas: liquidacion().recargas,
         gananciaMinima: 16, gananciaBase: 24, gananciaTotal: 40,
         vendedor_id: persona, playa: 'Evento', clima: 'nublado', fecha,
     });
@@ -93,7 +94,8 @@ test('T15–T17 · tres vistas de la misma nota finalizada y factura tras cambia
 
 function corregible(estado) {
     const n = liquidacion({ estado, totalCosto: 12, totalBase: 18, totalVenta: 30 });
-    Object.assign(n.catalogo[0], { cantidad_inicial: 8, recargas: [], cantidad_vendida: 6, subtotal: 18 });
+    // 5 iniciales más la recarga de 3 de la liquidación: 8 entregadas.
+    Object.assign(n.catalogo[0], { cantidad_inicial: 5, cantidad_vendida: 6, subtotal: 18 });
     return n;
 }
 
@@ -104,7 +106,10 @@ test('T23 · corregir a 5 vendidas, releer el renglón y sus tres importes', asy
     assert.equal(respuesta.codigo, 200);
     assert.ok(respuesta.datos.mensaje);
     const guardada = db.leer(N);
-    assert.deepEqual(respuesta.datos.nota, guardada);
+    assert.equal(Object.hasOwn(respuesta.datos.nota, 'recargas'), false);
+    const { recargas, ...publica } = guardada;
+    assert.deepEqual(respuesta.datos.nota, publica);
+    assert.deepEqual(recargas, n.recargas);
     assert.equal(guardada._id, N);
     assert.equal(guardada.vendedor_id, V);
     assert.equal(guardada.estado, 'finalizado');
@@ -114,7 +119,7 @@ test('T23 · corregir a 5 vendidas, releer el renglón y sus tres importes', asy
 
 test('T23 · intentar corregir una activa conserva el documento', async t => {
     const db = await preparar(t, { notas: [liquidacion({ estado: 'activo', totalCosto: 0, totalBase: 0, totalVenta: 0,
-        catalogo: [{ helado_id: H1, cantidad_inicial: 8, cantidad_vendida: 0, recargas: [] }] })] });
+        catalogo: [{ helado_id: H1, cantidad_inicial: 8, cantidad_vendida: 0 }], recargas: [] })] });
     const antes = db.leer(N);
     const respuesta = await db.pedir('PUT', '/finalizadas/' + N, { heladoId: H1, cantidadVendida: 5 });
     assert.equal(respuesta.codigo, 404);

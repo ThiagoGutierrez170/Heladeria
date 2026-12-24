@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import api from '../../utils/api';
 import {
@@ -7,6 +7,7 @@ import {
 } from '@mui/material';
 import Swal from 'sweetalert2';
 import { toPng } from 'html-to-image';
+import HistorialRecargas from './HistorialRecargas';
 
 const NotaActiva = () => {
     const { id } = useParams();
@@ -16,9 +17,9 @@ const NotaActiva = () => {
     useEffect(() => {
         const fetchNotaDetalle = async () => {
             try {
-                const response = await api.get(`/nota/activas/${id}`);
+                const response = await api.get(`/nota/activas/${id}?vista=detalle`);
                 setNota(response.data);
-            } catch (error) {
+            } catch {
                 Swal.fire('Error', 'Hubo un problema al cargar la nota.', 'error');
             }
         };
@@ -151,6 +152,15 @@ const NotaActiva = () => {
                     </Table>
                 </TableContainer>
             </Box>
+
+            {/* Fuera del área de captura: la imagen solo lleva acumulados. */}
+            <HistorialRecargas
+                recargas={nota.recargas}
+                productos={nota.catalogo.map(item => ({
+                    id: item.helado_id._id, nombre: item.helado_id.nombre,
+                    inicial: item.cantidad_inicial, recargado: item.totalRecargado, entregado: item.cantidadTotal
+                }))}
+            />
 
             {/* Botones de acciones (Fuera del área de captura) */}
             <Grid container spacing={2} sx={{ mt: 3 }}>

@@ -57,7 +57,7 @@ test('Logout remoto bloquea las vistas, sobrevive a la recarga y permite reinten
 });
 
 test('Verificación indisponible bloquea lectura y permite recuperar el enlace original', async t => {
-    const respuestas = { [verificar]: rechazo(503), ['GET ' + activa]: nota };
+    const respuestas = { [verificar]: rechazo(503), ['GET ' + activa + '?vista=detalle']: nota };
     const { peticiones } = await montar(t, { inicio: '/nota-activa/' + id, respuestas });
     assert.match(document.body.textContent, /No se pudo verificar/);
     assert.equal(peticiones.length, 0);
@@ -68,7 +68,7 @@ test('Verificación indisponible bloquea lectura y permite recuperar el enlace o
 
 test('Expiración o revocación durante el uso limpia el acceso privado', async t => {
     const { api } = await montar(t, { inicio: '/nota-activa/' + id, respuestas: {
-        ['GET ' + activa]: nota, 'GET /helado': rechazo(401),
+        ['GET ' + activa + '?vista=detalle']: nota, 'GET /helado': rechazo(401),
     } });
     await act(async () => { await assert.rejects(api.get('/helado')); });
     assert.equal(localStorage.getItem('token'), null);
@@ -131,7 +131,7 @@ for (const [inicio, lista, baja, rol] of [
     test('Cancelar y confirmar la baja desde ' + inicio, async t => {
         const maestro = { _id: 'H', nombre: 'Crema', estado: true, precioBase: 3, precioVenta: 5, costo: 2 };
         const { peticiones } = await montar(t, { inicio, rol, respuestas: {
-            ['GET ' + lista]: lista === activa ? nota : [maestro], ['DELETE ' + baja]: {}, 'GET /nota/activas': [],
+            ['GET ' + lista + (lista === activa ? '?vista=detalle' : '')]: lista === activa ? nota : [maestro], ['DELETE ' + baja]: {}, 'GET /nota/activas': [],
         } });
         const eliminar = () => document.querySelector('button[aria-label="Eliminar"]') || boton('Eliminar');
         for (const confirmar of [false, true]) {
@@ -147,10 +147,30 @@ for (const [inicio, lista, baja, rol] of [
     });
 }
 
+test('Cancelar y confirmar la baja de una finalizada envía la revisión observada', async t => {
+    const baja = 'DELETE /nota/' + id;
+    const { peticiones } = await montar(t, { inicio: '/nota-detalle/' + id, respuestas: {
+        ['GET /nota/finalizadas/' + id + '/detalle']: { revision: 7, detallesGanancias: [], recargas: [] },
+        [baja]: {},
+        'GET /nota/finalizadas?page=1&limit=20&playa=&startDate=&endDate=': { notas: [], totalPages: 1 },
+    } });
+    for (const confirmar of [false, true]) {
+        await clic(boton('Eliminar Nota'));
+        assert.ok(document.querySelector('.swal2-warning'));
+        assert.ok(!peticiones.some(p => p.clave === baja));
+        await clic(document.querySelector(confirmar ? '.swal2-confirm' : '.swal2-cancel'));
+    }
+    const bajas = peticiones.filter(p => p.clave === baja);
+    assert.equal(bajas.length, 1);
+    assert.deepEqual(bajas[0].cuerpo, { revision: 7 });
+    await clic(document.querySelector('.swal2-confirm'));
+    assert.equal(ruta(), '/registro-finalizados');
+});
+
 test('El menú cierra la sesión remota presentada', async t => {
     const token = tokenPrueba();
     const { sesiones } = await montar(t, { inicio: '/nota-activa/' + id, token,
-        respuestas: { ['GET ' + activa]: nota, [logout]: {} } });
+        respuestas: { ['GET ' + activa + '?vista=detalle']: nota, [logout]: {} } });
     await clic(document.querySelector('button[aria-label="Menú de sesión"]'));
     await clic(document.querySelector('[role="menuitem"]'));
     assert.deepEqual(sesiones.map(s => [s.clave, s.bearer]), [[verificar, 'Bearer ' + token], [logout, 'Bearer ' + token]]);

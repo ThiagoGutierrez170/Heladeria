@@ -75,11 +75,6 @@ const NotaSchema = new Schema({
     },
     tipo: { type: String, enum: tiposProducto, required: true, immutable: true },
     turno: { type: String, enum: turnos, required: true },
-    clima: {
-        type: String,
-        enum: ['soleado', 'despejado', 'nublado', 'lluvia', 'tormenta'],  // Se puede actualizar luego con datos del clima
-        default: 'soleado'
-    },
     creador: {
         type: Schema.Types.ObjectId, // Referencia al usuario
         required: [false, "No se encontró el creador"],

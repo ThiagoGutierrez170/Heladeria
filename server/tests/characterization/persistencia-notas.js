@@ -22,11 +22,11 @@ export function nota(catalogo, campos = {}) {
     const recargas = catalogo.flatMap(r => (r.recargas ?? []).map(cantidad => ({ helado_id: r.helado_id, cantidad })))
         .map((producto, i) => ({ _id: (128 + i).toString(16).padStart(24, '0'),
             fecha: '2026-01-15T1' + i + ':00:00.000Z', productos: [producto] }));
-    return { _id: N, vendedor_id: V, tipo: 'helados', turno: 'dia', playa: 'Evento', clima: 'nublado', catalogo: filas, recargas, __v: 0, ...campos };
+    return { _id: N, vendedor_id: V, tipo: 'helados', turno: 'dia', playa: 'Evento', catalogo: filas, recargas, __v: 0, ...campos };
 }
 
 export function apertura() {
-    return { vendedor_id: V, playa: 'Evento', clima: 'nublado', catalogo: [linea(H1, 8)] };
+    return { vendedor_id: V, playa: 'Evento', catalogo: [linea(H1, 8)] };
 }
 
 // Aplicar únicamente las escrituras emitidas por save() en estos escenarios.

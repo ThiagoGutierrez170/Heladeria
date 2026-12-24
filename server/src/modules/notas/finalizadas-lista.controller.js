@@ -45,7 +45,6 @@ export const ListaNotasFinalizada = async (req, res) => {
                 _id: nota._id,
                 vendedor_id: nota.vendedor_id,
                 playa: nota.playa,
-                clima: nota.clima,
                 createdAt: nota.createdAt,
                 gananciaBaseTotal: nota.totalBase,
             };

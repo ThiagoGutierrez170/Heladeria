@@ -110,7 +110,7 @@ test('C10 · cambiar el tipo antes del alta descarta cantidades incompatibles', 
         ...caso.lecturas, [caso.escritura]: {}, 'GET /nota/activas': [],
     } });
     await completar(caso);
-    await elegir(3, 'golosinas');
+    await elegir(2, 'golosinas');
     assert.match(document.body.textContent, /Caramelo sintético/);
     assert.doesNotMatch(document.body.textContent, /Crema sintética/);
     assert.equal(document.querySelector('form input[type="number"]').value, '');

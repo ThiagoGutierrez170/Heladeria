@@ -15,7 +15,6 @@ function verificarNota(doc, id, estado, renglones, totales) {
     assert.equal(doc.vendedor_id, V);
     assert.equal(doc.estado, estado);
     assert.equal(doc.playa, 'Evento');
-    assert.equal(doc.clima, 'nublado');
     const ids = doc.catalogo.map(r => r._id);
     for (const renglon of ids) assert.match(renglon, /^[a-f0-9]{24}$/);
     assert.equal(new Set(ids).size, ids.length);
@@ -195,4 +194,23 @@ test('C10 · entradas incompatibles se rechazan antes de guardar cualquier rengl
         assert.equal((await db.pedir('PUT', ruta + N, cuerpo)).codigo, codigo);
         assert.deepEqual(db.leer(), inicial);
     }
+});
+
+test('C09 · el clima recibido no se guarda ni se devuelve en el ciclo de la nota', async t => {
+    const db = await preparar(t);
+    const { default: Nota } = await import('../../src/modules/notas/nota.models.js');
+    assert.equal(Nota.schema.path('clima'), undefined);
+    const sinClima = respuesta => assert.equal(JSON.stringify(respuesta).includes('clima'), false);
+    const extra = { clima: 'lluvia' };
+    const alta = await db.pedir('POST', '/', { ...apertura(), ...extra });
+    assert.equal(alta.codigo, 201);
+    const id = alta.datos._id;
+    sinClima([alta.datos, db.leer(id)]);
+    for (const [ruta, cuerpo] of [['/activas/' + id, extra], ['/activas/' + id + '/finalizar', { devoluciones: { [H1]: 2 } }]]) {
+        const respuesta = await db.pedir('PUT', ruta, cuerpo);
+        assert.equal(respuesta.codigo, 200);
+        sinClima([respuesta.datos, db.leer(id)]);
+    }
+    const guardada = db.leer(id);
+    assert.deepEqual([guardada.totalCosto, guardada.totalBase, guardada.totalVenta], [12, 18, 30]);
 });

@@ -23,7 +23,7 @@ for (const supervisor of [false, true]) {
             assert.deepEqual(datos, {
                 notas: filas.map(n => ({
                     _id: n._id, vendedor_id: { _id: V, ...persona }, playa: 'Evento', createdAt: n.createdAt,
-                    ...(supervisor ? { recaudacionTotal: 40 } : { clima: 'nublado', gananciaBaseTotal: 24 }),
+                    ...(supervisor ? { recaudacionTotal: 40 } : { gananciaBaseTotal: 24 }),
                 })),
                 totalRecords: 3, totalPages: 2, currentPage: i + 1,
             });
@@ -61,7 +61,7 @@ test('T15–T17 · tres vistas de la misma nota finalizada y factura tras cambia
             cantidadInicial: 7, totalRecargado: 3, cantidadOriginal: 10, cantidadVendida: 8, precioUnitario: 3, subtotal: 24, gananciaMinima: 16, gananciaBase: 24, gananciaTotal: 40 }],
         recargas: liquidacion().recargas,
         gananciaMinima: 16, gananciaBase: 24, gananciaTotal: 40,
-        vendedor_id: persona, playa: 'Evento', clima: 'nublado', fecha,
+        vendedor_id: persona, playa: 'Evento', fecha,
     });
     comprobarReferencia(db.consultas, 'Helado', H1, { imagen: 1 });
     comprobarReferencia(db.consultas, 'Vendedor', V, { nombre: 1, apellido: 1 });
@@ -69,7 +69,7 @@ test('T15–T17 · tres vistas de la misma nota finalizada y factura tras cambia
     const supervisor = await db.detalle('detalle-supervisor');
     assert.equal(supervisor.codigo, 200);
     const { detallesVenta, ...cabecera } = supervisor.datos;
-    assert.deepEqual(cabecera, { vendedor: { _id: V, ...persona }, playa: 'Evento', clima: 'nublado', fecha, totalGeneralVenta: 40 });
+    assert.deepEqual(cabecera, { vendedor: { _id: V, ...persona }, playa: 'Evento', fecha, totalGeneralVenta: 40 });
     assert.equal(detallesVenta.length, 1);
     const { subtotalVenta, ...fila } = detallesVenta[0];
     assert.equal(subtotalVenta, 40);
@@ -85,7 +85,7 @@ test('T15–T17 · tres vistas de la misma nota finalizada y factura tras cambia
         assert.deepEqual(factura.datos, {
             detallesFactura: [{ nombre: producto.nombre, imagen: producto.imagen,
                 cantidadTotal: 10, cantidadVendida: 8, gananciaBase: 24 }],
-            gananciaTotalBase: 24, vendedor: persona, playa: 'Evento', clima: 'nublado', createdAt: fecha,
+            gananciaTotalBase: 24, vendedor: persona, playa: 'Evento', createdAt: fecha,
         });
         comprobarReferencia(db.consultas.slice(desdeFactura), 'Helado', H1, { imagen: 1 });
         comprobarReferencia(db.consultas.slice(desdeFactura), 'Vendedor', V, { nombre: 1, apellido: 1 });

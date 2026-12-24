@@ -31,7 +31,6 @@ function notaActiva() {
         vendedor_id: new ObjectId(ids.vendedor),
         estado: 'activo', tipo: 'helados', turno: 'dia',
         playa: 'Evento',
-        clima: 'nublado',
         catalogo: [{
             _id: new ObjectId(ids.renglon),
             helado_id: new ObjectId(ids.producto),
@@ -75,7 +74,6 @@ test('T01 · el detalle activo devuelve vendedor, producto y cantidad total para
     assert.equal(datos._id, ids.nota);
     assert.equal(datos.estado, 'activo');
     assert.equal(datos.playa, 'Evento');
-    assert.equal(datos.clima, 'nublado');
     assert.deepEqual(datos.vendedor_id, { _id: ids.vendedor, nombre: 'Ada', apellido: 'Prueba' });
     assert.equal(datos.catalogo.length, 1);
     const [item] = datos.catalogo;

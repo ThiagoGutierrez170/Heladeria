@@ -21,7 +21,7 @@ const Factura = () => {
         const fetchNota = async () => {
             try {
                 const response = await api.get(`/nota/finalizadas/${id}/factura`);
-                const { detallesFactura, gananciaTotalBase, vendedor, playa, clima, createdAt } = response.data;
+                const { detallesFactura, gananciaTotalBase, vendedor, playa, createdAt } = response.data;
 
                 const catalogoCalculado = detallesFactura.map((item) => ({
                     nombre: item.nombre,
@@ -35,7 +35,6 @@ const Factura = () => {
                 setNotaInfo({
                     vendedor,
                     playa,
-                    clima,
                     fecha: new Date(createdAt).toLocaleDateString()
                 });
             } catch (error) {
@@ -134,9 +133,6 @@ const Factura = () => {
                                 <Typography variant="body2"><strong>Playa:</strong> {notaInfo.playa}</Typography>
                             </Grid>
                             <Grid item xs={6}>
-                                <Typography variant="body2"><strong>Clima:</strong> {notaInfo.clima}</Typography>
-                            </Grid>
-                            <Grid item xs={12}>
                                 <Typography variant="body2"><strong>Fecha:</strong> {notaInfo.fecha}</Typography>
                             </Grid>
                         </Grid>

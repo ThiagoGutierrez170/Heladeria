@@ -57,7 +57,7 @@ const acumulados = [
     { helado_id: { _id: H2, nombre: 'Producto no disponible' }, cantidad_inicial: 0, totalRecargado: 2, cantidadTotal: 2 },
 ];
 const cabecera = {
-    _id: N, vendedor_id: vendedor, tipo: 'helados', turno: 'dia', playa: 'Evento', clima: 'nublado',
+    _id: N, vendedor_id: vendedor, tipo: 'helados', turno: 'dia', playa: 'Evento',
     estado: 'activo', creador: '000000000000000000000077', __v: 4, revision: 4,
     totalCosto: 0, totalBase: 0, totalVenta: 0, ...fechas,
 };

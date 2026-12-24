@@ -141,8 +141,8 @@ Las ramas son nombres sugeridos; crear una por tarea aprobada desde `dev` actual
 | 2a | `test/characterization` | Línea de base de contratos y flujos críticos sin datos reales. |
 | 2b | `fix/backend-authorization` y ramas de seguridad acotadas | Seguridad efectiva en backend, sesiones compatibles, proyecciones de usuarios y pruebas negativas. |
 | 3 | B04/B05, por operación | B04 entrega integridad, retiro del depósito, tipos y turnos. B05 aplica D05 (modificada el 24/12/2026): nombre y precios vigentes mientras la nota está activa; nombre y tres precios fijos por renglón desde la finalización, en guaraníes enteros. [Informe](../reports/fase-3-07-integridad-precios-historicos.md) |
-| 4 | `refactor/backend-architecture` (por módulo) | Backend organizado, manejo de errores y validación, separación de arranque, contratos documentados. |
-| 5 | `refactor/frontend-architecture` | Servicios HTTP, sesión, formularios y recuperación automática de borradores por recorrido. |
+| 4 | `refactor/backend-architecture` (por módulo) | Backend organizado, manejo de errores y validación, separación de arranque, contratos documentados. **B06 integrado en `dev`**; arranque real pendiente. |
+| 5 | `refactor/frontend-architecture` | Servicios HTTP, sesión, formularios y recuperación automática de borradores por recorrido. **B07 implementada** según D12, pendiente de revisión. [Informe](../reports/fase-5-01-recuperacion-formularios.md) |
 | 6a | B08 absorbido | Turnos y C08 se entregan en B04. |
 | 6b | `refactor/remove-weather` | Esquema y consumidores v2 sin clima. |
 | 6c | B10 absorbido | Tipos y C10 se entregan en B04. |

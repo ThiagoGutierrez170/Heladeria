@@ -1,11 +1,11 @@
-import { useOperacionNota } from '../../utils/useOperacionNota';
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import { useBorrador } from '../../hooks/useBorrador';
+import { leerProductos, leerVendedores } from '../../api/notas';
 import { 
     Container, Grid, TextField, Typography, Button, MenuItem, Select, InputLabel, 
     FormControl, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper 
 } from '@mui/material';
 import Swal from 'sweetalert2';
-import api from '../../utils/api';
 import { useNavigate } from 'react-router-dom';
 
 const CrearNota = () => {
@@ -19,15 +19,40 @@ const CrearNota = () => {
     const [errors, setErrors] = useState({});
     const [isSubmitting, setIsSubmitting] = useState(false);
     const navigate = useNavigate();
-    const enviar = useOperacionNota();
+    const disponibles = useRef({ vendedores: new Set(), productos: new Set() });
+    const borrador = useBorrador({
+        operacion: 'crear',
+        datos: {
+            tipo, turno, vendedor, playa, clima,
+            cantidades: Object.fromEntries(catalogo.filter(item => item.cantidad_inicial !== '')
+                .map(item => [item.helado_id, item.cantidad_inicial])),
+        },
+        aplicar: d => {
+            setTipo(d.tipo);
+            setTurno(d.turno);
+            setVendedor(disponibles.current.vendedores.has(d.vendedor) ? d.vendedor : '');
+            setPlaya(d.playa);
+            setClima(d.clima);
+            setCatalogo(anterior => anterior.map(item => ({ ...item, cantidad_inicial: d.cantidades[item.helado_id] ?? '' })));
+        },
+    });
+    const { acciones } = borrador;
 
     useEffect(() => {
+        let vigente = true;
         const fetchData = async () => {
+            if (await acciones.comprobar()) {
+                if (!vigente) return;
+                Swal.fire('Envío confirmado', 'La nota del envío anterior ya fue creada.', 'success');
+                navigate('/notas-activas');
+                return;
+            }
             try {
                 const [heladoResponse, vendedorResponse] = await Promise.all([
-                    api.get('/helado?estado=activo'),
-                    api.get('/vendedor')
+                    leerProductos('activo'),
+                    leerVendedores()
                 ]);
+                if (!vigente) return;
 
                 const heladosActivos = heladoResponse.data.map((helado) => ({
                     helado_id: helado._id,
@@ -39,13 +64,23 @@ const CrearNota = () => {
                 
                 setCatalogo(heladosActivos);
                 setVendedores(vendedorResponse.data);
+                disponibles.current = {
+                    vendedores: new Set(vendedorResponse.data.map(v => v._id)),
+                    productos: new Set(heladosActivos.map(h => h.helado_id)),
+                };
+                acciones.iniciar({ tipo: 'helados', turno: 'dia', vendedor: '', playa: '', clima: '', cantidades: {} }, null,
+                    d => (!d.vendedor || disponibles.current.vendedores.has(d.vendedor))
+                        && Object.keys(d.cantidades).every(id => disponibles.current.productos.has(id)));
             } catch (error) {
+                if (!vigente) return;
+                acciones.fallo(error);
                 console.error("Error al cargar helados o vendedores:", error);
                 Swal.fire('Error', 'No se pudieron cargar los datos.', 'error');
             }
         };
         fetchData();
-    }, []);
+        return () => { vigente = false; };
+    }, [acciones, navigate]);
 
     const compatibles = catalogo.filter(item => item.tipo === tipo);
     const cambiarTipo = (nuevoTipo) => {
@@ -89,7 +124,7 @@ const CrearNota = () => {
         if (Object.keys(newErrors).length === 0) {
             setIsSubmitting(true);
             try {
-                await enviar('/nota', {
+                await acciones.enviar({
                     tipo, turno,
                     vendedor_id: vendedor,
                     playa,
@@ -109,7 +144,7 @@ const CrearNota = () => {
                 console.error(error);
                 Swal.fire({
                     title: 'Error!',
-                    text: error.response?.data?.message || (!error.response && error.message) || 'Hubo un problema al crear la nota.',
+                    text: error.response?.data?.error || (!error.response && error.message) || 'Hubo un problema al crear la nota.',
                     icon: 'error',
                     confirmButtonText: 'Intentar de nuevo'
                 });
@@ -124,7 +159,7 @@ const CrearNota = () => {
             <Typography variant="h4" align="center" gutterBottom sx={{ mb: 3, color: '#333', fontWeight: 'bold' }}>
                 Crear Nota de Venta
             </Typography>
-            
+            {borrador.aviso}
             <form onSubmit={handleSubmit}>
                 <Grid container spacing={3}>
                     {/* Vendedor */}

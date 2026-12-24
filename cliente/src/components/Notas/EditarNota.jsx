@@ -1,18 +1,27 @@
-import { useOperacionNota } from '../../utils/useOperacionNota';
+import { useBorrador } from '../../hooks/useBorrador';
+import { leerNotaActiva, leerProductos, leerVendedores } from '../../api/notas';
 import { formatearFecha } from '../../utils/formatearFecha';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import api from '../../utils/api';
 import { 
     Container, Typography, TextField, Button, MenuItem, 
     Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper, Box, CircularProgress
 } from '@mui/material';
 import Swal from 'sweetalert2';
 
+// Solo los campos que el operador puede cambiar.
+function valoresEditables(nota, catalogo, recargas) {
+    return {
+        vendedor: nota.vendedor, playa: nota.playa, clima: nota.clima, turno: nota.turno,
+        iniciales: Object.fromEntries(catalogo.filter(item => item.cantidad_inicial !== '')
+            .map(item => [item.helado_id, item.cantidad_inicial])),
+        recargas: Object.fromEntries(recargas.flatMap(r => r.productos.map(p => [r._id + ':' + p.helado_id, p.cantidad]))),
+    };
+}
+
 const EditarNota = () => {
     const { id } = useParams();
     const navigate = useNavigate();
-    const enviar = useOperacionNota(id);
 
     const [loading, setLoading] = useState(true);
     const [nota, setNota] = useState({
@@ -29,14 +38,36 @@ const EditarNota = () => {
     const opcionesPlaya = ['San José', 'Mboi ka´e', 'San Isidro', 'Evento'];
     const opcionesClima = ['soleado', 'despejado', 'nublado', 'lluvia', 'tormenta'];
 
+    const disponibles = useRef({ vendedores: new Set(), productos: new Set() });
+    const borrador = useBorrador({
+        operacion: 'editar', id,
+        datos: valoresEditables(nota, catalogoExtendido, recargas),
+        aplicar: d => {
+            const vendedor = disponibles.current.vendedores.has(d.vendedor) ? d.vendedor : '';
+            setNota(anterior => ({ ...anterior, vendedor, playa: d.playa, clima: d.clima, turno: d.turno }));
+            setCatalogoExtendido(anterior => anterior.map(item => ({ ...item, cantidad_inicial: d.iniciales[item.helado_id] ?? '' })));
+            setRecargas(anterior => anterior.map(r => ({ ...r, productos: r.productos.map(
+                p => ({ ...p, cantidad: d.recargas[r._id + ':' + p.helado_id] ?? p.cantidad })) })));
+        },
+    });
+    const { acciones } = borrador;
+
     useEffect(() => {
+        let vigente = true;
         const fetchData = async () => {
+            if (await acciones.comprobar()) {
+                if (!vigente) return;
+                Swal.fire('Envío confirmado', 'Los cambios del envío anterior ya se guardaron.', 'success');
+                navigate('/notas-activas');
+                return;
+            }
             try {
                 const [notaRes, heladosRes, vendRes] = await Promise.all([
-                    api.get(`/nota/activas/${id}?vista=edicion`),
-                    api.get('/helado?estado=true'),
-                    api.get('/vendedor')
+                    leerNotaActiva(id, 'edicion'),
+                    leerProductos(true),
+                    leerVendedores()
                 ]);
+                if (!vigente) return;
 
                 const notaData = notaRes.data;
                 const compatibles = heladosRes.data.filter(p => p.tipo === notaData.tipo);
@@ -49,12 +80,13 @@ const EditarNota = () => {
                 const vendedorId = notaData.vendedor_id ? notaData.vendedor_id._id : '';
                 const vendedorValido = listaVendedores.some(v => v._id === vendedorId) ? vendedorId : '';
 
-                setNota({
+                const cabecera = {
                     playa: notaData.playa || '',
                     clima: notaData.clima || '',
                     vendedor: vendedorValido,
                     revision: notaData.revision, turno: notaData.turno, tipo: notaData.tipo,
-                });
+                };
+                setNota(cabecera);
 
                 setVendedores(listaVendedores);
                 setRecargas(notaData.recargas);
@@ -75,8 +107,17 @@ const EditarNota = () => {
                 });
 
                 setCatalogoExtendido(catalogoFusionado);
+                disponibles.current = {
+                    vendedores: new Set(listaVendedores.map(v => v._id)),
+                    productos: new Set(catalogoFusionado.map(item => item.helado_id)),
+                };
+                acciones.iniciar(valoresEditables(cabecera, catalogoFusionado, notaData.recargas), notaData.revision,
+                    d => (!d.vendedor || disponibles.current.vendedores.has(d.vendedor))
+                        && Object.keys(d.iniciales).every(k => disponibles.current.productos.has(k)));
 
             } catch (error) {
+                if (!vigente) return;
+                acciones.fallo(error);
                 console.error('Error al cargar datos:', error);
                 Swal.fire('Error', 'No se pudieron cargar los datos.', 'error');
             } finally {
@@ -85,7 +126,8 @@ const EditarNota = () => {
         };
 
         fetchData();
-    }, [id]);
+        return () => { vigente = false; };
+    }, [id, acciones, navigate]);
 
     const handleInputChange = (e) => {
         const { name, value } = e.target;
@@ -146,7 +188,7 @@ const EditarNota = () => {
         };
 
         try {
-            await enviar(`/nota/activas/${id}`, payload, nota.revision);
+            await acciones.enviar(payload, nota.revision);
             await Swal.fire('Actualizado', 'La nota y sus recargas se han actualizado correctamente.', 'success');
             navigate('/notas-activas');
         } catch (error) {
@@ -169,7 +211,7 @@ const EditarNota = () => {
             <Typography variant="h4" align="center" gutterBottom color="text.primary">
                 Editar Nota Activa
             </Typography>
-            
+            {borrador.aviso}
             <form onSubmit={handleSubmit}>
                 <Paper sx={{ p: 3, mb: 3 }}>
                     <Typography variant="h6" gutterBottom>Datos generales · {nota.tipo}</Typography>

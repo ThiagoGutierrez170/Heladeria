@@ -14,4 +14,13 @@ Guía de revisión para tareas aprobadas. Aplicar cada control donde el flujo lo
 | Cambios y dependencias | Reutilizar React, MUI, Express y Mongoose existentes. Justificar cualquier biblioteca adicional por un problema medible, opciones existentes, coste y compatibilidad. | Revisar manifiesto y lockfile solo si la tarea autorizó cambiarlos. Las actualizaciones mayores tienen revisión propia. |
 | Evidencia | Describir el caso con datos sintéticos, resultado esperado, observado y limitación. Diferenciar inspección estática, prueba ejecutada y confirmación operativa. | Revisar diff, rutas alcanzables y vínculos a criterios. Una dependencia declarada o una respuesta simulada no acredita por sí sola el recorrido integrado. |
 
+### Validación de propiedades en React
+
+El cliente usa React 18. React 19 deja de comprobar `propTypes`, por lo que no se incorpora `prop-types`.
+
+1. Validar los datos en sus fronteras (respuestas de la API, almacenamiento local y formularios), no entre componentes.
+2. Mantener pequeñas las interfaces entre componentes y documentar con JSDoc las que no sean evidentes. Cuando la lógica compartida solo arma una interfaz local, puede devolverse desde un hook.
+3. No desactivar `react/prop-types`. Los errores actuales son deuda visible y no se admiten nuevos.
+4. Al planificar React 19, decidir entre comprobación estática (`checkJs` o TypeScript) y retirar la regla. Es una decisión pendiente, no aprobada.
+
 La selección de casos, estados de aceptación y controles por nivel está en la [estrategia de testing](../testing/estrategia-y-aceptacion.md).

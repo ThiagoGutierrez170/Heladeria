@@ -22,7 +22,7 @@ export const formularios = [
         lecturas: { 'GET /helado?estado=activo': [helado, golosina], 'GET /vendedor': maestros['GET /vendedor'] },
         cuerpo: { ...generales, tipo: 'helados', turno: 'noche', estado: 'activo', catalogo: [{ helado_id: 'H', cantidad_inicial: 8 }] },
         inicial: ['', '', '', 'helados', 'dia', ''], borrador: ['W', 'Evento', 'lluvia', 'helados', 'noche', '8'],
-        destino: '/notas-activas', exito: 'Nota creada!', fallo: 'Hubo un problema al crear la nota.',
+        destino: '/notas-activas', exito: 'Nota creada!', fallo: 'Error de prueba',
     },
     {
         nombre: 'edición', inicio: '/editar-nota/' + id, escritura: 'PUT ' + activa,

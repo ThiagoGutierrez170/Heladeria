@@ -6,7 +6,11 @@ B01 conserva su evidencia de 33 pruebas y tiene acreditaciones operativas pendie
 
 **B05 (24/12/2026):** implementado en `refactor/price-snapshots` y verificado con dobles de persistencia. Pendiente de revisión y commit; sin ensayo con MongoDB ni prueba móvil. [Informe](../reports/fase-3-07-integridad-precios-historicos.md)
 
-**B06 · fase 4 (24/12/2026):** backend reorganizado por módulos en `refactor/backend-architecture`, con contratos conservados. Primer incremento en `2956a08`; los restantes, pendientes de revisión y commit. Sin ensayo con MongoDB. [Cierre](../reports/fase-4-02-cierre-backend-modular.md) · [Informe 4.1](../reports/fase-4-01-extraccion-lectura-nota-activa.md)
+**B06 · fase 4 (24/12/2026):** completado e integrado en `dev` (`000507f`), con contratos conservados. Pendiente la prueba de arranque real. [Cierre](../reports/fase-4-02-cierre-backend-modular.md) · [Informe 4.1](../reports/fase-4-01-extraccion-lectura-nota-activa.md)
+
+**B07 · fase 5 (24/12/2026):** recuperación de los cuatro formularios implementada en `refactor/frontend-architecture`. Pendiente de revisión y commit; sin prueba en dispositivos (B11). [Informe](../reports/fase-5-01-recuperacion-formularios.md)
+
+**Defecto registrado para otra etapa (R10):** `DetalleUsuario` intenta la baja en `/usuario/eliminar/:id`, ruta inexistente. La API declara `DELETE /api/usuario/:id`.
 
 **Deuda técnica para la refactorización del frontend (B07):** definir una estrategia unificada de validación de propiedades considerando React 19 y la arquitectura prevista. Hay 39 errores `react/prop-types` en 9 archivos, incluidos 7 introducidos en B04. Por decisión del 24/12/2026 no se incorpora `prop-types` por ahora.
 

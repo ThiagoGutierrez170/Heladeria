@@ -1,8 +1,7 @@
-import { useOperacionNota } from '../../utils/useOperacionNota';
-import React, { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useBorrador } from '../../hooks/useBorrador';
+import { leerNotaActiva, leerProductos } from '../../api/notas';
 import { useParams, useNavigate } from 'react-router-dom';
-//import axios from 'axios';
-import api from '../../utils/api';
 import { Container, Typography, TextField, Button, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper } from '@mui/material';
 import Swal from 'sweetalert2';
 
@@ -10,23 +9,40 @@ const RecargarCatalogo = () => {
     const { id } = useParams(); // ID de la nota
     const navigate = useNavigate();
     const [revision, setRevision] = useState(null);
-    const enviar = useOperacionNota(id);
 
     const [catalogo, setCatalogo] = useState([]);
     const [helados, setHelados] = useState([]); // Lista de todos los helados activos
     const [recargas, setRecargas] = useState({});
 
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const disponibles = useRef(new Set());
+    const borrador = useBorrador({
+        operacion: 'recargar', id,
+        datos: { cantidades: Object.fromEntries(Object.entries(recargas).filter(([, v]) => v !== '')) },
+        aplicar: d => setRecargas(anterior => ({
+            ...Object.fromEntries(Object.keys(anterior).map(k => [k, ''])),
+            ...Object.fromEntries(Object.entries(d.cantidades).filter(([k]) => disponibles.current.has(k))),
+        })),
+    });
+    const { acciones } = borrador;
 
     useEffect(() => {
+        let vigente = true;
         const fetchCatalogo = async () => {
+            if (await acciones.comprobar()) {
+                if (!vigente) return;
+                Swal.fire('Envío confirmado', 'La recarga del envío anterior ya se registró.', 'success');
+                navigate('/notas-activas/');
+                return;
+            }
             try {
                 // Obtener los helados activos
-                const heladosResponse = await api.get('/helado?estado=true');
+                const heladosResponse = await leerProductos(true);
 
                 // Obtener la nota y el catálogo de la misma
-                const response = await api.get(`/nota/activas/${id}`);
-                
+                const response = await leerNotaActiva(id);
+                if (!vigente) return;
+
                 if (response.data && Array.isArray(response.data.catalogo)) {
                     setHelados(heladosResponse.data.filter(p => p.tipo === response.data.tipo));
                     setRevision(response.data.revision);
@@ -38,17 +54,24 @@ const RecargarCatalogo = () => {
                         return acc;
                     }, {});
                     setRecargas(initialRecargas);
+                    disponibles.current = new Set([...response.data.catalogo.map(item => item.helado_id._id),
+                        ...heladosResponse.data.filter(p => p.tipo === response.data.tipo).map(p => p._id)]);
+                    acciones.iniciar({ cantidades: {} }, response.data.revision,
+                        d => Object.keys(d.cantidades).every(k => disponibles.current.has(k)));
                 } else {
                     throw new Error('El catálogo no está disponible o está mal formado');
                 }
             } catch (error) {
+                if (!vigente) return;
+                acciones.fallo(error);
                 console.error('Error al cargar el catálogo:', error);
                 Swal.fire('Error', 'Hubo un problema al cargar el catálogo.', 'error');
             }
         };
 
         fetchCatalogo();
-    }, [id]);
+        return () => { vigente = false; };
+    }, [id, acciones, navigate]);
 
     const handleRecargaChange = (heladoId, value) => {
         setRecargas({
@@ -66,7 +89,7 @@ const RecargarCatalogo = () => {
         setIsSubmitting(true);
         try {
             const cantidades = Object.fromEntries(Object.entries(recargas).filter(([, v]) => v !== '').map(([k, v]) => [k, Number(v)]));
-            await enviar(`/nota/recargar/${id}`, { recargas: cantidades }, revision);
+            await acciones.enviar({ recargas: cantidades }, revision);
             Swal.fire('Recarga Exitosa', 'Las cantidades han sido recargadas en el catálogo.', 'success');
             navigate(`/notas-activas/`);
         } catch (error) {
@@ -86,6 +109,7 @@ const RecargarCatalogo = () => {
             <Typography variant="h4" align="center" gutterBottom color="black" sx={{ mb: 2 }}>
                 Recargar Catálogo
             </Typography>
+            {borrador.aviso}
             <form onSubmit={handleSubmit}>
                 <TableContainer component={Paper} sx={{ mt: 2 }}>
                     <Table>

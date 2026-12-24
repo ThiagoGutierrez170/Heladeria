@@ -1,8 +1,7 @@
-import { useOperacionNota } from '../../utils/useOperacionNota';
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useBorrador } from '../../hooks/useBorrador';
+import { leerNotaActiva } from '../../api/notas';
 import { useParams, useNavigate } from 'react-router-dom';
-//import axios from 'axios';
-import api from '../../utils/api';
 import {
     Container,
     Typography,
@@ -22,15 +21,30 @@ const FinalizarNota = () => {
     const { id } = useParams();
     const navigate = useNavigate();
     const [revision, setRevision] = useState(null);
-    const enviar = useOperacionNota(id);
 
     const [catalogo, setCatalogo] = useState([]);
     const [devoluciones, setDevoluciones] = useState({});
+    const borrador = useBorrador({
+        operacion: 'cerrar', id,
+        datos: { devoluciones: Object.fromEntries(Object.entries(devoluciones).filter(([, v]) => v !== '')) },
+        aplicar: d => setDevoluciones(anterior => ({
+            ...Object.fromEntries(Object.keys(anterior).map(k => [k, ''])), ...d.devoluciones,
+        })),
+    });
+    const { acciones } = borrador;
 
     useEffect(() => {
+        let vigente = true;
         const fetchCatalogo = async () => {
+            if (await acciones.comprobar()) {
+                if (!vigente) return;
+                Swal.fire('Envío confirmado', 'La nota ya quedó finalizada con el envío anterior.', 'success');
+                navigate(`/factura/${id}`);
+                return;
+            }
             try {
-                const response = await api.get(`/nota/activas/${id}`);
+                const response = await leerNotaActiva(id);
+                if (!vigente) return;
 
                 if (response.data && Array.isArray(response.data.catalogo)) {
                     setRevision(response.data.revision);
@@ -41,17 +55,22 @@ const FinalizarNota = () => {
                         return acc;
                     }, {});
                     setDevoluciones(initialDevoluciones);
+                    acciones.iniciar({ devoluciones: {} }, response.data.revision,
+                        d => Object.keys(d.devoluciones).every(k => Object.hasOwn(initialDevoluciones, k)));
                 } else {
                     throw new Error('El catálogo no está disponible o está mal formado');
                 }
             } catch (error) {
+                if (!vigente) return;
+                acciones.fallo(error);
                 console.error('Error al cargar el catálogo:', error);
                 Swal.fire('Error', 'Hubo un problema al cargar el catálogo.', 'error');
             }
         };
 
         fetchCatalogo();
-    }, [id]);
+        return () => { vigente = false; };
+    }, [id, acciones, navigate]);
 
     const handleDevolucionChange = (heladoId, value) => {
         setDevoluciones(anterior => ({ ...anterior, [heladoId]: value }));
@@ -61,7 +80,7 @@ const FinalizarNota = () => {
         e.preventDefault();
 
         try {
-            const response = await enviar(`/nota/activas/${id}/finalizar`, {
+            const response = await acciones.enviar({
                 devoluciones: Object.fromEntries(Object.entries(devoluciones).map(([k, v]) => [k, Number(v)])),
             }, revision);
 
@@ -83,6 +102,7 @@ const FinalizarNota = () => {
             <Typography variant="body1" align="center" gutterBottom color="black" sx={{ fontSize: { xs: '16px', sm: '18px' } }}>
                 Ingrese la cantidad de productos devueltos.
             </Typography>
+            {borrador.aviso}
             <form onSubmit={handleSubmit}>
                 <TableContainer component={Paper} sx={{ mt: 3 }}>
                     <Table>

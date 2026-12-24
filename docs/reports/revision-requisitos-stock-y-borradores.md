@@ -48,6 +48,8 @@ Comparar los candidatos con cantidades y tamaños sintéticos representativos, r
 
 ### Contrato propuesto de recuperación y confirmación
 
+**Actualización del 24/12/2026.** D12 aprobó `localStorage` y el contrato se implementó en B07. El texto vigente está en la [arquitectura](../architecture/arquitectura-objetivo.md#contrato-de-recuperación-vigente-b07); lo que sigue es la propuesta original.
+
 1. Guardar automáticamente al cambiar campos mediante una lista permitida. Conservar ediciones parciales, titular validado por la sesión, operación y nota o ID local de creación, versión del formato y revisión de partida. Excluir contraseñas, tokens y secretos. Evaluar la frecuencia de guardado y el último cambio antes de pasar a segundo plano. Mostrar un indicador discreto tras guardar o recuperar.
 2. Al reabrir, identificar al titular y cargar la versión vigente antes de aplicar entradas compatibles. Una carga tardía de la API debe respetar las entradas recuperadas. Si faltan red o sesión, conservar el progreso local y posponer la comprobación. Tras expirar, exigir reautenticación. Mantener ocultos los borradores para otras cuentas, también del mismo rol.
 3. Para edición, recarga y cierre, comprobar que la nota existe, sigue activa, es accesible y admite la revisión de partida. Ante eliminación, cierre o modificación incompatible informar del conflicto y evitar la aplicación automática. Para creación, comprobar además si la operación pendiente ya creó una nota.

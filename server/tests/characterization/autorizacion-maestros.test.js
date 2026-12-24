@@ -8,9 +8,9 @@ const crud = [['GET', '/'], ['GET', detalle], ['POST', '/'], ['PUT', detalle], [
 for (const actor of ['sin sesión', 'sesión vencida', 'supervisor', 'usuario']) {
     test('D02 · operaciones denegadas para ' + actor, async t => {
         aislarPersistencia(t);
-        const { default: cuentas } = await import('../../src/routes/usuario.routes.js');
-        const { default: productos } = await import('../../src/routes/helado.routes.js');
-        const { default: vendedores } = await import('../../src/routes/vendedor.routes.js');
+        const { default: cuentas } = await import('../../src/modules/usuarios/usuario.routes.js');
+        const { default: productos } = await import('../../src/modules/productos/helado.routes.js');
+        const { default: vendedores } = await import('../../src/modules/vendedores/vendedor.routes.js');
         const body = { rol: 'administrador' };
         const vencida = actor === 'sesión vencida';
         const pedir = actor === 'sin sesión'
@@ -37,8 +37,8 @@ for (const actor of ['sin sesión', 'sesión vencida', 'supervisor', 'usuario'])
 
 test('D02 · la baja de producto requiere una sesión consultable y vigente', async t => {
     aislarPersistencia(t);
-    const { default: productos } = await import('../../src/routes/helado.routes.js');
-    const { default: Sesion } = await import('../../src/models/sesion.models.js');
+    const { default: productos } = await import('../../src/modules/productos/helado.routes.js');
+    const { default: Sesion } = await import('../../src/modules/auth/sesion.models.js');
     const pedir = await comoRol(t, 'administrador');
     const consulta = t.mock.method(Sesion.collection, 'findOne', async () => null);
     assert.equal((await pedir(productos, 'DELETE', detalle)).codigo, 401);

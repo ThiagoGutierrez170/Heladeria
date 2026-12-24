@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
-import Vendedor from '../models/vendedor.models.js';
-import Nota from '../models/nota.models.js';
+import Vendedor from './vendedor.models.js';
+import Nota from '../notas/nota.models.js';
 
 const vendedorController = {
     crearVendedor: async (req, res) => {

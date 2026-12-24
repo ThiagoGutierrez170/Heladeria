@@ -8,12 +8,12 @@ let Helado, Vendedor, Nota, productos, vendedores, notas;
 
 beforeEach(async t => {
     aislarPersistencia(t);
-    ({ default: Helado } = await import('../../src/models/helado.models.js'));
-    ({ default: Vendedor } = await import('../../src/models/vendedor.models.js'));
-    ({ default: Nota } = await import('../../src/models/nota.models.js'));
-    ({ default: productos } = await import('../../src/routes/helado.routes.js'));
-    ({ default: vendedores } = await import('../../src/routes/vendedor.routes.js'));
-    ({ default: notas } = await import('../../src/routes/nota.routes.js'));
+    ({ default: Helado } = await import('../../src/modules/productos/helado.models.js'));
+    ({ default: Vendedor } = await import('../../src/modules/vendedores/vendedor.models.js'));
+    ({ default: Nota } = await import('../../src/modules/notas/nota.models.js'));
+    ({ default: productos } = await import('../../src/modules/productos/helado.routes.js'));
+    ({ default: vendedores } = await import('../../src/modules/vendedores/vendedor.routes.js'));
+    ({ default: notas } = await import('../../src/modules/notas/nota.routes.js'));
 });
 
 const idPrincipal = '000000000000000000000061';

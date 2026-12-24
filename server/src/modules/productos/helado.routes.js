@@ -1,7 +1,7 @@
 import express from 'express';
-import authenticate from '../../config/jwt.config.js';
-import autorizar from '../../config/autorizar.js';
-import heladoController from '../controllers/helados.controller.js';
+import authenticate from '../../middlewares/autenticacion.js';
+import autorizar from '../../middlewares/autorizar.js';
+import heladoController from './helados.controller.js';
 
 const Heladorouter = express.Router();
 Heladorouter.use(authenticate, autorizar('administrador', 'usuario'));

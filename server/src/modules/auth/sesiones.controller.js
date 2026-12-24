@@ -1,7 +1,7 @@
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import Usuario from '../models/usuario.models.js';
-import Sesion from '../models/sesion.models.js';
+import Usuario from '../usuarios/usuario.models.js';
+import Sesion from './sesion.models.js';
 
 const semana = 7 * 24 * 60 * 60;
 const invalido = res => res.status(401).json({ error: 'Credenciales inválidas' });

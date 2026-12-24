@@ -1,4 +1,4 @@
-import { tiposProducto } from './helado.models.js';
+import { tiposProducto } from '../productos/helado.models.js';
 import { model, Schema } from 'mongoose';
 
 // Subdocumento para el catálogo (helados vendidos)

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import bcrypt from 'bcryptjs';
-import Usuario from '../models/usuario.models.js';
+import Usuario from './usuario.models.js';
 
 function cuentaPublica({ _id, nombreUsuario, correo, rol }) {
     return { _id, nombreUsuario, correo, rol };

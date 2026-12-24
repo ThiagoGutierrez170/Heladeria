@@ -1,12 +1,8 @@
-import express from 'express';
-import authenticate from '../../config/jwt.config.js';
-import { login, logout, verificarSesion } from '../controllers/sesiones.controller.js';
-
-const sesionesRouter = express.Router();
+// Límite local por IP y ventana de 15 minutos. Se reinicia con el proceso.
 const intentos = new Map();
 let finVentana = 0;
 
-function limitarLogin(req, res, next) {
+export default function limitarLogin(req, res, next) {
     const ahora = Date.now();
     if (ahora >= finVentana) {
         intentos.clear();
@@ -21,9 +17,3 @@ function limitarLogin(req, res, next) {
     intentos.set(ip, cantidad + 1);
     next();
 }
-
-sesionesRouter.post('/login', limitarLogin, login);
-sesionesRouter.post('/logout', authenticate, logout);
-sesionesRouter.get('/verificar-sesion', authenticate, verificarSesion);
-
-export default sesionesRouter;

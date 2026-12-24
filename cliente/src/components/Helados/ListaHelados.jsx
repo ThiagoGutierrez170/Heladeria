@@ -13,7 +13,6 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import SearchIcon from '@mui/icons-material/Search';
 import Swal from 'sweetalert2';
 const HeladoDetalles = lazy(() => import('./HeladoDetalle'));
-import RecargaHelado from './RecargaHelado';
 
 
 // **NUEVA FUNCIÓN DE FORMATO DE MONEDA/NÚMEROS**
@@ -48,16 +47,12 @@ const currencyFormatter = (value) => {
 // -----------------------------------------------------
 
 // Componente de Botones de Acción
-const ActionButtons = React.memo(({ onEdit, onDelete, onInfo, onRecarga, isMobile, usuarioRol }) => (
+const ActionButtons = React.memo(({ onEdit, onDelete, onInfo, isMobile, usuarioRol }) => (
     <Box sx={{ display: 'flex', justifyContent: isMobile ? 'center' : 'flex-start' }}>
         <IconButton size={isMobile ? "small" : "medium"} color="default" onClick={onInfo} sx={{ m: 0.5 }} aria-label="Información">
             <InfoIcon />
         </IconButton>
         
-        <IconButton size={isMobile ? "small" : "medium"} color="secondary" onClick={onRecarga} sx={{ m: 0.5 }} aria-label="Recargar Stock">
-            <AddIcon />
-        </IconButton>
-
         <IconButton size={isMobile ? "small" : "medium"} color="primary" onClick={onEdit} sx={{ m: 0.5 }} aria-label="Editar">
             <EditIcon />
         </IconButton>
@@ -79,7 +74,6 @@ const ListaHelados = ({ usuarioRol }) => {
     const [terminoBusqueda, setTerminoBusqueda] = useState('');
     const [heladosFiltrados, setHeladosFiltrados] = useState([]);
     const [openInfoModal, setOpenInfoModal] = useState(false);
-    const [openRecargaModal, setOpenRecargaModal] = useState(false);
     const [selectedHelado, setSelectedHelado] = useState(null);
     const gridRef = useRef(null);
     const navigate = useNavigate();
@@ -95,7 +89,7 @@ const ListaHelados = ({ usuarioRol }) => {
         } catch (error) {
             console.error('Error al obtener los helados:', error);
             if (!error.message.includes('canceled')) {
-                Swal.fire('Error', 'Error al obtener los helados. Intente nuevamente.', 'error');
+                Swal.fire('Error', 'Error al obtener los productos. Intente nuevamente.', 'error');
             }
         } finally {
             setLoading(false);
@@ -122,7 +116,7 @@ const ListaHelados = ({ usuarioRol }) => {
     const handleDelete = useCallback(async (heladoId) => {
         const result = await Swal.fire({
             title: '¿Estás seguro?',
-            text: "¡No podrás recuperar este helado!",
+            text: "La eliminación de este producto es definitiva.",
             icon: 'warning',
             showCancelButton: true,
             confirmButtonText: 'Sí, eliminar!',
@@ -133,7 +127,7 @@ const ListaHelados = ({ usuarioRol }) => {
                 await api.delete(`/helado/${heladoId}`); 
                 
                 setHelados(prev => prev.filter(helado => helado._id !== heladoId));
-                Swal.fire('Eliminado!', 'El helado ha sido eliminado.', 'success');
+                Swal.fire('Eliminado!', 'El producto ha sido eliminado.', 'success');
             } catch (error) {
                 obtenerHelados(); 
                 console.error('Error al eliminar el helado:', error);
@@ -156,12 +150,6 @@ const ListaHelados = ({ usuarioRol }) => {
         setOpenInfoModal(true);
     }, [helados]);
 
-    const handleRecarga = useCallback((heladoId) => {
-        const helado = helados.find(h => h._id === heladoId);
-        setSelectedHelado(helado);
-        setOpenRecargaModal(true);
-    }, [helados]);
-
     // Renderizador de Celdas de Acción
     const getActionCellRenderer = useCallback((isMobileView) => (params) => {
         const id = params.data._id || params.data.id; 
@@ -171,18 +159,17 @@ const ListaHelados = ({ usuarioRol }) => {
                 onInfo={() => handleInfo(id)} 
                 onEdit={() => handleEdit(id)}
                 onDelete={() => handleDelete(id)}
-                onRecarga={() => handleRecarga(id)}
                 isMobile={isMobileView}
                 usuarioRol={usuarioRol}
             />
         );
-    }, [handleInfo, handleEdit, handleDelete, handleRecarga, usuarioRol]);
+    }, [handleInfo, handleEdit, handleDelete, usuarioRol]);
 
 
     // Definición de Columnas para Móvil (sin cambios en formato numérico aquí)
     const mobileColumns = useMemo(() => [
         {
-            headerName: "Helados",
+            headerName: "Productos",
             field: "nombre",
             flex: 1,
             minWidth: 150,
@@ -201,7 +188,7 @@ const ListaHelados = ({ usuarioRol }) => {
                     <Box>
                         <Typography variant="body2" sx={{ fontWeight: 'bold' }}>{params.value}</Typography>
                         <Typography variant="caption" color="textSecondary">
-                            Stock: {params.data.stock}
+                            Tipo: {params.data.tipo}
                         </Typography>
                     </Box>
                 </Box>
@@ -262,10 +249,9 @@ const ListaHelados = ({ usuarioRol }) => {
             valueFormatter: (params) => currencyFormatter(params.value), 
         },
         {
-            headerName: "Stock",
-            field: "stock",
+            headerName: "Tipo",
+            field: "tipo",
             width: 100,
-            cellStyle: (params) => (params.value < 5 ? { backgroundColor: '#ffdddd', fontWeight: 'bold' } : null), 
         },
         {
             headerName: "Acciones",
@@ -287,7 +273,7 @@ const ListaHelados = ({ usuarioRol }) => {
                 color="primary"
                 sx={{ mb: 3 }}
             >
-                Lista de Helados 🍨
+                Lista de productos
             </Typography>
 
             <Box sx={{
@@ -302,7 +288,7 @@ const ListaHelados = ({ usuarioRol }) => {
                     variant="outlined"
                     value={terminoBusqueda}
                     onChange={(e) => setTerminoBusqueda(e.target.value)}
-                    placeholder="Buscar helados por nombre"
+                    placeholder="Buscar productos por nombre"
                     InputProps={{
                         startAdornment: <SearchIcon color="action" sx={{ mr: 1 }} />,
                     }}
@@ -317,7 +303,7 @@ const ListaHelados = ({ usuarioRol }) => {
                     }}
                 >
                     <AddIcon sx={{ mr: 1 }} />
-                    {isMobile ? 'Agregar' : 'Agregar Helado'}
+                    {isMobile ? 'Agregar' : 'Agregar producto'}
                 </Button>
             </Box>
 
@@ -368,17 +354,6 @@ const ListaHelados = ({ usuarioRol }) => {
                         open={openInfoModal}
                         onClose={() => setOpenInfoModal(false)}
                         helado={selectedHelado}
-                    />
-                )}
-                {openRecargaModal && selectedHelado && (
-                    <RecargaHelado
-                        open={openRecargaModal}
-                        onClose={() => {
-                            setOpenRecargaModal(false);
-                            obtenerHelados(); 
-                        }}
-                        helado={selectedHelado}
-                        obtenerHelados={obtenerHelados}
                     />
                 )}
             </Suspense>

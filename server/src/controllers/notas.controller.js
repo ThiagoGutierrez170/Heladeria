@@ -1,41 +1,42 @@
-import Nota from "../models/nota.models.js";
-import Helado from "../models/helado.models.js";
+import { guardar, entregadas } from './operaciones-nota.js';
+import Nota, { turnos } from "../models/nota.models.js";
+import Helado, { tiposProducto } from "../models/helado.models.js";
 import mongoose from 'mongoose';
+
+async function comprobarProductos(ids, tipo) {
+    if (!ids.every(id => mongoose.isObjectIdOrHexString(id))) {
+        return { codigo: 400, error: 'ID de producto inválido' };
+    }
+    const unicos = [...new Set(ids.map(id => String(id).toLowerCase()))];
+    if (unicos.length !== ids.length) return { codigo: 400, error: 'Producto repetido' };
+    const productos = await Helado.find({ _id: { $in: unicos } }, 'tipo');
+    if (productos.length !== unicos.length) return { codigo: 404, error: 'Producto no encontrado' };
+    if (!tiposProducto.includes(tipo) || productos.some(p => p.tipo !== tipo)) {
+        return { codigo: 400, error: 'El producto no corresponde al tipo de la nota' };
+    }
+}
 
 // Crear una nueva nota
 const Crear = async (req, res) => {
-    try {
-        const { vendedor_id, catalogo, playa, clima } = req.body;
-        //const creador = req.user.id;
-
-        const catalogoConStock = [];
-        for (let item of catalogo) {
-            const { helado_id, cantidad_inicial } = item;
-            if (cantidad_inicial > 0) {
-                const helado = await Helado.findById(helado_id);
-                if (!helado) return res.status(404).json({ error: `Helado con id ${helado_id} no encontrado` });
-
-                // Ajustar stock para que no sea menor que 0
-                const nuevoStock = Math.max(helado.stock - cantidad_inicial, 0);
-                helado.stock = nuevoStock;
-                await helado.save();
-
-                catalogoConStock.push({ helado_id, cantidad_inicial });
-            };
-        }
-
-        const nuevaNota = await Nota.create({
-            vendedor_id,
-            catalogo: catalogoConStock,
-            playa,
-            clima,
-            /*creador*/
-        });
-
-        res.status(201).json(nuevaNota);
-    } catch {
-        res.status(400).json({ error: 'Error al crear la nota', detalle: 'No se pudo completar la operación.' });
+    const { vendedor_id, catalogo, playa, clima, tipo = 'helados', turno = 'dia' } = req.body;
+    if (!tiposProducto.includes(tipo) || !turnos.includes(turno) || !Array.isArray(catalogo)) {
+        return res.status(400).json({ error: 'Tipo, turno o catálogo inválido' });
     }
+    const fallo = await comprobarProductos(catalogo.map(item => item?.helado_id), tipo);
+    if (fallo) return res.status(fallo.codigo).json({ error: fallo.error });
+    const iniciales = [];
+    for (const { helado_id, cantidad_inicial } of catalogo) {
+        if (!Number.isSafeInteger(cantidad_inicial) || cantidad_inicial < 0) {
+            return res.status(400).json({ error: 'Cantidad inicial inválida' });
+        }
+        if (cantidad_inicial > 0) iniciales.push({ helado_id, cantidad_inicial });
+    }
+    if (!iniciales.length) return res.status(400).json({ error: 'Ingrese al menos una cantidad positiva' });
+    const nuevaNota = new Nota({ vendedor_id, catalogo: iniciales, playa, clima, tipo, turno,
+        creador: req.user.id, claveAlta: req.recibo.clave });
+    const confirmacion = await guardar(nuevaNota, req);
+
+    res.status(201).json({ ...nuevaNota.toObject(), confirmacion });
 };
 
 // Lista de notas activas (solo información)
@@ -81,6 +82,7 @@ const TraerNotaActiva = async (req, res) => {
 
         res.status(200).json({
             ...notaActiva.toObject(),
+            revision: notaActiva.__v,
             catalogo: catalogoConCantidadTotal,
         });
     } catch {
@@ -91,70 +93,54 @@ const TraerNotaActiva = async (req, res) => {
 
 // Recargar el catálogo de una nota existente
 const RecargarCatalogo = async (req, res) => {
-    try {
-        const { id } = req.params;
-        const { recargas } = req.body;
+    const { id } = req.params;
+    const { recargas } = req.body;
 
-        if (!mongoose.Types.ObjectId.isValid(id)) {
-            return res.status(400).json({ error: 'ID de nota inválido' });
-        }
-
-        const nota = await Nota.findById(id);
-        if (!nota || nota.estado !== 'activo') {
-            return res.status(404).json({ error: 'Nota activa no encontrada' });
-        }
-
-        if (!Array.isArray(nota.catalogo)) nota.catalogo = [];
-
-        // Convertir recargas en un array filtrando entradas inválidas
-        const recargasArray = Object.entries(recargas)
-            .map(([helado_id, cantidad]) => ({
-                helado_id,
-                cantidad: parseInt(cantidad, 10) || 0
-            }))
-            .filter(item => mongoose.Types.ObjectId.isValid(item.helado_id) && item.cantidad > 0);
-
-        for (let recarga of recargasArray) {
-            const { helado_id, cantidad } = recarga;
-
-            // Verificar si el helado existe
-            const helado = await Helado.findById(helado_id);
-            if (!helado) {
-                return res.status(404).json({ error: `Helado con ID ${helado_id} no encontrado` });
-            }
-
-            // Reducir el stock del helado
-            helado.stock -= cantidad;
-            await helado.save();
-
-            // Buscar el helado en el catálogo de la nota
-            const itemCatalogo = nota.catalogo.find(item => String(item.helado_id) === String(helado_id));
-
-            if (itemCatalogo) {
-                // Si existe en el catálogo
-                if (itemCatalogo.cantidad_inicial === 0) {
-                    // Si no tiene cantidad inicial, asignar la cantidad aquí
-                    itemCatalogo.cantidad_inicial = cantidad;
-                } else {
-                    // Si ya tiene cantidad inicial, agregar a recargas
-                    itemCatalogo.recargas = itemCatalogo.recargas || [];
-                    itemCatalogo.recargas.push(cantidad);
-                }
-            } else {
-                // Si no existe en el catálogo, agregarlo con cantidad inicial
-                nota.catalogo.push({
-                    helado_id,
-                    cantidad_inicial: cantidad,
-                    recargas: []
-                });
-            }
-        }
-
-        await nota.save();
-        res.status(200).json({ mensaje: 'Catálogo recargado exitosamente', nota });
-    } catch {
-        res.status(500).json({ error: 'Error al recargar catálogo', detalle: 'No se pudo completar la operación.' });
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+        return res.status(400).json({ error: 'ID de nota inválido' });
     }
+
+    const nota = req.nota;
+
+    if (!recargas || typeof recargas !== 'object' || Array.isArray(recargas)) {
+        return res.status(400).json({ error: 'Recargas inválidas' });
+    }
+    const fallo = await comprobarProductos(Object.keys(recargas), nota.tipo);
+    if (fallo) return res.status(fallo.codigo).json({ error: fallo.error });
+    let hayEntrega = false;
+    for (const [helado_id, cantidad] of Object.entries(recargas)) {
+        if (!Number.isSafeInteger(cantidad) || cantidad < 0) {
+            return res.status(400).json({ error: 'Cantidad de recarga inválida' });
+        }
+        if (cantidad === 0) continue;
+        hayEntrega = true;
+
+        // Buscar el helado en el catálogo de la nota
+        const itemCatalogo = nota.catalogo.find(item => item.helado_id.equals(helado_id));
+
+        if (itemCatalogo) {
+            // Si existe en el catálogo
+            if (itemCatalogo.cantidad_inicial === 0) {
+                // Si no tiene cantidad inicial, asignar la cantidad aquí
+                itemCatalogo.cantidad_inicial = cantidad;
+            } else {
+                // Si ya tiene cantidad inicial, agregar a recargas
+                itemCatalogo.recargas = itemCatalogo.recargas || [];
+                itemCatalogo.recargas.push(cantidad);
+            }
+        } else {
+            // Si no existe en el catálogo, agregarlo con cantidad inicial
+            nota.catalogo.push({
+                helado_id,
+                cantidad_inicial: cantidad,
+                recargas: []
+            });
+        }
+    }
+
+    if (!hayEntrega) return res.status(400).json({ error: 'Ingrese una entrega positiva' });
+    const confirmacion = await guardar(nota, req);
+    res.status(200).json({ mensaje: 'Catálogo recargado exitosamente', nota, confirmacion });
 };
 
 
@@ -162,99 +148,42 @@ const RecargarCatalogo = async (req, res) => {
 
 
 // Editar una nota activa
-// Editar una nota activa (Con gestión inteligente de stock)
 const EditarNotaActiva = async (req, res) => {
-    try {
-        const { id } = req.params;
-        const { vendedor_id, playa, clima, catalogoNuevosDatos } = req.body;
+    const { vendedor_id, playa, clima, catalogoNuevosDatos } = req.body;
 
-        const nota = await Nota.findById(id);
-        if (!nota || nota.estado !== 'activo') {
-            return res.status(404).json({ error: 'Nota activa no encontrada' });
-        }
+    const nota = req.nota;
 
-        // 1. Actualizar datos básicos
-        nota.vendedor_id = vendedor_id || nota.vendedor_id;
-        nota.playa = playa || nota.playa;
-        nota.clima = clima || nota.clima;
-
-        // 2. Gestión del Catálogo y Stock
-        if (catalogoNuevosDatos && Array.isArray(catalogoNuevosDatos)) {
-            
-            const nuevoCatalogoProcesado = [];
-
-            for (let itemNuevo of catalogoNuevosDatos) {
-                const heladoId = itemNuevo.helado_id;
-                const nuevaCantidadInicial = parseInt(itemNuevo.cantidad_inicial, 10) || 0;
-                // Aseguramos que recargas sea un array de números
-                const nuevasRecargas = Array.isArray(itemNuevo.recargas) 
-                    ? itemNuevo.recargas.map(r => parseInt(r, 10) || 0) 
-                    : [];
-
-                // Buscamos datos anteriores
-                const itemExistente = nota.catalogo.find(i => i.helado_id.toString() === heladoId);
-                
-                const cantidadInicialAnterior = itemExistente ? itemExistente.cantidad_inicial : 0;
-                // Sumamos las recargas viejas
-                const sumaRecargasAnterior = itemExistente 
-                    ? itemExistente.recargas.reduce((acc, curr) => acc + curr, 0) 
-                    : 0;
-
-                // Sumamos las recargas nuevas
-                const sumaRecargasNueva = nuevasRecargas.reduce((acc, curr) => acc + curr, 0);
-
-                // Calculamos el TOTAL (Inicial + Recargas) anterior vs nuevo
-                const totalAnterior = cantidadInicialAnterior + sumaRecargasAnterior;
-                const totalNuevo = nuevaCantidadInicial + sumaRecargasNueva;
-
-                const diferencia = totalNuevo - totalAnterior;
-
-                // Ajuste de Stock
-                if (diferencia !== 0) {
-                    const helado = await Helado.findById(heladoId);
-                    if (helado) {
-                        // Si diferencia es positiva (aumentó la nota), restamos stock
-                        // Si diferencia es negativa (disminuyó la nota), sumamos stock
-                        helado.stock -= diferencia; 
-                        await helado.save();
-                    }
-                }
-
-                // Solo agregamos al nuevo catálogo si hay movimiento (inicial > 0 o hay recargas)
-                if (nuevaCantidadInicial > 0 || nuevasRecargas.length > 0) {
-                    nuevoCatalogoProcesado.push({
-                        helado_id: heladoId,
-                        cantidad_inicial: nuevaCantidadInicial,
-                        recargas: nuevasRecargas, // <--- Aquí guardamos las nuevas recargas editadas
-                        cantidad_vendida: 0 
-                    });
-                }
-            }
-
-            // 3. Manejar helados ELIMINADOS (Devolución total de stock)
-            const idsNuevos = catalogoNuevosDatos.map(i => i.helado_id);
-            const itemsEliminados = nota.catalogo.filter(i => !idsNuevos.includes(i.helado_id.toString()));
-
-            for (let itemEliminado of itemsEliminados) {
-                const totalADevolver = itemEliminado.cantidad_inicial + itemEliminado.recargas.reduce((a, b) => a + b, 0);
-                if (totalADevolver > 0) {
-                    const helado = await Helado.findById(itemEliminado.helado_id);
-                    if (helado) {
-                        helado.stock += totalADevolver;
-                        await helado.save();
-                    }
-                }
-            }
-
-            nota.catalogo = nuevoCatalogoProcesado;
-        }
-
-        await nota.save();
-        res.status(200).json({ mensaje: 'Nota activa actualizada exitosamente', nota });
-    } catch {
-
-        res.status(500).json({ error: 'Error al editar la nota activa', detalle: 'No se pudo completar la operación.' });
+    if (req.body.tipo !== undefined && req.body.tipo !== nota.tipo) {
+        return res.status(409).json({ error: 'El tipo de la nota es inmutable' });
     }
+    if (req.body.turno !== undefined) {
+        if (!turnos.includes(req.body.turno)) return res.status(400).json({ error: 'Turno inválido' });
+        nota.turno = req.body.turno;
+    }
+    // Actualizar datos básicos
+    nota.vendedor_id = vendedor_id || nota.vendedor_id;
+    nota.playa = playa || nota.playa;
+    nota.clima = clima || nota.clima;
+
+    if (catalogoNuevosDatos !== undefined) {
+        if (!Array.isArray(catalogoNuevosDatos)) return res.status(400).json({ error: 'Catálogo inválido' });
+        const fallo = await comprobarProductos(catalogoNuevosDatos.map(item => item?.helado_id), nota.tipo);
+        if (fallo) return res.status(fallo.codigo).json({ error: fallo.error });
+        const catalogo = [];
+        for (const { helado_id, cantidad_inicial, recargas = [] } of catalogoNuevosDatos) {
+            if (!Array.isArray(recargas) || ![cantidad_inicial, ...recargas].every(n => Number.isSafeInteger(n) && n >= 0)) {
+                return res.status(400).json({ error: 'Cantidad inválida' });
+            }
+            if (cantidad_inicial > 0 || recargas.length) {
+                const anterior = nota.catalogo.find(item => item.helado_id.equals(helado_id));
+                catalogo.push({ _id: anterior?._id, helado_id, cantidad_inicial, recargas });
+            }
+        }
+        nota.catalogo = catalogo;
+    }
+
+    const confirmacion = await guardar(nota, req);
+    res.status(200).json({ mensaje: 'Nota activa actualizada exitosamente', nota, confirmacion });
 };
 
 // Lista de notas finalizadas (información y cálculos de ganancias base total)
@@ -452,6 +381,7 @@ const DetalleNota = async (req, res) => {
                 
                 nombre: item.helado_id.nombre,
                 imagen: item.helado_id.imagen,
+                cantidadOriginal: entregadas(item),
                 cantidadVendida: item.cantidad_vendida,
                 
                 precioUnitario: item.precio || item.helado_id.precioBase,
@@ -464,6 +394,7 @@ const DetalleNota = async (req, res) => {
         }).filter(item => item !== null); // Filtramos nulos
 
         res.status(200).json({
+            revision: nota.__v,
             detallesGanancias,
             gananciaMinima: nota.totalCosto,
             gananciaBase: nota.totalBase,    
@@ -512,169 +443,114 @@ const getDetalleNotaSupervisor = async (req, res) => {
 };
 
 // Eliminar una nota
-const Eliminar = async (req, res) => {
-    try {
-        const { id } = req.params;
-        if (!mongoose.Types.ObjectId.isValid(id)) {
-            return res.status(400).json({ error: 'ID inválido' });
-        }
-
-        const notaEliminada = await Nota.findByIdAndDelete(id);
-        if (!notaEliminada) {
-            return res.status(404).json({ error: 'Nota no encontrada' });
-        }
-
-        res.status(200).json({ mensaje: 'Nota eliminada con éxito', notaEliminada });
-    } catch {
-        res.status(500).json({ error: 'Error al eliminar la nota', detalle: 'No se pudo completar la operación.' });
-    }
-};
-
 // Finalizar una nota activa
 const FinalizarNota = async (req, res) => {
-    try {
-        const { devoluciones } = req.body; // Cantidad devuelta para cada helado
-        const { id } = req.params;
+    const { devoluciones } = req.body; // Cantidad devuelta para cada helado
+    const nota = req.nota;
 
-        // Encuentra la nota por ID
-        const nota = await Nota.findById(id);
-        if (!nota || nota.estado !== 'activo') {
-            return res.status(404).json({ error: 'Nota no encontrada' });
-        }
-
-        let acumTotalCosto = 0;
-        let acumTotalBase = 0;
-        let acumTotalVenta = 0;
-
-        // Procesa cada item en el catálogo de la nota
-        for (let item of nota.catalogo) {
-            const heladoId = item.helado_id.toString();
-            const cantidadDevuelta = devoluciones[heladoId] || 0; // Devolución del frontend para este helado
-
-            // Calcula cantidad total disponible (inicial + recargas)
-            const cantidadTotal = item.cantidad_inicial + (item.recargas || []).reduce((acc, r) => acc + r, 0);
-
-            // Asegúrate de que la cantidad devuelta no exceda la cantidad total
-            if (cantidadDevuelta > cantidadTotal) {
-                return res.status(400).json({ error: `La cantidad devuelta para el helado ${heladoId} no puede ser mayor que la cantidad total (${cantidadTotal})` });
-            }
-
-            // Calcula y asigna cantidad vendida
-            item.cantidad_vendida = cantidadTotal - cantidadDevuelta;
-
-            // Actualiza el stock en el modelo Helado
-            const helado = await Helado.findById(heladoId);
-            if (helado) {
-                // Asegúrate de que el helado tenga stock inicial y se actualice correctamente
-                helado.stock += cantidadDevuelta; // Añade la cantidad devuelta al stock
-                await helado.save();
-
-                const vendida = item.cantidad_vendida;
-
-                item.precio = helado.precioBase; 
-                item.subtotal = vendida * helado.precioBase;
-                
-                acumTotalCosto += vendida * helado.costo;
-                acumTotalBase += vendida * helado.precioBase;
-                acumTotalVenta += vendida * helado.precioVenta;
-            }
-        }
-
-        // Actualiza los totales en la nota
-        nota.totalCosto = acumTotalCosto;
-        nota.totalBase = acumTotalBase;
-        nota.totalVenta = acumTotalVenta;
-
-        // Cambia el estado de la nota a 'finalizado'
-        nota.estado = 'finalizado';
-        await nota.save();
-
-        res.status(200).json({ message: 'Nota finalizada correctamente' });
-    } catch {
-
-        res.status(500).json({ error: 'Error interno en el servidor', detalle: 'No se pudo completar la operación.' });
+    if (!devoluciones || typeof devoluciones !== 'object' || Array.isArray(devoluciones)
+        || Object.keys(devoluciones).some(id => !nota.catalogo.some(item => String(item.helado_id) === id))) {
+        return res.status(400).json({ error: 'Devoluciones inválidas' });
     }
+    let acumTotalCosto = 0;
+    let acumTotalBase = 0;
+    let acumTotalVenta = 0;
+
+    // Procesa cada item en el catálogo de la nota
+    for (let item of nota.catalogo) {
+        const heladoId = item.helado_id.toString();
+        const cantidadDevuelta = Object.hasOwn(devoluciones, heladoId) ? devoluciones[heladoId] : 0; // Devolución del frontend para este helado
+
+        // Calcula cantidad total disponible (inicial + recargas)
+        const cantidadTotal = entregadas(item);
+
+        // Asegúrate de que la cantidad devuelta no exceda la cantidad total
+        if (!Number.isSafeInteger(cantidadDevuelta) || cantidadDevuelta < 0 || cantidadDevuelta > cantidadTotal) {
+            return res.status(400).json({ error: `La cantidad devuelta para el helado ${heladoId} debe ser un entero entre 0 y ${cantidadTotal}` });
+        }
+
+        // Calcula y asigna cantidad vendida
+        item.cantidad_devuelta = cantidadDevuelta;
+        item.cantidad_vendida = cantidadTotal - cantidadDevuelta;
+
+        const helado = await Helado.findById(heladoId);
+        if (!helado) return res.status(404).json({ error: 'Producto no encontrado' });
+        if (![helado.precioBase, helado.costo, helado.precioVenta].every(Number.isFinite)) {
+            return res.status(400).json({ error: 'Faltan precios válidos para liquidar el producto' });
+        }
+        const vendida = item.cantidad_vendida;
+        item.precio = helado.precioBase;
+        item.subtotal = vendida * helado.precioBase;
+        acumTotalCosto += vendida * helado.costo;
+        acumTotalBase += vendida * helado.precioBase;
+        acumTotalVenta += vendida * helado.precioVenta;
+    }
+
+    // Actualiza los totales en la nota
+    nota.totalCosto = acumTotalCosto;
+    nota.totalBase = acumTotalBase;
+    nota.totalVenta = acumTotalVenta;
+
+    // Cambia el estado de la nota a 'finalizado'
+    nota.estado = 'finalizado';
+    const confirmacion = await guardar(nota, req);
+
+    res.status(200).json({ message: 'Nota finalizada correctamente', confirmacion });
 };
 
 // Editar una nota finalizada
 const EditarFinalizado = async (req, res) => {
-    try {
-        const { id } = req.params;
-        const { heladoId, cantidadVendida } = req.body;
+    const { heladoId, cantidadVendida } = req.body;
 
-        if (!heladoId || cantidadVendida === undefined) {
-            return res.status(400).json({ error: 'heladoId y cantidadVendida son requeridos' });
-        }
-        
-        // Validación básica
-        if (isNaN(cantidadVendida) || cantidadVendida < 0) {
-            return res.status(400).json({ error: 'La cantidad vendida debe ser un número positivo' });
-        }
-
-        const nota = await Nota.findById(id);
-        if (!nota || nota.estado !== 'finalizado') {
-            return res.status(404).json({ error: 'Nota no encontrada o no finalizada' });
-        }
-
-        // Buscamos el ítem específico
-        const itemAModificar = nota.catalogo.find(h => h.helado_id.toString() === heladoId);
-        if (!itemAModificar) {
-            return res.status(404).json({ error: 'Helado no encontrado en la nota' });
-        }
-
-        if (cantidadVendida > itemAModificar.cantidad_inicial) {
-            return res.status(400).json({ error: 'La cantidad vendida no puede ser mayor que la cantidad inicial' });
-        }
-
-        // 1. Actualizamos la cantidad
-        itemAModificar.cantidad_vendida = cantidadVendida;
-
-        let precioReferencia = itemAModificar.precio;
-        
-        if (!precioReferencia || precioReferencia === 0) {
-             const hInfo = await Helado.findById(heladoId);
-             precioReferencia = hInfo ? hInfo.precioBase : 0;
-             itemAModificar.precio = precioReferencia; 
-        }
-
-        itemAModificar.subtotal = cantidadVendida * precioReferencia;
-
-        let nuevoTotalCosto = 0;
-        let nuevoTotalBase = 0;
-        let nuevoTotalVenta = 0;
-
-        for (let item of nota.catalogo) {
-            if (item.precio && item.precio > 0) {
-                // Si tenemos datos históricos (Ideal)
-                const hInfo = await Helado.findById(item.helado_id); 
-                
-                const costoActual = hInfo ? hInfo.costo : 0;
-                const pVentaActual = hInfo ? hInfo.precioVenta : 0;
-
-                nuevoTotalCosto += item.cantidad_vendida * costoActual;
-                nuevoTotalBase += item.subtotal; // Usamos el subtotal ya calculado y guardado
-                nuevoTotalVenta += item.cantidad_vendida * pVentaActual;
-            } else {
-                const hInfo = await Helado.findById(item.helado_id);
-                if(hInfo) {
-                    nuevoTotalCosto += item.cantidad_vendida * hInfo.costo;
-                    nuevoTotalBase += item.cantidad_vendida * hInfo.precioBase;
-                    nuevoTotalVenta += item.cantidad_vendida * hInfo.precioVenta;
-                }
-            }
-        }
-
-        nota.totalCosto = nuevoTotalCosto;
-        nota.totalBase = nuevoTotalBase;
-        nota.totalVenta = nuevoTotalVenta;
-
-        await nota.save();
-
-        res.status(200).json({ mensaje: 'Nota actualizada y recalvulada exitosamente', nota });
-    } catch {
-
-        res.status(500).json({ error: 'Error al editar la nota', detalle: 'No se pudo completar la operación.' });
+    if (!heladoId || cantidadVendida === undefined) {
+        return res.status(400).json({ error: 'heladoId y cantidadVendida son requeridos' });
     }
+
+    // Validación básica
+    if (!Number.isSafeInteger(cantidadVendida) || cantidadVendida < 0) {
+        return res.status(400).json({ error: 'La cantidad vendida debe ser un número positivo' });
+    }
+
+    const nota = req.nota;
+
+    // Buscamos el ítem específico
+    const itemAModificar = nota.catalogo.find(h => h.helado_id.toString() === heladoId);
+    if (!itemAModificar) {
+        return res.status(404).json({ error: 'Helado no encontrado en la nota' });
+    }
+
+    if (cantidadVendida > entregadas(itemAModificar)) {
+        return res.status(400).json({ error: 'La cantidad vendida no puede ser mayor que la cantidad entregada' });
+    }
+
+    // 1. Actualizamos la cantidad
+    itemAModificar.cantidad_vendida = cantidadVendida;
+    itemAModificar.cantidad_devuelta = entregadas(itemAModificar) - cantidadVendida;
+
+    let nuevoTotalCosto = 0;
+    let nuevoTotalBase = 0;
+    let nuevoTotalVenta = 0;
+    for (const item of nota.catalogo) {
+        const producto = await Helado.findById(item.helado_id);
+        if (!producto) return res.status(404).json({ error: 'Producto no encontrado' });
+        if (![producto.precioBase, producto.costo, producto.precioVenta].every(Number.isFinite)) {
+            return res.status(400).json({ error: 'Faltan precios válidos para liquidar el producto' });
+        }
+        if (item === itemAModificar) {
+            item.precio = item.precio || producto.precioBase;
+            item.subtotal = cantidadVendida * item.precio;
+        }
+        nuevoTotalCosto += item.cantidad_vendida * producto.costo;
+        nuevoTotalBase += item.precio > 0 ? item.subtotal : item.cantidad_vendida * producto.precioBase;
+        nuevoTotalVenta += item.cantidad_vendida * producto.precioVenta;
+    }
+    nota.totalCosto = nuevoTotalCosto;
+    nota.totalBase = nuevoTotalBase;
+    nota.totalVenta = nuevoTotalVenta;
+
+    const confirmacion = await guardar(nota, req);
+
+    res.status(200).json({ mensaje: 'Nota actualizada correctamente', nota, confirmacion });
 };
 /*
 const MigrarNotasViejas = async (req, res) => {
@@ -778,7 +654,6 @@ export default {
     getDetalleNotaSupervisor,
     FinalizarNota,
     EditarFinalizado,
-    Eliminar,
     //MigrarNotasViejas
     //MigrarTurnoYClima
 };

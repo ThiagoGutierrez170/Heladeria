@@ -1,3 +1,4 @@
+import { useOperacionNota } from '../../utils/useOperacionNota';
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 //import axios from 'axios';
@@ -11,6 +12,8 @@ import Swal from 'sweetalert2';
 const EditarFinalizado = () => {
     const { id } = useParams(); // Obtén el ID de la nota desde la URL
     const navigate = useNavigate();
+    const [revision, setRevision] = useState(null);
+    const enviar = useOperacionNota(id);
     const [detallesGanancias, setDetallesGanancias] = useState([]);
     const [errors, setErrors] = useState({});
     const [isEditing, setIsEditing] = useState(false); // Para activar el modo de edición
@@ -21,6 +24,7 @@ const EditarFinalizado = () => {
             try {
                 const response = await api.get(`/nota/finalizadas/${id}/detalle`);
                 const { detallesGanancias } = response.data; // Ya no necesitamos las ganancias aquí
+                setRevision(response.data.revision);
                 setDetallesGanancias(detallesGanancias);
             } catch (error) {
                 console.error('Error al cargar el detalle de la nota:', error);
@@ -46,16 +50,17 @@ const EditarFinalizado = () => {
         const newErrors = {};
 
         // Validación
-        if (selectedHelado.cantidadVendida < 0) newErrors.cantidadVendida = 'La cantidad vendida no puede ser negativa';
+        const vendidas = Number(selectedHelado.cantidadVendida);
+        if (selectedHelado.cantidadVendida === '' || !Number.isSafeInteger(vendidas) || vendidas < 0) newErrors.cantidadVendida = 'Ingrese un entero desde cero';
         if (selectedHelado.cantidadVendida > selectedHelado.cantidadOriginal) {
-            newErrors.cantidadVendida = 'La cantidad vendida no puede ser mayor que la cantidad original';
+            newErrors.cantidadVendida = 'La cantidad vendida no puede superar la cantidad entregada';
         }
 
         setErrors(newErrors);
 
         if (Object.keys(newErrors).length === 0) {
-            // Verifica el valor de selectedHelado.helado_id._id
-            if (!selectedHelado.helado_id || !selectedHelado.helado_id._id) {
+            // Verifica el valor de selectedHelado.helado_id
+            if (!selectedHelado.helado_id) {
                 console.error("El ID del helado no está definido");
                 Swal.fire('Error', 'No se encontró el ID del helado', 'error');
                 return;
@@ -63,10 +68,10 @@ const EditarFinalizado = () => {
 
             try {
                 // Hacer PUT con la información correcta
-                await api.put(`/nota/finalizadas/${id}`, {
-                    heladoId: selectedHelado.helado_id._id,  // Aquí se debe enviar el id del helado
-                    cantidadVendida: selectedHelado.cantidadVendida
-                });
+                await enviar(`/nota/finalizadas/${id}`, {
+                    heladoId: selectedHelado.helado_id,  // Aquí se debe enviar el id del helado
+                    cantidadVendida: vendidas
+                }, revision);
 
                 Swal.fire('Guardado', 'La cantidad vendida ha sido actualizada con éxito', 'success');
                 setIsEditing(false);
@@ -74,11 +79,12 @@ const EditarFinalizado = () => {
 
                 // Volver a cargar los detalles de la nota
                 const response = await api.get(`/nota/finalizadas/${id}/detalle`);
+                setRevision(response.data.revision);
                 setDetallesGanancias(response.data.detallesGanancias);
 
             } catch (error) {
                 console.error('Error al guardar:', error.response ? error.response.data : error.message);
-                Swal.fire('Error', 'Hubo un problema al actualizar la cantidad vendida', 'error');
+                Swal.fire('Error', error.response?.data?.error || error.message, 'error');
             }
         }
     };
@@ -150,7 +156,7 @@ const EditarFinalizado = () => {
                             </TableHead>
                             <TableBody>
                                 {detallesGanancias.map((helado) => (
-                                    <TableRow key={helado.id}>
+                                    <TableRow key={helado.helado_id}>
                                         <TableCell>
                                             <img
                                                 src={helado.imagen}

@@ -4,6 +4,7 @@ import { aislarPersistencia, comoRol } from '../support/router-aislado.js';
 export const N = '000000000000000000000010';
 export const V = '000000000000000000000020';
 export const H1 = '000000000000000000000031';
+export const G1 = '000000000000000000000033';
 export const H2 = '000000000000000000000032';
 const copia = dato => JSON.parse(JSON.stringify(dato));
 
@@ -13,7 +14,7 @@ export function linea(helado_id, cantidad_inicial, recargas = []) {
 
 export function nota(catalogo, campos = {}) {
     const filas = catalogo.map((r, i) => ({ _id: (64 + i).toString(16).padStart(24, '0'), ...r }));
-    return { _id: N, vendedor_id: V, playa: 'Evento', clima: 'nublado', catalogo: filas, __v: 0, ...campos };
+    return { _id: N, vendedor_id: V, tipo: 'helados', turno: 'dia', playa: 'Evento', clima: 'nublado', catalogo: filas, __v: 0, ...campos };
 }
 
 export function apertura() {
@@ -37,7 +38,7 @@ function actualizar(anterior, cambio) {
                     break;
                 case '$push':
                     assert.deepEqual(Object.keys(valor), ['$each']);
-                    padre[clave].push(...copia(valor.$each));
+                    (padre[clave] ??= []).push(...copia(valor.$each));
                     break;
                 default: assert.fail('Operador de escritura sin soporte: ' + operador);
             }
@@ -53,11 +54,13 @@ export async function preparar(t, { rol = 'usuario', notas = [], preciosH1 = {} 
     const { default: Vendedor } = await import('../../src/models/vendedor.models.js');
     const { default: Nota } = await import('../../src/models/nota.models.js');
     const { default: router } = await import('../../src/routes/nota.routes.js');
+    t.mock.method(Nota, 'init', async () => Nota); // Colección e índice simulados abajo.
     const vendedor = { _id: V, nombre: 'Ada', apellido: 'Prueba' };
     const productos = [
         { _id: H1, nombre: 'Producto A', costo: 2, precioBase: 3, precioVenta: 5, ...preciosH1 },
         { _id: H2, nombre: 'Producto B', costo: 4, precioBase: 6, precioVenta: 9 },
-    ].map(p => new Helado({ ...p, stock: 30, cantidadCaja: 1, estado: true, __v: 0 }));
+        { _id: G1, tipo: 'golosinas', nombre: 'Caramelo', costo: 2, precioBase: 3, precioVenta: 5 },
+    ].map(p => new Helado({ tipo: 'helados', ...p, estado: true, __v: 0 }));
 
     // Cada lectura entrega una copia independiente. Solo una escritura confirmada cambia el mapa.
     const guardados = new Map();
@@ -70,17 +73,19 @@ export async function preparar(t, { rol = 'usuario', notas = [], preciosH1 = {} 
         [Helado, productosGuardados, productos],
     ]) {
         for (const doc of iniciales) mapa.set(String(doc._id), copia(doc));
-        t.mock.method(Modelo.collection, 'findOne', async ({ _id, estado }) => {
-            const documento = mapa.get(String(_id));
+        t.mock.method(Modelo.collection, 'findOne', async ({ _id, estado, claveAlta, creador }) => {
+            await ganchos['leer' + Modelo.modelName]?.(String(_id));
+            const documento = claveAlta ? [...mapa.values()].find(n => n.claveAlta === claveAlta && n.creador === String(creador)) : mapa.get(String(_id));
             return copia(documento && (!estado || documento.estado === estado) ? documento : null);
         });
+        if (Modelo === Helado) continue; // El arnés rechaza toda escritura de productos.
         t.mock.method(Modelo.collection, 'updateOne', async (filtro, cambio) => {
             await ganchos[Modelo.modelName]?.(String(filtro._id));
             try {
-                assert.ok(Object.keys(filtro).every(k => ['_id', '__v'].includes(k)));
+                assert.deepEqual(Object.keys(filtro).sort(), ['__v', '_id', 'estado']);
                 const id = String(filtro._id);
                 const anterior = mapa.get(id);
-                if (!anterior || ('__v' in filtro && filtro.__v !== anterior.__v)) {
+                if (!anterior || filtro.estado !== anterior.estado || ('__v' in filtro && filtro.__v !== anterior.__v)) {
                     return { acknowledged: true, matchedCount: 0, modifiedCount: 0 };
                 }
                 mapa.set(id, actualizar(anterior, cambio));
@@ -93,6 +98,10 @@ export async function preparar(t, { rol = 'usuario', notas = [], preciosH1 = {} 
     }
     t.mock.method(Nota.collection, 'insertOne', async doc => {
         const id = String(doc._id);
+        await ganchos.insertar?.();
+        if ([...guardados.values()].some(n => n.claveAlta === doc.claveAlta && n.creador === String(doc.creador))) {
+            throw Object.assign(new Error('Duplicado'), { code: 11000 });
+        }
         assert.ok(!guardados.has(id));
         guardados.set(id, copia(doc));
         return { acknowledged: true, insertedId: doc._id };
@@ -107,24 +116,29 @@ export async function preparar(t, { rol = 'usuario', notas = [], preciosH1 = {} 
         [Helado, productos, ['nombre', 'imagen']],
     ]) {
         t.mock.method(Modelo.collection, 'find', ({ _id }, { projection }) => {
-            assert.deepEqual(projection, Object.fromEntries(campos.map(c => [c, 1])));
+            const seleccionados = Modelo === Helado && projection.tipo ? ['tipo'] : campos;
+            assert.deepEqual(projection, Object.fromEntries(seleccionados.map(c => [c, 1])));
             const ids = _id.$in.map(String);
             const seleccion = filas.filter(f => ids.includes(String(f._id))).map(f =>
-                Object.fromEntries(['_id', ...campos].map(c => [c, f[c]])));
+                Object.fromEntries(['_id', ...seleccionados].map(c => [c, f[c]])));
             return { toArray: async () => copia(seleccion) };
         });
     }
-    t.mock.method(Nota.collection, 'findOneAndDelete', async ({ _id }) => {
+    t.mock.method(Nota.collection, 'findOneAndDelete', async ({ _id, __v, estado }) => {
         const id = String(_id);
         const anterior = guardados.get(id) ?? null;
+        if (anterior?.__v !== __v || anterior?.estado !== estado) return null;
         guardados.delete(id);
         return copia(anterior);
     });
     return {
-        pedir: (metodo, ruta, body) => pedir(router, metodo, ruta, body),
-        leer: (id = N) => copia(guardados.get(id) ?? null),
+        solicitar: (metodo, ruta, body) => pedir(router, metodo, ruta, body),
+        pedir: (metodo, ruta, body) => {
+            const id = ruta.split('/').find(x => /^[a-f0-9]{24}$/.test(x));
+            return pedir(router, metodo, ruta, { claveOperacion: crypto.randomUUID(), revision: guardados.get(id)?.__v ?? 0, ...body });
+        },
+        leer: (id = N) => guardados.has(id) ? copia(Nota.hydrate(guardados.get(id))) : null,
         todas: () => copia([...guardados.values()]),
-        stock: id => productosGuardados.get(id).stock,
         ganchos,
     };
 }

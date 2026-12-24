@@ -1,3 +1,4 @@
+import { useOperacionNota } from '../../utils/useOperacionNota';
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 //import axios from 'axios';
@@ -8,6 +9,8 @@ import Swal from 'sweetalert2';
 const RecargarCatalogo = () => {
     const { id } = useParams(); // ID de la nota
     const navigate = useNavigate();
+    const [revision, setRevision] = useState(null);
+    const enviar = useOperacionNota(id);
 
     const [catalogo, setCatalogo] = useState([]);
     const [helados, setHelados] = useState([]); // Lista de todos los helados activos
@@ -20,12 +23,13 @@ const RecargarCatalogo = () => {
             try {
                 // Obtener los helados activos
                 const heladosResponse = await api.get('/helado?estado=true');
-                setHelados(heladosResponse.data);
 
                 // Obtener la nota y el catálogo de la misma
                 const response = await api.get(`/nota/activas/${id}`);
                 
                 if (response.data && Array.isArray(response.data.catalogo)) {
+                    setHelados(heladosResponse.data.filter(p => p.tipo === response.data.tipo));
+                    setRevision(response.data.revision);
                     setCatalogo(response.data.catalogo);
 
                     // Inicializa el estado de recargas para cada helado como cadena vacía
@@ -61,12 +65,13 @@ const RecargarCatalogo = () => {
 
         setIsSubmitting(true);
         try {
-            await api.put(`/nota/recargar/${id}`, { recargas });
+            const cantidades = Object.fromEntries(Object.entries(recargas).filter(([, v]) => v !== '').map(([k, v]) => [k, Number(v)]));
+            await enviar(`/nota/recargar/${id}`, { recargas: cantidades }, revision);
             Swal.fire('Recarga Exitosa', 'Las cantidades han sido recargadas en el catálogo.', 'success');
             navigate(`/notas-activas/`);
         } catch (error) {
             console.error('Error en la solicitud de recarga:', error.response || error);
-            Swal.fire('Error', 'Hubo un problema al recargar el catálogo', 'error');
+            Swal.fire('Error', (error.response?.status === 409 && error.response.data.error) || (!error.response && error.message) || 'Hubo un problema al recargar el catálogo', 'error');
             setIsSubmitting(false); // Reactivar botón solo si falla
         }
     };
@@ -87,7 +92,7 @@ const RecargarCatalogo = () => {
                         <TableHead>
                             <TableRow>
                                 <TableCell align="center"><strong>Imagen</strong></TableCell>
-                                <TableCell align="center"><strong>Helado</strong></TableCell>
+                                <TableCell align="center"><strong>Producto</strong></TableCell>
                                 <TableCell align="center"><strong>Cantidad Total</strong></TableCell>
                                 <TableCell align="center"><strong>Cantidad a Recargar</strong></TableCell>
                             </TableRow>

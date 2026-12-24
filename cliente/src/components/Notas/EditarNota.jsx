@@ -1,3 +1,4 @@
+import { useOperacionNota } from '../../utils/useOperacionNota';
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import api from '../../utils/api';
@@ -12,12 +13,14 @@ import Swal from 'sweetalert2';
 const EditarNota = () => {
     const { id } = useParams();
     const navigate = useNavigate();
+    const enviar = useOperacionNota(id);
 
     const [loading, setLoading] = useState(true);
     const [nota, setNota] = useState({
         playa: '',
         clima: '',
         vendedor: '',
+        turno: '', tipo: '',
     });
 
     const [catalogoExtendido, setCatalogoExtendido] = useState([]);
@@ -36,7 +39,10 @@ const EditarNota = () => {
                 ]);
 
                 const notaData = notaRes.data;
-                const todosLosHelados = heladosRes.data;
+                const compatibles = heladosRes.data.filter(p => p.tipo === notaData.tipo);
+                const anteriores = notaData.catalogo.map(item => item.helado_id)
+                    .filter(p => p && !compatibles.some(activo => activo._id === p._id));
+                const todosLosHelados = [...compatibles, ...anteriores];
                 const listaVendedores = vendRes.data;
 
                 // 1. Datos Generales
@@ -47,6 +53,7 @@ const EditarNota = () => {
                     playa: notaData.playa || '',
                     clima: notaData.clima || '',
                     vendedor: vendedorValido,
+                    revision: notaData.revision, turno: notaData.turno, tipo: notaData.tipo,
                 });
 
                 setVendedores(listaVendedores);
@@ -101,10 +108,10 @@ const EditarNota = () => {
 
     // Manejo de Cantidad Inicial
     const handleCantidadChange = (heladoId, nuevaCantidad) => {
-        const valorNumerico = parseInt(nuevaCantidad, 10);
+        const valorNumerico = Number(nuevaCantidad);
         let valorFinal = '';
         if (nuevaCantidad !== '') {
-            if (valorNumerico < 0) return;
+            if (!Number.isSafeInteger(valorNumerico) || valorNumerico < 0) return;
             valorFinal = valorNumerico;
         }
 
@@ -120,8 +127,8 @@ const EditarNota = () => {
 
     // Editar valor de una recarga específica
     const handleRecargaValueChange = (heladoId, index, nuevoValor) => {
-        const valorNumerico = parseInt(nuevoValor, 10);
-        if (nuevoValor !== '' && valorNumerico < 0) return; // No negativos
+        const valorNumerico = Number(nuevoValor);
+        if (nuevoValor !== '' && (!Number.isSafeInteger(valorNumerico) || valorNumerico < 0)) return; // No negativos
 
         setCatalogoExtendido(prev => prev.map(item => {
             if (item.helado_id === heladoId) {
@@ -169,6 +176,7 @@ const EditarNota = () => {
             vendedor_id: nota.vendedor,
             playa: nota.playa,
             clima: nota.clima,
+            turno: nota.turno,
             catalogoNuevosDatos: catalogoExtendido.map(item => ({
                 helado_id: item.helado_id,
                 cantidad_inicial: item.cantidad_inicial === '' ? 0 : item.cantidad_inicial,
@@ -178,12 +186,12 @@ const EditarNota = () => {
         };
 
         try {
-            await api.put(`/nota/activas/${id}`, payload);
+            await enviar(`/nota/activas/${id}`, payload, nota.revision);
             await Swal.fire('Actualizado', 'La nota y sus recargas se han actualizado correctamente.', 'success');
             navigate('/notas-activas');
         } catch (error) {
             console.error(error);
-            const msg = error.response?.data?.error || 'Error al actualizar';
+            const msg = error.response?.data?.error || error.message;
             Swal.fire('Error', msg, 'error');
         }
     };
@@ -204,7 +212,7 @@ const EditarNota = () => {
             
             <form onSubmit={handleSubmit}>
                 <Paper sx={{ p: 3, mb: 3 }}>
-                    <Typography variant="h6" gutterBottom>Datos Generales</Typography>
+                    <Typography variant="h6" gutterBottom>Datos generales · {nota.tipo}</Typography>
                     <Box display="flex" gap={2} flexDirection={{ xs: 'column', sm: 'row' }}>
                         <TextField
                             select
@@ -240,6 +248,10 @@ const EditarNota = () => {
                         >
                             {opcionesClima.map((op) => <MenuItem key={op} value={op}>{op}</MenuItem>)}
                         </TextField>
+                        <TextField fullWidth select label="Turno" name="turno" value={nota.turno} onChange={handleInputChange}>
+                            <MenuItem value="dia">Día</MenuItem>
+                            <MenuItem value="noche">Noche</MenuItem>
+                        </TextField>
                     </Box>
                 </Paper>
 
@@ -248,7 +260,7 @@ const EditarNota = () => {
                         Catálogo y Recargas
                     </Typography>
                     <TableContainer component={Paper} sx={{ overflowX: 'auto' }}>
-                        <Table size="small" sx={{ minWidth: 600 }}> {/* Evita que la tabla se colapse demasiado en móvil */}
+                        <Table size="small" sx={{ minWidth: 600 }}>
                             <TableHead>
                                 <TableRow>
                                     <TableCell align="center" sx={{ width: 60 }}><strong>Imagen</strong></TableCell>

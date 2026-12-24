@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { apertura, H1, H2, linea, N, nota, preparar } from './persistencia-notas.js';
 
 // Ejecutar explícitamente con node --test. Cada medición relee las escrituras confirmadas.
-// Los códigos y saldos observados quedan en TAP para revisión al cambiar el comportamiento.
+// Los códigos y resultados observados quedan en TAP para revisión al cambiar el comportamiento.
 function medir(t, db, paso, respuesta) {
     const notas = db.todas().map(n => ({
         id: n._id,
@@ -16,7 +16,7 @@ function medir(t, db, paso, respuesta) {
         totales: [n.totalCosto, n.totalBase, n.totalVenta],
     }));
     t.diagnostic(JSON.stringify({ paso, codigo: respuesta?.codigo, error: respuesta?.datos?.detalle ?? respuesta?.datos?.error,
-        notas, stock: [db.stock(H1), db.stock(H2)] }));
+        notas }));
 }
 
 const recargar = (db, cantidad = 3) => db.pedir('PUT', '/recargar/' + N, { recargas: { [H1]: cantidad } });
@@ -26,10 +26,10 @@ const cerrar = (db, devoluciones) => db.pedir('PUT', '/activas/' + N + '/finaliz
 for (const punto of ['segundo producto', 'guardar nota']) {
     test('R02 · fallo al ' + punto + ' y reintento del cierre', async t => {
         const db = await preparar(t, { notas: [nota([linea(H1, 4), linea(H2, 3)])] });
-        const modelo = punto === 'segundo producto' ? 'Helado' : 'Nota';
+        const modelo = punto === 'segundo producto' ? 'leerHelado' : 'Nota';
         let inyectado = false;
         db.ganchos[modelo] = id => {
-            if (modelo === 'Helado' && id !== H2) return;
+            if (modelo === 'leerHelado' && id !== H2) return;
             inyectado = true;
             throw new Error('Fallo sintético antes de confirmar ' + punto);
         };
@@ -73,10 +73,15 @@ for (const [operacion, notas, enviar] of reintentos) {
         const db = await preparar(t, { notas });
         medir(t, db, 'antes del envío');
         // El observador ve la confirmación. El reenvío carece de la respuesta y de su ID.
-        const respuestaServidor = await enviar(db);
+        const revision = db.leer()?.__v ?? 0;
+        const mismoEnvio = { pedir: (metodo, ruta, cuerpo) => db.solicitar(metodo, ruta,
+            { ...cuerpo, revision, claveOperacion: 'ensayo-' + operacion.normalize('NFD').replace(/[\u0300-\u036f]/g, '') }) };
+        const respuestaServidor = await enviar(mismoEnvio);
         assert.ok([200, 201].includes(respuestaServidor.codigo), 'el primer envío debe completarse');
         medir(t, db, 'confirmado por el servidor, respuesta descartada', respuestaServidor);
-        medir(t, db, 'reintento de la misma intención', await enviar(db));
+        const repetida = await enviar(mismoEnvio);
+        assert.deepEqual(repetida.datos.confirmacion, respuestaServidor.datos.confirmacion);
+        medir(t, db, 'reintento de la misma intención', repetida);
         if (operacion === 'recarga') {
             medir(t, db, 'otra entrega intencional de 3', await recargar(db));
         }

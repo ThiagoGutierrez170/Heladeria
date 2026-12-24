@@ -28,7 +28,7 @@ function notaActiva() {
     return {
         _id: new ObjectId(ids.nota),
         vendedor_id: new ObjectId(ids.vendedor),
-        estado: 'activo',
+        estado: 'activo', tipo: 'helados', turno: 'dia',
         playa: 'Evento',
         clima: 'nublado',
         catalogo: [{
@@ -100,7 +100,7 @@ test('T02 · identidad, colecciones y serialización de los modelos de esta vers
     const producto = new Helado({
         _id: ids.producto, nombre: 'Producto de prueba', imagen: '/fixture.png', estado: true,
         costo: 2, precioBase: 3, precioVenta: 5,
-        cantidadCaja: 1, stock: 0, // Campos necesarios para validar el producto en el esquema actual.
+        tipo: 'helados',
     });
     const nota = new Nota({
         ...notaActiva(), totalCosto: 16, totalBase: 24, totalVenta: 40,

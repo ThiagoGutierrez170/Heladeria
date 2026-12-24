@@ -75,8 +75,8 @@ const NotaActiva = () => {
     const handleEliminar = async () => {
         const confirm = await Swal.fire({ title: '¿Estás seguro?', text: "Esta acción eliminará la nota.", icon: 'warning', showCancelButton: true, confirmButtonColor: '#d33', confirmButtonText: 'Eliminar' });
         if (confirm.isConfirmed) {
-            try { await api.delete(`/nota/${id}`); navigate('/notas-activas'); } 
-            catch (error) { Swal.fire('Error!', 'Problema al eliminar.', 'error'); }
+            try { await api.delete(`/nota/${id}`, { data: { revision: nota.revision } }); navigate('/notas-activas'); }
+            catch (error) { Swal.fire('Error!', error.response?.data?.error || 'Problema al eliminar.', 'error'); }
         }
     };
     const handleFinalizarNota = () => navigate(`/finalizar-nota/${id}`);

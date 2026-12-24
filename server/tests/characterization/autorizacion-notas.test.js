@@ -5,7 +5,7 @@ import { historia, liquidacion, producto } from './lecturas-historial.js';
 import { H1, N, V, preparar } from './persistencia-notas.js';
 
 const generales = [
-    ['GET', '/activas'], ['GET', '/activas/' + N], ['POST', '/'],
+    ['GET', '/operaciones/consulta'], ['GET', '/activas'], ['GET', '/activas/' + N], ['POST', '/'],
     ['PUT', '/activas/' + N], ['PUT', '/recargar/' + N], ['PUT', '/activas/' + N + '/finalizar'],
     ['GET', '/finalizadas'], ['GET', '/finalizadas/' + N + '/detalle'], ['GET', '/finalizadas/' + N + '/factura'],
     ['PUT', '/finalizadas/' + N], ['DELETE', '/' + N],
@@ -36,7 +36,6 @@ for (const actor of ['ausente', 'vencida', 'revocada', 'supervisor', 'usuario'])
 test('D02 · una finalizada rechaza lectura activa, edición, recarga y segundo cierre', async t => {
     const db = await preparar(t, { notas: [liquidacion()] });
     const antes = db.leer();
-    const stock = db.stock(H1);
     for (const [metodo, ruta, body] of [
         ['GET', '/activas/' + N], ['PUT', '/activas/' + N, { clima: 'lluvia' }],
         ['PUT', '/recargar/' + N, { recargas: { [H1]: 2 } }],
@@ -44,7 +43,6 @@ test('D02 · una finalizada rechaza lectura activa, edición, recarga y segundo 
     ]) {
         assert.equal((await db.pedir(metodo, ruta, body)).codigo, 404);
         assert.deepEqual(db.leer(), antes);
-        assert.equal(db.stock(H1), stock);
     }
 });
 

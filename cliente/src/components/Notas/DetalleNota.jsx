@@ -36,7 +36,7 @@ const DetalleNota = () => {
                         base: gananciaBase || 0, 
                         venta: gananciaTotal || 0 
                     });
-                    setNotaInfo({ vendedor: vendedor_id, playa, clima, fecha });
+                    setNotaInfo({ vendedor: vendedor_id, playa, clima, fecha, revision: response.data.revision });
                 }
             } catch (error) {
                 console.error('Error cargando nota:', error);
@@ -61,11 +61,11 @@ const DetalleNota = () => {
 
         if (result.isConfirmed) {
             try {
-                await api.delete(`/nota/${id}`);
+                await api.delete(`/nota/${id}`, { data: { revision: notaInfo.revision } });
                 await Swal.fire('Eliminado', '', 'success');
                 navigate('/registro-finalizados');
             } catch (error) {
-                Swal.fire('Error', 'No se pudo eliminar', 'error');
+                Swal.fire('Error', error.response?.data?.error || 'No se pudo eliminar', 'error');
             }
         }
     };

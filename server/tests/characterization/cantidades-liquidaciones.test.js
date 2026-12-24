@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { apertura, H1, H2, linea, N, nota, preparar, V } from './persistencia-notas.js';
+import { apertura, G1, H1, H2, linea, N, nota, preparar, V } from './persistencia-notas.js';
 
 function esperado(helado_id, cantidad_inicial, recargas = [], cantidad_vendida = 0, precio = 0, subtotal = 0) {
     return { helado_id, cantidad_inicial, recargas, cantidad_vendida, precio, subtotal };
@@ -15,7 +15,7 @@ function verificarNota(doc, id, estado, renglones, totales) {
     const ids = doc.catalogo.map(r => r._id);
     for (const renglon of ids) assert.match(renglon, /^[a-f0-9]{24}$/);
     assert.equal(new Set(ids).size, ids.length);
-    assert.deepEqual(doc.catalogo.map(({ _id, ...campos }) => campos), renglones);
+    assert.deepEqual(doc.catalogo.map(({ _id, cantidad_devuelta, ...campos }) => campos), renglones);
     assert.deepEqual([doc.totalCosto, doc.totalBase, doc.totalVenta], totales);
 }
 
@@ -24,7 +24,9 @@ async function abrir(db) {
     assert.equal(codigo, 201);
     assert.match(datos._id, /^[a-f0-9]{24}$/);
     const guardada = db.leer(datos._id);
-    assert.deepEqual(guardada, datos);
+    const { confirmacion, ...publica } = datos;
+    assert.equal(confirmacion.revision, 0);
+    assert.deepEqual(guardada, publica);
     verificarNota(guardada, datos._id, 'activo', [esperado(H1, 8)], [0, 0, 0]);
     return datos._id;
 }
@@ -132,3 +134,50 @@ for (const rol of ['usuario', 'administrador']) {
         assert.equal(db.leer(id), null);
     });
 }
+
+test('C08/C10 · ambos tipos y turnos comparten vendedor y lista; el turno admite corrección', async t => {
+    const db = await preparar(t);
+    for (const [tipo, producto] of [['helados', H1], ['golosinas', G1]]) {
+        for (const turno of ['dia', 'noche']) {
+            const body = { ...apertura(), catalogo: [linea(producto, 8)] };
+            if (tipo !== 'helados') body.tipo = tipo;
+            if (turno !== 'dia') body.turno = turno;
+            const alta = await db.pedir('POST', '/', body);
+            assert.equal(alta.codigo, 201);
+            const id = alta.datos._id;
+            assert.deepEqual([db.leer(id).tipo, db.leer(id).turno], [tipo, turno]);
+            const cambio = turno === 'dia' ? 'noche' : 'dia';
+            assert.equal((await db.pedir('PUT', '/activas/' + id, { turno: cambio })).codigo, 200);
+            assert.equal(db.leer(id).turno, cambio);
+            assert.equal(db.leer(id).tipo, tipo);
+            assert.equal((await db.pedir('PUT', '/recargar/' + id, { recargas: { [producto]: 2 } })).codigo, 200);
+        }
+    }
+    const activas = await db.pedir('GET', '/activas');
+    assert.deepEqual(activas.datos.map(n => n.tipo).sort(), ['golosinas', 'golosinas', 'helados', 'helados']);
+    for (const n of activas.datos) {
+        const producto = n.catalogo[0].helado_id;
+        await cerrar(db, n._id, { [producto]: 2 }, [esperado(producto, 8, [2], 8, 3, 24)], [16, 24, 40]);
+    }
+});
+
+test('C10 · entradas incompatibles se rechazan antes de guardar cualquier renglón', async t => {
+    const db = await preparar(t, { notas: [nota([linea(H1, 8)])] });
+    for (const parche of [{ tipo: null }, { tipo: 'otro' }, { turno: 'tarde' }, { turno: null },
+        { catalogo: [linea(H1, 1), linea(G1, 0)] }]) {
+        assert.equal((await db.pedir('POST', '/', { ...apertura(), ...parche })).codigo, 400);
+    }
+    assert.equal(db.todas().length, 1);
+    const inicial = db.leer();
+    for (const [ruta, cuerpo, codigo] of [
+        ['/activas/', { tipo: 'golosinas' }, 409],
+        ['/activas/', { turno: 'tarde' }, 400],
+        ['/activas/', { turno: 'noche', catalogoNuevosDatos: [linea(H1, 3), linea(G1, 1)] }, 400],
+        ['/recargar/', { recargas: { [H1]: 1, [G1]: 2 } }, 400],
+        ['/recargar/', { recargas: { [H1]: 1, [H2]: -1 } }, 400],
+        ['/activas/', { turno: 'noche', catalogoNuevosDatos: [linea(H1, 3), linea(H2, 1.5)] }, 400],
+    ]) {
+        assert.equal((await db.pedir('PUT', ruta + N, cuerpo)).codigo, codigo);
+        assert.deepEqual(db.leer(), inicial);
+    }
+});

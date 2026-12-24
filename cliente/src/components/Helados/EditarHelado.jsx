@@ -16,8 +16,7 @@ const EditarHelado = () => {
         costo: '',
         precioBase: '',
         precioVenta: '',
-        cantidadCaja: '',
-        stock: '',
+        tipo: '',
         estado: true,
     });
 
@@ -45,7 +44,8 @@ const EditarHelado = () => {
     const handleSubmit = async (e) => {
         e.preventDefault();
         try {
-            await api.put(`/helado/${id}`, helado);
+            const { nombre, imagen, costo, precioBase, precioVenta, estado } = helado;
+            await api.put(`/helado/${id}`, { nombre, imagen, costo, precioBase, precioVenta, estado });
             Swal.fire('Éxito', 'El helado ha sido actualizado.', 'success');
             navigate('/helados');
         } catch (error) {
@@ -72,7 +72,7 @@ const EditarHelado = () => {
             }}
         >
             <Typography variant="h4" align="center" gutterBottom sx={{ mb: 3, color: 'black' }}>
-                Editar Helado
+                Editar producto
             </Typography>
             <form onSubmit={handleSubmit} style={{ width: '100%' }}>
                 <TextField
@@ -170,44 +170,7 @@ const EditarHelado = () => {
                         style: { color: 'black' },
                     }}
                 />
-                <TextField
-                    fullWidth
-                    label="Cantidad por Caja"
-                    name="cantidadCaja"
-                    value={helado.cantidadCaja}
-                    onChange={handleChange}
-                    variant="outlined"
-                    sx={{
-                        mb: 2,
-                        '& .MuiInputBase-root': {
-                            backgroundColor: '#ffffff',
-                            borderRadius: '5px',
-                        },
-                    }}
-                    required
-                    InputProps={{
-                        style: { color: 'black' },
-                    }}
-                />
-                <TextField
-                    fullWidth
-                    label="Stock"
-                    name="stock"
-                    value={helado.stock}
-                    onChange={handleChange}
-                    variant="outlined"
-                    sx={{
-                        mb: 3,
-                        '& .MuiInputBase-root': {
-                            backgroundColor: '#ffffff',
-                            borderRadius: '5px',
-                        },
-                    }}
-                    required
-                    InputProps={{
-                        style: { color: 'black' },
-                    }}
-                />
+                <Typography>Tipo: {helado.tipo}</Typography>
                 <FormControlLabel
                     control={
                         <Checkbox

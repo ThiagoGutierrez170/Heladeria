@@ -1,3 +1,4 @@
+import { tiposProducto } from './helado.models.js';
 import { model, Schema } from 'mongoose';
 
 // Subdocumento para el catálogo (helados vendidos)
@@ -15,6 +16,7 @@ const CatalogoSchema = new Schema({
         type: [Number],  // Array de números que representan las recargas
         default: []  // Por defecto será un array vacío
     },
+    cantidad_devuelta: Number,
     cantidad_vendida: {
         type: Number,
         default: 0  // Inicialmente no se ha vendido nada
@@ -30,7 +32,21 @@ const CatalogoSchema = new Schema({
 });
 
 // Esquema para la colección principal (nota de venta del vendedor)
+export const turnos = ['dia', 'noche'];
+
+function ocultarRecibos(doc, salida) {
+    delete salida.recibos;
+    delete salida.claveAlta;
+    return salida;
+}
+
+const recibo = new Schema({
+    actor: String, clave: String, clase: String, huella: String, revision: Number,
+}, { _id: false });
+
 const NotaSchema = new Schema({
+    recibos: { type: [recibo], select: false },
+    claveAlta: { type: String, select: false, immutable: true },
     vendedor_id: {
         type: Schema.Types.ObjectId,
         ref: 'Vendedor',  // Referencia al modelo de Vendedor
@@ -50,13 +66,8 @@ const NotaSchema = new Schema({
         enum: ['San José', 'Mboi ka´e', 'San Isidro', 'Evento'],  // Valores permitidos para la playa
         required: true
     },
-    /*
-    Turno: {
-        type: String,
-        enum: ['Dia', 'Noche'],  // Valores permitidos para el turno
-        required: true
-    },
-    */ 
+    tipo: { type: String, enum: tiposProducto, required: true, immutable: true },
+    turno: { type: String, enum: turnos, required: true },
     clima: {
         type: String,
         enum: ['soleado', 'despejado', 'nublado', 'lluvia', 'tormenta'],  // Se puede actualizar luego con datos del clima
@@ -79,7 +90,14 @@ const NotaSchema = new Schema({
         type: Number, 
         default: 0 
     }
-},{ timestamps: true });
+}, {
+    timestamps: true, optimisticConcurrency: true, autoIndex: true,
+    toJSON: { transform: ocultarRecibos }, toObject: { transform: ocultarRecibos },
+});
+
+NotaSchema.index({ creador: 1, claveAlta: 1 }, {
+    unique: true, partialFilterExpression: { claveAlta: { $type: 'string' } },
+});
 
 // Crea el modelo de Nota
 const Nota = model("Nota", NotaSchema);

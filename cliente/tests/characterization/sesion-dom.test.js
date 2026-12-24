@@ -140,7 +140,9 @@ for (const [inicio, lista, baja, rol] of [
             assert.ok(!peticiones.some(p => p.clave.startsWith('DELETE')));
             await clic(document.querySelector(confirmar ? '.swal2-confirm' : '.swal2-cancel'));
         }
-        assert.equal(peticiones.filter(p => p.clave === 'DELETE ' + baja).length, 1);
+        const bajas = peticiones.filter(p => p.clave === 'DELETE ' + baja);
+        assert.equal(bajas.length, 1);
+        if (lista === activa) assert.deepEqual(bajas[0].cuerpo, { revision: nota.revision });
         if (document.querySelector('.swal2-confirm')) await clic(document.querySelector('.swal2-confirm'));
     });
 }
@@ -156,12 +158,12 @@ test('El menú cierra la sesión remota presentada', async t => {
     assert.equal(localStorage.getItem('token'), null);
 });
 
-test('Usuario gestiona el producto y el depósito sin botón de baja definitiva', async t => {
+test('Usuario gestiona el producto sin botón de baja definitiva', async t => {
     await montar(t, { inicio: '/helados', rol: 'usuario', respuestas: {
         'GET /helado/': [{ _id: 'H', nombre: 'Crema', estado: true, precioBase: 3, precioVenta: 5, costo: 2 }],
     } });
     assert.ok(document.querySelector('button[aria-label="Editar"]'));
-    assert.ok(document.querySelector('button[aria-label="Recargar Stock"]'));
+    assert.equal(document.querySelector('button[aria-label="Recargar Stock"]'), null);
     assert.equal(document.querySelector('button[aria-label="Eliminar"]'), null);
 });
 

@@ -1,13 +1,19 @@
 // heladoController.js
 
-import Helado from '../models/helado.models.js';
+import Helado, { tiposProducto } from '../models/helado.models.js';
 import Nota from '../models/nota.models.js';
 import mongoose from 'mongoose';
+
+const camposEditables = ['nombre', 'imagen', 'costo', 'precioBase', 'precioVenta', 'estado'];
+const proyeccion = [...camposEditables, 'tipo', 'createdAt', 'updatedAt', '__v'].join(' ');
 
 const heladoController = {
     crearHelado: async (req, res) => {
         try {
             // Se puede confiar en la validación del modelo/Mongoose para el 400
+            if (Object.keys(req.body).some(campo => ![...camposEditables, 'tipo', '_id'].includes(campo))) {
+                return res.status(400).json({ error: 'Campo de producto inválido' });
+            }
             const nuevoHelado = await Helado.create(req.body);
             return res.status(201).json(nuevoHelado);
         } catch (error) {
@@ -24,7 +30,12 @@ const heladoController = {
 
     obtenerHelado: async (req, res) => {
         try {
-            const helados = await Helado.find({ estado: true })
+            const tipo = req.query?.tipo;
+            if (tipo !== undefined && !tiposProducto.includes(tipo)) {
+                return res.status(400).json({ error: 'Tipo de producto inválido' });
+            }
+            const filtro = tipo === undefined ? { estado: true } : { estado: true, tipo };
+            const helados = await Helado.find(filtro, proyeccion)
                 .sort({ precioVenta: 1 });
             res.json(helados);
         } catch {
@@ -38,7 +49,7 @@ const heladoController = {
             if (!mongoose.Types.ObjectId.isValid(id)) {
                 return res.status(400).json({ error: 'ID inválido' });
             }
-            const helado = await Helado.findById(id);
+            const helado = await Helado.findById(id, proyeccion);
             if (!helado) {
                 return res.status(404).json({ error: 'Helado no encontrado' });
             }
@@ -60,16 +71,18 @@ const heladoController = {
                 return res.status(400).json({ error: 'ID inválido' });
             }
             
-            // ELIMINÉ la verificación de campos obligatorios aquí
-            // (nombre, imagen, etc.) porque 'findByIdAndUpdate'
-            // NO REQUIERE que se envíen TODOS los campos.
-            // La validación ahora la hace Mongoose.
+            if ('tipo' in req.body) {
+                return res.status(409).json({ error: 'El tipo del producto es inmutable' });
+            }
+            if (Object.keys(req.body).some(campo => !camposEditables.includes(campo))) {
+                return res.status(400).json({ error: 'Campo de producto inválido' });
+            }
 
             const heladoActualizado = await Helado.findByIdAndUpdate(
                 id, 
                 req.body, 
                 { 
-                    new: true,
+                    new: true, projection: proyeccion,
                     runValidators: true, // <--- ¡CRÍTICO! Aplica las reglas del Schema al actualizar
                     context: 'query' // Necesario para algunas validaciones
                 }
@@ -114,7 +127,7 @@ const heladoController = {
                 });
             }
     
-            const heladoEliminado = await Helado.findByIdAndDelete(id);
+            const heladoEliminado = await Helado.findByIdAndDelete(id, { projection: proyeccion });
     
             if (!heladoEliminado) {
                 return res.status(404).json({ error: 'Helado no encontrado' });
@@ -130,51 +143,6 @@ const heladoController = {
             return res.status(500).json({ error: 'Error al eliminar el helado', detalle: 'No se pudo completar la operación.' });
         }
     },
-    
-    recargarHelados: async (req, res) => {
-        try {
-            const { id } = req.params; 
-            const { cantidadCajas } = req.body; 
-
-            if (!mongoose.Types.ObjectId.isValid(id)) {
-                return res.status(400).json({ error: `ID inválido para el helado con id ${id}` });
-            }
-            
-            // Validación: Asegurar que se envíe la cantidad de cajas y sea un número positivo
-            if (!cantidadCajas || typeof cantidadCajas !== 'number' || cantidadCajas <= 0) {
-                 return res.status(400).json({ error: 'Debe especificar una cantidad de cajas válida para la recarga.' });
-            }
-
-            const helado = await Helado.findById(id);
-            if (!helado) {
-                return res.status(404).json({ error: `Helado con id ${id} no encontrado.` });
-            }
-            
-            // Usa findByIdAndUpdate para una operación atómica (más seguro)
-            const nuevoStock = helado.stock + (cantidadCajas * helado.cantidadCaja);
-            
-            const heladoRecargado = await Helado.findByIdAndUpdate(
-                id,
-                { stock: nuevoStock },
-                { new: true, runValidators: true } 
-            );
-
-            if (!heladoRecargado) {
-                 return res.status(404).json({ error: `Helado con id ${id} no encontrado (después de update).` });
-            }
-
-            return res.status(200).json({ mensaje: 'Recarga completada exitosamente.', helado: heladoRecargado });
-        } catch (error) {
-            // Captura errores de validación si el nuevo stock viola una regla (ej. stock máximo)
-             if (error.name === 'ValidationError') {
-                return res.status(400).json({ 
-                    error: 'Error de validación al recargar el helado', 
-                    detalle: 'Compruebe los datos del producto.'
-                });
-            }
-            return res.status(500).json({ error: 'Error al recargar helados', detalle: 'No se pudo completar la operación.' });
-        }
-    }
 };
 
 export default heladoController;

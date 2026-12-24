@@ -7,7 +7,7 @@ import { sinHistorial } from './reglas-nota.js';
 
 // Crear una nueva nota
 export const Crear = async (req, res) => {
-    const { vendedor_id, catalogo, playa, clima, tipo = 'helados', turno = 'dia' } = req.body;
+    const { vendedor_id, catalogo, playa, tipo = 'helados', turno = 'dia' } = req.body;
     if (!tiposProducto.includes(tipo) || !turnos.includes(turno) || !Array.isArray(catalogo)) {
         return res.status(400).json({ error: 'Tipo, turno o catálogo inválido' });
     }
@@ -21,7 +21,7 @@ export const Crear = async (req, res) => {
         if (cantidad_inicial > 0) iniciales.push({ helado_id, cantidad_inicial });
     }
     if (!iniciales.length) return res.status(400).json({ error: 'Ingrese al menos una cantidad positiva' });
-    const nuevaNota = new Nota({ vendedor_id, catalogo: iniciales, playa, clima, tipo, turno,
+    const nuevaNota = new Nota({ vendedor_id, catalogo: iniciales, playa, tipo, turno,
         creador: req.user.id, claveAlta: req.recibo.clave });
     const confirmacion = await guardar(nuevaNota, req);
 
@@ -60,7 +60,7 @@ export const RecargarCatalogo = async (req, res) => {
 
 // Editar una nota activa
 export const EditarNotaActiva = async (req, res) => {
-    const { vendedor_id, playa, clima, catalogoNuevosDatos, correcciones = [] } = req.body;
+    const { vendedor_id, playa, catalogoNuevosDatos, correcciones = [] } = req.body;
 
     const nota = req.nota;
 
@@ -91,8 +91,6 @@ export const EditarNotaActiva = async (req, res) => {
     // Actualizar datos básicos
     nota.vendedor_id = vendedor_id || nota.vendedor_id;
     nota.playa = playa || nota.playa;
-    nota.clima = clima || nota.clima;
-
     if (catalogoNuevosDatos !== undefined) {
         if (!Array.isArray(catalogoNuevosDatos)) return res.status(400).json({ error: 'Catálogo inválido' });
         const fallo = await comprobarProductos(catalogoNuevosDatos.map(item => item?.helado_id), nota.tipo);

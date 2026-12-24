@@ -2,13 +2,15 @@
 
 B01 conserva su evidencia de 33 pruebas y tiene acreditaciones operativas pendientes en D01. Producto aprobó los cinco bloques de B02. La línea base cubre 22/22 casos. B02 quedó integrada. B03 llega a revisión de entrega hacia `dev` con la implementación de 2B.5 aprobada. Véase la [revisión final de B03](../reports/fase-2b-06-revision-final-b03.md). [Revisión final](../reports/fase-2a-revision-final-b02.md). P0 protege operación, acceso e integridad. RF-04 atraviesa las entregas. [Criterios de aceptación](../testing/estrategia-y-aceptacion.md) · [Decisiones](decisiones-pendientes.md)
 
-**B04 (24/12/2026):** implementado en `refactor/note-integrity` y verificado con dobles de persistencia. Pendiente de revisión y commit. Quedan fuera de esta verificación el ensayo con MongoDB (C04/C13) y la prueba móvil (C11). [Informe de cierre](../reports/fase-3-06-integracion-y-cierre-b04.md)
+**B04 (24/12/2026):** integrado en `dev` (`69301cd`) y verificado con dobles de persistencia. Incluye los turnos de B08 y los tipos de nota de B10, ambos absorbidos por B04. Quedan fuera de esta verificación el ensayo con MongoDB (C04/C13) y la prueba móvil (C11). [Informe de cierre](../reports/fase-3-06-integracion-y-cierre-b04.md)
 
-**B05 (24/12/2026):** implementado en `refactor/price-snapshots` y verificado con dobles de persistencia. Pendiente de revisión y commit; sin ensayo con MongoDB ni prueba móvil. [Informe](../reports/fase-3-07-integridad-precios-historicos.md)
+**B05 (24/12/2026):** integrado en `dev` (`3c6450e`) y verificado con dobles de persistencia. Pendientes: sin ensayo con MongoDB ni prueba móvil. [Informe](../reports/fase-3-07-integridad-precios-historicos.md)
 
 **B06 · fase 4 (24/12/2026):** completado e integrado en `dev` (`000507f`), con contratos conservados. Pendiente la prueba de arranque real. [Cierre](../reports/fase-4-02-cierre-backend-modular.md) · [Informe 4.1](../reports/fase-4-01-extraccion-lectura-nota-activa.md)
 
-**B07 · fase 5 (24/12/2026):** recuperación de los cuatro formularios implementada en `refactor/frontend-architecture`. Pendiente de revisión y commit; sin prueba en dispositivos (B11). [Informe](../reports/fase-5-01-recuperacion-formularios.md)
+**B07 · fase 5 (24/12/2026):** recuperación de los cuatro formularios integrada en `dev` (`b119592`). Pendiente: sin prueba en dispositivos (B11). [Informe](../reports/fase-5-01-recuperacion-formularios.md)
+
+**B09 · fase 6b (24/12/2026):** retiro del clima integrado en `dev` desde `refactor/remove-weather` y verificado con dobles de persistencia. Pendientes: revisión visual en navegador y celular (B11) y ensayo con MongoDB. [Informe](../reports/fase-6-01-retiro-clima.md)
 
 **Defecto registrado para otra etapa (R10):** `DetalleUsuario` intenta la baja en `/usuario/eliminar/:id`, ruta inexistente. La API declara `DELETE /api/usuario/:id`.
 

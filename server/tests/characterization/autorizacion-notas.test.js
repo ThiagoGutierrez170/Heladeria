@@ -37,7 +37,7 @@ test('D02 · una finalizada rechaza lectura activa, edición, recarga y segundo 
     const db = await preparar(t, { notas: [liquidacion()] });
     const antes = db.leer();
     for (const [metodo, ruta, body] of [
-        ['GET', '/activas/' + N], ['PUT', '/activas/' + N, { clima: 'lluvia' }],
+        ['GET', '/activas/' + N], ['PUT', '/activas/' + N, { playa: 'Evento' }],
         ['PUT', '/recargar/' + N, { recargas: { [H1]: 2 } }],
         ['PUT', '/activas/' + N + '/finalizar', { devoluciones: { [H1]: 1 } }],
     ]) {
@@ -80,14 +80,14 @@ test('D02 · detalle supervisor excluye costo y base aun cuando cambia el precio
     const db = await historia(t, { rol: 'supervisor', maestro: { ...producto, precioVenta: 7 } });
     const { codigo, datos } = await db.detalle('detalle-supervisor');
     assert.equal(codigo, 200);
-    assert.deepEqual(Object.keys(datos).sort(), ['clima', 'detallesVenta', 'fecha', 'playa', 'totalGeneralVenta', 'vendedor']);
+    assert.deepEqual(Object.keys(datos).sort(), ['detallesVenta', 'fecha', 'playa', 'totalGeneralVenta', 'vendedor']);
     assert.deepEqual(datos.detallesVenta, [{
         nombre: producto.nombre, imagen: producto.imagen, cantidadVendida: 8, subtotalVenta: 40,
     }]);
     assert.equal(datos.totalGeneralVenta, 40);
     // Del renglón, la base entrega al supervisor solo producto, vendidas y precio de venta.
     assert.deepEqual(db.consultas.find(c => c.op === 'nota').projection, Object.fromEntries(
-        ['vendedor_id', 'playa', 'clima', 'createdAt', 'totalVenta', 'catalogo.helado_id',
+        ['vendedor_id', 'playa', 'createdAt', 'totalVenta', 'catalogo.helado_id',
             'catalogo.nombre', 'catalogo.cantidad_vendida', 'catalogo.precioVenta'].map(campo => [campo, 1])));
 });
 

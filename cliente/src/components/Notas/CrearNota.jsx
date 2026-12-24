@@ -13,7 +13,6 @@ const CrearNota = () => {
     const [turno, setTurno] = useState('dia');
     const [vendedor, setVendedor] = useState('');
     const [playa, setPlaya] = useState('');
-    const [clima, setClima] = useState('');
     const [catalogo, setCatalogo] = useState([]);
     const [vendedores, setVendedores] = useState([]);
     const [errors, setErrors] = useState({});
@@ -23,7 +22,7 @@ const CrearNota = () => {
     const borrador = useBorrador({
         operacion: 'crear',
         datos: {
-            tipo, turno, vendedor, playa, clima,
+            tipo, turno, vendedor, playa,
             cantidades: Object.fromEntries(catalogo.filter(item => item.cantidad_inicial !== '')
                 .map(item => [item.helado_id, item.cantidad_inicial])),
         },
@@ -32,7 +31,6 @@ const CrearNota = () => {
             setTurno(d.turno);
             setVendedor(disponibles.current.vendedores.has(d.vendedor) ? d.vendedor : '');
             setPlaya(d.playa);
-            setClima(d.clima);
             setCatalogo(anterior => anterior.map(item => ({ ...item, cantidad_inicial: d.cantidades[item.helado_id] ?? '' })));
         },
     });
@@ -68,7 +66,7 @@ const CrearNota = () => {
                     vendedores: new Set(vendedorResponse.data.map(v => v._id)),
                     productos: new Set(heladosActivos.map(h => h.helado_id)),
                 };
-                acciones.iniciar({ tipo: 'helados', turno: 'dia', vendedor: '', playa: '', clima: '', cantidades: {} }, null,
+                acciones.iniciar({ tipo: 'helados', turno: 'dia', vendedor: '', playa: '', cantidades: {} }, null,
                     d => (!d.vendedor || disponibles.current.vendedores.has(d.vendedor))
                         && Object.keys(d.cantidades).every(id => disponibles.current.productos.has(id)));
             } catch (error) {
@@ -106,8 +104,7 @@ const CrearNota = () => {
         const newErrors = {};
         if (!vendedor) newErrors.vendedor = 'Seleccione un vendedor';
         if (!playa) newErrors.playa = 'Seleccione una playa';
-        if (!clima) newErrors.clima = 'Seleccione el clima';
-        
+
         // Convertimos los vacíos a 0 solo al momento de enviar
         const catalogoParaEnviar = compatibles.map(item => ({
             helado_id: item.helado_id,
@@ -128,7 +125,6 @@ const CrearNota = () => {
                     tipo, turno,
                     vendedor_id: vendedor,
                     playa,
-                    clima,
                     catalogo: catalogoParaEnviar,
                     estado: 'activo',
                 });
@@ -163,7 +159,7 @@ const CrearNota = () => {
             <form onSubmit={handleSubmit}>
                 <Grid container spacing={3}>
                     {/* Vendedor */}
-                    <Grid item xs={12} md={4}>
+                    <Grid item xs={12} md={6}>
                         <FormControl fullWidth error={!!errors.vendedor}>
                             <InputLabel>Vendedor</InputLabel>
                             <Select
@@ -182,7 +178,7 @@ const CrearNota = () => {
                     </Grid>
 
                     {/* Playa */}
-                    <Grid item xs={12} md={4}>
+                    <Grid item xs={12} md={6}>
                         <FormControl fullWidth error={!!errors.playa}>
                             <InputLabel>Playa</InputLabel>
                             <Select
@@ -198,29 +194,13 @@ const CrearNota = () => {
                         </FormControl>
                     </Grid>
 
-                    {/* Clima */}
-                    <Grid item xs={12} md={4}>
-                        <FormControl fullWidth error={!!errors.clima}>
-                            <InputLabel>Clima</InputLabel>
-                            <Select
-                                value={clima}
-                                label="Clima"
-                                onChange={(e) => setClima(e.target.value)}
-                            >
-                                {['soleado', 'despejado', 'nublado', 'lluvia', 'tormenta'].map((c) => (
-                                    <MenuItem key={c} value={c} sx={{ fontSize: '1.1rem', textTransform: 'capitalize' }}>{c}</MenuItem>
-                                ))}
-                            </Select>
-                            {errors.clima && <Typography variant="caption" color="error">{errors.clima}</Typography>}
-                        </FormControl>
-                    </Grid>
-                    <Grid item xs={12} md={4}>
+                    <Grid item xs={12} md={6}>
                         <TextField fullWidth select label="Tipo de nota" value={tipo} onChange={e => cambiarTipo(e.target.value)}>
                             <MenuItem value="helados">Helados</MenuItem>
                             <MenuItem value="golosinas">Golosinas</MenuItem>
                         </TextField>
                     </Grid>
-                    <Grid item xs={12} md={4}>
+                    <Grid item xs={12} md={6}>
                         <TextField fullWidth select label="Turno" value={turno} onChange={e => setTurno(e.target.value)}>
                             <MenuItem value="dia">Día</MenuItem>
                             <MenuItem value="noche">Noche</MenuItem>

@@ -104,14 +104,12 @@ const NotaActiva = () => {
                         <TableHead>
                             <TableRow sx={{ backgroundColor: '#f9f9f9' }}>
                                 <TableCell sx={{ fontWeight: 'bold', fontSize: '14px' }}>Playa</TableCell>
-                                <TableCell sx={{ fontWeight: 'bold', fontSize: '14px' }}>Clima</TableCell>
                                 <TableCell sx={{ fontWeight: 'bold', fontSize: '14px' }}>Vendedor</TableCell>
                             </TableRow>
                         </TableHead>
                         <TableBody>
                             <TableRow>
                                 <TableCell sx={{ fontSize: '13px' }}>{nota.playa}</TableCell>
-                                <TableCell sx={{ fontSize: '13px' }}>{nota.clima}</TableCell>
                                 <TableCell sx={{ fontSize: '13px' }}>
                                     {nota.vendedor_id ? `${nota.vendedor_id.nombre} ${nota.vendedor_id.apellido}` : '---'}
                                 </TableCell>

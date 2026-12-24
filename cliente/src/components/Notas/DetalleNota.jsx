@@ -28,7 +28,7 @@ const DetalleNota = () => {
                     const { 
                         detallesGanancias, 
                         gananciaMinima, gananciaBase, gananciaTotal, 
-                        vendedor_id, playa, clima, fecha 
+                        vendedor_id, playa, fecha
                     } = response.data;
 
                     setDetallesGanancias(detallesGanancias || []);
@@ -37,7 +37,7 @@ const DetalleNota = () => {
                         base: gananciaBase || 0, 
                         venta: gananciaTotal || 0 
                     });
-                    setNotaInfo({ vendedor: vendedor_id, playa, clima, fecha, revision: response.data.revision, recargas: response.data.recargas });
+                    setNotaInfo({ vendedor: vendedor_id, playa, fecha, revision: response.data.revision, recargas: response.data.recargas });
                 }
             } catch (error) {
                 console.error('Error cargando nota:', error);
@@ -92,7 +92,6 @@ const DetalleNota = () => {
                             <TableRow>
                                 <TableCell><strong>Vendedor</strong></TableCell>
                                 <TableCell><strong>Playa</strong></TableCell>
-                                <TableCell><strong>Clima</strong></TableCell>
                                 <TableCell><strong>Fecha</strong></TableCell>
                             </TableRow>
                         </TableHead>
@@ -100,7 +99,6 @@ const DetalleNota = () => {
                             <TableRow>
                                 <TableCell>{notaInfo.vendedor ? `${notaInfo.vendedor.nombre} ${notaInfo.vendedor.apellido || ''}` : 'N/A'}</TableCell>
                                 <TableCell>{notaInfo.playa}</TableCell>
-                                <TableCell>{notaInfo.clima}</TableCell>
                                 <TableCell>{notaInfo.fecha ? new Date(notaInfo.fecha).toLocaleDateString() : '-'}</TableCell>
                             </TableRow>
                         </TableBody>

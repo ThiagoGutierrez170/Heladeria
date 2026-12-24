@@ -12,7 +12,7 @@ import Swal from 'sweetalert2';
 // Solo los campos que el operador puede cambiar.
 function valoresEditables(nota, catalogo, recargas) {
     return {
-        vendedor: nota.vendedor, playa: nota.playa, clima: nota.clima, turno: nota.turno,
+        vendedor: nota.vendedor, playa: nota.playa, turno: nota.turno,
         iniciales: Object.fromEntries(catalogo.filter(item => item.cantidad_inicial !== '')
             .map(item => [item.helado_id, item.cantidad_inicial])),
         recargas: Object.fromEntries(recargas.flatMap(r => r.productos.map(p => [r._id + ':' + p.helado_id, p.cantidad]))),
@@ -26,7 +26,6 @@ const EditarNota = () => {
     const [loading, setLoading] = useState(true);
     const [nota, setNota] = useState({
         playa: '',
-        clima: '',
         vendedor: '',
         turno: '', tipo: '',
     });
@@ -36,15 +35,13 @@ const EditarNota = () => {
     const [recargas, setRecargas] = useState([]);
     
     const opcionesPlaya = ['San José', 'Mboi ka´e', 'San Isidro', 'Evento'];
-    const opcionesClima = ['soleado', 'despejado', 'nublado', 'lluvia', 'tormenta'];
-
     const disponibles = useRef({ vendedores: new Set(), productos: new Set() });
     const borrador = useBorrador({
         operacion: 'editar', id,
         datos: valoresEditables(nota, catalogoExtendido, recargas),
         aplicar: d => {
             const vendedor = disponibles.current.vendedores.has(d.vendedor) ? d.vendedor : '';
-            setNota(anterior => ({ ...anterior, vendedor, playa: d.playa, clima: d.clima, turno: d.turno }));
+            setNota(anterior => ({ ...anterior, vendedor, playa: d.playa, turno: d.turno }));
             setCatalogoExtendido(anterior => anterior.map(item => ({ ...item, cantidad_inicial: d.iniciales[item.helado_id] ?? '' })));
             setRecargas(anterior => anterior.map(r => ({ ...r, productos: r.productos.map(
                 p => ({ ...p, cantidad: d.recargas[r._id + ':' + p.helado_id] ?? p.cantidad })) })));
@@ -82,7 +79,6 @@ const EditarNota = () => {
 
                 const cabecera = {
                     playa: notaData.playa || '',
-                    clima: notaData.clima || '',
                     vendedor: vendedorValido,
                     revision: notaData.revision, turno: notaData.turno, tipo: notaData.tipo,
                 };
@@ -164,7 +160,7 @@ const EditarNota = () => {
     const handleSubmit = async (e) => {
         e.preventDefault();
 
-        if (!nota.playa || !nota.clima || !nota.vendedor) {
+        if (!nota.playa || !nota.vendedor) {
             Swal.fire('Atención', 'Por favor completa todos los datos generales.', 'warning');
             return;
         }
@@ -177,7 +173,6 @@ const EditarNota = () => {
         const payload = {
             vendedor_id: nota.vendedor,
             playa: nota.playa,
-            clima: nota.clima,
             turno: nota.turno,
             catalogoNuevosDatos: catalogoExtendido.map(item => ({
                 helado_id: item.helado_id,
@@ -240,16 +235,6 @@ const EditarNota = () => {
                             {opcionesPlaya.map((op) => <MenuItem key={op} value={op}>{op}</MenuItem>)}
                         </TextField>
 
-                        <TextField
-                            select
-                            label="Clima"
-                            name="clima"
-                            value={nota.clima}
-                            onChange={handleInputChange}
-                            fullWidth
-                        >
-                            {opcionesClima.map((op) => <MenuItem key={op} value={op}>{op}</MenuItem>)}
-                        </TextField>
                         <TextField fullWidth select label="Turno" name="turno" value={nota.turno} onChange={handleInputChange}>
                             <MenuItem value="dia">Día</MenuItem>
                             <MenuItem value="noche">Noche</MenuItem>

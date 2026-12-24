@@ -35,7 +35,6 @@ export const TraerFactura = async (req, res) => {
             gananciaTotalBase: nota.totalBase,
             vendedor: nota.vendedor_id ? { nombre: nota.vendedor_id.nombre, apellido: nota.vendedor_id.apellido } : null,
             playa: nota.playa,
-            clima: nota.clima,
             createdAt: nota.createdAt
         });
     } catch {
@@ -86,7 +85,6 @@ export const DetalleNota = async (req, res) => {
             gananciaTotal: nota.totalVenta,
             vendedor_id: nota.vendedor_id ? { nombre: nota.vendedor_id.nombre, apellido: nota.vendedor_id.apellido } : null,
             playa: nota.playa,
-            clima: nota.clima,
             fecha: nota.createdAt
         });
     } catch {
@@ -99,7 +97,7 @@ export const getDetalleNotaSupervisor = async (req, res) => {
     try {
         const { id } = req.params;
         const nota = await Nota.findOne({ _id: id, estado: 'finalizado' })
-            .select('vendedor_id playa clima createdAt totalVenta catalogo.helado_id catalogo.nombre catalogo.cantidad_vendida catalogo.precioVenta')
+            .select('vendedor_id playa createdAt totalVenta catalogo.helado_id catalogo.nombre catalogo.cantidad_vendida catalogo.precioVenta')
             .populate('vendedor_id', 'nombre apellido');
 
         if (!nota) return res.status(404).json({ error: "Nota no encontrada" });
@@ -116,7 +114,6 @@ export const getDetalleNotaSupervisor = async (req, res) => {
         res.json({
             vendedor: nota.vendedor_id,
             playa: nota.playa,
-            clima: nota.clima,
             fecha: nota.createdAt,
             detallesVenta,
             totalGeneralVenta: nota.totalVenta // Solo el total final de ventas

@@ -44,7 +44,6 @@ const DetalleNotaS = () => {
                     </Grid>
                     <Grid item xs={12} sm={6}>
                         <Typography><strong>Fecha:</strong> {new Date(datos.fecha).toLocaleDateString()}</Typography>
-                        <Typography><strong>Clima:</strong> {datos.clima}</Typography>
                     </Grid>
                 </Grid>
             </Paper>

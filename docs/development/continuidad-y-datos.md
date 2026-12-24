@@ -8,7 +8,7 @@ Hoy `catalogo[].helado_id` referencia `Helado`. El cierre guarda precio y subtot
 
 En v2 se omiten stock general y clima. La categoría del producto y el turno de la nota nacen en sus modelos. La base anterior conserva su historia por separado. Se elimina el trabajo de migrar notas antiguas, inferir categorías o turnos para su historial, preservar IDs entre bases o construir lectores v2 para documentos v1. Los consumidores de una misma entrega sí deben ser compatibles con su API y base.
 
-Cada nota v2 debe conservar vendedor, referencias de productos, cantidades e importes consultables aunque cambie el maestro. D05 define qué precios fijar en cada momento. Distinguir cero conocido de importe ausente. Probar listados, detalle general, supervisor y comprobante. En el ejemplo C03 se entregan 7 + 3 unidades y se devuelven 2. Las 8 vendidas liquidan costo 16, base 24 y venta 40. Un reenvío del cierre conserva ese único resultado.
+Cada nota v2 debe conservar vendedor, referencias de productos, cantidades e importes consultables aunque cambie el maestro. D05 fija los tres precios de cada renglón al finalizar; las activas usan los vigentes. Distinguir cero conocido de importe ausente. Probar listados, detalle general, supervisor y comprobante. En el ejemplo C03 se entregan 7 + 3 unidades y se devuelven 2. Las 8 vendidas liquidan costo 16, base 24 y venta 40. Un reenvío del cierre conserva ese único resultado.
 
 ### Datos maestros pendientes (D13)
 

@@ -2,8 +2,12 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { apertura, cantidades, G1, H1, H2, linea, N, nota, preparar, V } from './persistencia-notas.js';
 
-function esperado(helado_id, cantidad_inicial, recargas = [], cantidad_vendida = 0, precio = 0, subtotal = 0) {
-    return { helado_id, cantidad_inicial, recargas, cantidad_vendida, precio, subtotal };
+// Precios vigentes del maestro sintético. Un renglón activo no guarda ninguno.
+const A = { nombre: 'Producto A', costo: 2, precioBase: 3, precioVenta: 5 };
+const B = { nombre: 'Producto B', costo: 4, precioBase: 6, precioVenta: 9 };
+
+function esperado(helado_id, cantidad_inicial, recargas = [], cantidad_vendida = 0, precios = {}, subtotal = 0) {
+    return { helado_id, cantidad_inicial, recargas, cantidad_vendida, ...precios, subtotal };
 }
 
 function verificarNota(doc, id, estado, renglones, totales) {
@@ -101,7 +105,7 @@ test('T12 · incorporar un producto nuevo como primera entrega de 2', async t =>
 
 test('T13 · devolver 2 de las 10 entregadas y liquidar 8', async t => {
     const db = await preparar(t, { notas: [nota([linea(H1, 7, [3])])] });
-    await cerrar(db, N, { [H1]: 2 }, [esperado(H1, 7, [3], 8, 3, 24)], [16, 24, 40]);
+    await cerrar(db, N, { [H1]: 2 }, [esperado(H1, 7, [3], 8, A, 24)], [16, 24, 40]);
 });
 
 test('T13 · devolver 11 en un único renglón de 10 conserva la nota activa', async t => {
@@ -117,7 +121,7 @@ test('T13 · devolver 11 en un único renglón de 10 conserva la nota activa', a
 test('T22 · devolución total y nula en la misma liquidación', async t => {
     const db = await preparar(t, { notas: [nota([linea(H1, 4), linea(H2, 3)])] });
     await cerrar(db, N, { [H1]: 4, [H2]: 0 },
-        [esperado(H1, 4, [], 0, 3, 0), esperado(H2, 3, [], 3, 6, 18)], [12, 18, 27]);
+        [esperado(H1, 4, [], 0, A, 0), esperado(H2, 3, [], 3, B, 18)], [12, 18, 27]);
 });
 
 for (const rol of ['usuario', 'administrador']) {
@@ -137,7 +141,7 @@ for (const rol of ['usuario', 'administrador']) {
         assert.equal(datos.catalogo[0].helado_id._id, H1);
         assert.equal(datos.catalogo[0].cantidadTotal, 10);
         assert.deepEqual(db.leer(id), recargada);
-        await cerrar(db, id, { [H1]: 2 }, [esperado(H1, 7, [3], 8, 3, 24)], [16, 24, 40]);
+        await cerrar(db, id, { [H1]: 2 }, [esperado(H1, 7, [3], 8, A, 24)], [16, 24, 40]);
         const correccion = await db.pedir('PUT', '/finalizadas/' + id, { heladoId: H1, cantidadVendida: 5 });
         assert.equal(correccion.codigo, 200);
         assert.equal(db.leer(id).totalVenta, 25);
@@ -168,7 +172,7 @@ test('C08/C10 · ambos tipos y turnos comparten vendedor y lista; el turno admit
     assert.deepEqual(activas.datos.map(n => n.tipo).sort(), ['golosinas', 'golosinas', 'helados', 'helados']);
     for (const n of activas.datos) {
         const producto = n.catalogo[0].helado_id;
-        await cerrar(db, n._id, { [producto]: 2 }, [esperado(producto, 8, [2], 8, 3, 24)], [16, 24, 40]);
+        await cerrar(db, n._id, { [producto]: 2 }, [esperado(producto, 8, [2], 8, producto === G1 ? { ...A, nombre: 'Caramelo' } : A, 24)], [16, 24, 40]);
     }
 });
 

@@ -63,7 +63,7 @@ test('T15–T17 · tres vistas de la misma nota finalizada y factura tras cambia
         gananciaMinima: 16, gananciaBase: 24, gananciaTotal: 40,
         vendedor_id: persona, playa: 'Evento', clima: 'nublado', fecha,
     });
-    comprobarReferencia(db.consultas, 'Helado', H1, undefined);
+    comprobarReferencia(db.consultas, 'Helado', H1, { imagen: 1 });
     comprobarReferencia(db.consultas, 'Vendedor', V, { nombre: 1, apellido: 1 });
     const desdeSupervisor = db.consultas.length;
     const supervisor = await db.detalle('detalle-supervisor');
@@ -72,9 +72,9 @@ test('T15–T17 · tres vistas de la misma nota finalizada y factura tras cambia
     assert.deepEqual(cabecera, { vendedor: { _id: V, ...persona }, playa: 'Evento', clima: 'nublado', fecha, totalGeneralVenta: 40 });
     assert.equal(detallesVenta.length, 1);
     const { subtotalVenta, ...fila } = detallesVenta[0];
-    assert.equal(subtotalVenta, null);
+    assert.equal(subtotalVenta, 40);
     assert.deepEqual(fila, { nombre: producto.nombre, imagen: producto.imagen, cantidadVendida: 8 });
-    comprobarReferencia(db.consultas.slice(desdeSupervisor), 'Helado', H1, { nombre: 1, imagen: 1 });
+    comprobarReferencia(db.consultas.slice(desdeSupervisor), 'Helado', H1, { imagen: 1 });
     comprobarReferencia(db.consultas.slice(desdeSupervisor), 'Vendedor', V, { nombre: 1, apellido: 1 });
 
     for (const precioBase of [3, 11]) {
@@ -87,7 +87,7 @@ test('T15–T17 · tres vistas de la misma nota finalizada y factura tras cambia
                 cantidadTotal: 10, cantidadVendida: 8, gananciaBase: 24 }],
             gananciaTotalBase: 24, vendedor: persona, playa: 'Evento', clima: 'nublado', createdAt: fecha,
         });
-        comprobarReferencia(db.consultas.slice(desdeFactura), 'Helado', H1, { nombre: 1, precioBase: 1, imagen: 1 });
+        comprobarReferencia(db.consultas.slice(desdeFactura), 'Helado', H1, { imagen: 1 });
         comprobarReferencia(db.consultas.slice(desdeFactura), 'Vendedor', V, { nombre: 1, apellido: 1 });
     }
 });

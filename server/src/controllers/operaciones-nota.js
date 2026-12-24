@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import mongoose from 'mongoose';
 import Nota from '../models/nota.models.js';
+import { errorPrecios } from '../models/precios.js';
 
 const claveValida = clave => typeof clave === 'string' && /^[a-zA-Z0-9_-]{1,100}$/.test(clave);
 const conflicto = res => res.status(409).json({ error: 'La nota cambió. Vuelva a abrirla antes de confirmar.' });
@@ -45,6 +46,22 @@ export function entregadas(nota, item) {
     return item.cantidad_inicial + recargado(nota, item);
 }
 
+// Calcula subtotales y totales solo con las cantidades y los precios del renglón.
+export function liquidar(nota) {
+    let costo = 0;
+    let base = 0;
+    let venta = 0;
+    for (const item of nota.catalogo) {
+        item.subtotal = item.cantidad_vendida * item.precioBase;
+        costo += item.cantidad_vendida * item.costo;
+        base += item.subtotal;
+        venta += item.cantidad_vendida * item.precioVenta;
+    }
+    nota.totalCosto = costo;
+    nota.totalBase = base;
+    nota.totalVenta = venta;
+}
+
 export async function guardar(nota, req) {
     for (const item of nota.catalogo) {
         if (nota.estado === 'finalizado') {
@@ -54,6 +71,7 @@ export async function guardar(nota, req) {
                 || (item.cantidad_devuelta !== undefined && item.cantidad_devuelta !== total - vendidas)) {
                 throw new RangeError('Cantidades de cierre incoherentes');
             }
+            if (!item.nombre || errorPrecios(item)) throw new RangeError('Datos comerciales de cierre inválidos');
         }
         if (![item.cantidad_inicial, entregadas(nota, item)].every(n => Number.isSafeInteger(n) && n >= 0)) {
             throw new RangeError('Cantidad fuera de rango');
@@ -62,7 +80,7 @@ export async function guardar(nota, req) {
     if (!nota.recargas.every(r => r.productos.every(p => Number.isSafeInteger(p.cantidad) && p.cantidad >= 0))) {
         throw new RangeError('Cantidad fuera de rango');
     }
-    if (![nota.totalCosto, nota.totalBase, nota.totalVenta, ...nota.catalogo.map(i => i.subtotal)].every(Number.isFinite)) {
+    if (![nota.totalCosto, nota.totalBase, nota.totalVenta, ...nota.catalogo.map(i => i.subtotal)].every(Number.isSafeInteger)) {
         throw new RangeError('Importe fuera de rango');
     }
     nota.recibos.push(req.recibo);

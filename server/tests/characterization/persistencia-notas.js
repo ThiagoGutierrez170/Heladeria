@@ -124,14 +124,19 @@ export async function preparar(t, { rol = 'usuario', notas = [], preciosH1 = {} 
         [Helado, productos, ['nombre', 'imagen']],
     ]) {
         t.mock.method(Modelo.collection, 'find', ({ _id }, { projection }) => {
-            // Proyecciones admitidas: tipo (escrituras), factura y detalle activo o de supervisor.
-            const seleccionados = Modelo === Helado && projection.tipo ? ['tipo']
-                : Modelo === Helado && projection.precioBase ? ['nombre', 'precioBase', 'imagen'] : campos;
+            // Proyecciones admitidas, comparadas de forma exacta: tipo (escrituras), nombre y precios
+            // (cierre), imagen (factura y detalles finalizados) y nombre/imagen (activa y vendedor).
+            const precios = Modelo === Helado && Boolean(projection.costo);
+            const seleccionados = Modelo !== Helado ? campos : projection.tipo ? ['tipo']
+                : precios ? ['nombre', 'costo', 'precioBase', 'precioVenta']
+                    : projection.nombre ? campos : ['imagen'];
             assert.deepEqual(projection, Object.fromEntries(seleccionados.map(c => [c, 1])));
             const ids = _id.$in.map(String);
-            const seleccion = filas.filter(f => ids.includes(String(f._id))).map(f =>
-                Object.fromEntries(['_id', ...seleccionados].map(c => [c, f[c]])));
-            return { toArray: async () => copia(seleccion) };
+            return { toArray: async () => {
+                if (precios) for (const id of ids) await ganchos.leerHelado?.(id);
+                return copia(filas.filter(f => ids.includes(String(f._id))).map(f =>
+                    Object.fromEntries(['_id', ...seleccionados].map(c => [c, f[c]]))));
+            } };
         });
     }
     t.mock.method(Nota.collection, 'findOneAndDelete', async ({ _id, __v, estado }) => {
@@ -150,5 +155,15 @@ export async function preparar(t, { rol = 'usuario', notas = [], preciosH1 = {} 
         leer: (id = N) => guardados.has(id) ? copia(Nota.hydrate(guardados.get(id))) : null,
         todas: () => copia([...guardados.values()]),
         ganchos,
+        // Deja una referencia sin producto maestro.
+        borrar(id) {
+            productos.splice(productos.findIndex(p => String(p._id) === id), 1);
+            productosGuardados.delete(id);
+        },
+        // Modifica el catálogo maestro sintético, como lo haría una edición de producto.
+        maestro(id, cambios) {
+            productos.find(p => String(p._id) === id).set(cambios);
+            productosGuardados.set(id, { ...productosGuardados.get(id), ...cambios });
+        },
     };
 }

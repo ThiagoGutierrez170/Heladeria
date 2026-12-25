@@ -18,7 +18,7 @@ B01 conserva su evidencia de 33 pruebas y tiene acreditaciones operativas pendie
 
 | Aprobado por el responsable en desarrollo | Pendiente antes de producción |
 |---|---|
-| Carga de 15 productos y 20 vendedores en `Heladeria-dev` | Crear la base nueva, decidir su nombre y ajustar la restricción B01 (D11) |
+| Carga de 15 productos y 20 vendedores en `Heladeria-dev` | Crear `Gestion-Heladeros`, cargar `helados` y `vendedors` y verificar el primer arranque |
 | Vendedores sin edad ni contacto, con año de nacimiento opcional | Revisar dos cédulas dudosas y decidir usuarios iniciales (D13) |
 | Colores de acciones y selectores | Inventario real de despliegue y permisos (D01) |
 | Resumen de ventas y fecha de finalización | Ensayo de respaldo restaurado, corte y reversión (C12) |

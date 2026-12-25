@@ -9,7 +9,7 @@ B01 configura el destino y valida el arranque en `server/`. El backend carga dot
 | `NODE_ENV` | Agregar `development` en `server/.env`. | API: establecer `production`. |
 | `PORT` | Cambiar el antiguo 5000 a **8000** en el servidor. Si se omite en desarrollo usa 8000. Vite escucha exclusivamente en 5000 y reenvía `/api` a 8000. | API: usar el puerto válido inyectado por la plataforma y alinear el enrutamiento del servicio. Producción y pruebas requieren puerto explícito entre 1 y 65535. |
 | `MONGODB_URI` | Usar el nombre exacto en servidor. Si existe el antiguo `MONGO_URI`, trasladar manualmente la URI local autorizada a esta clave. | API: mantener la URI privada de la identidad productiva verificada. |
-| `MONGODB_DB_NAME` | Agregar exactamente `Heladeria-dev`. | API: configurar `Heladeria` solo tras confirmar el nombre real. Es el único nombre productivo admitido por esta revisión. |
+| `MONGODB_DB_NAME` | Agregar exactamente `Heladeria-dev`. | API: configurar exactamente `Gestion-Heladeros`. Es el único nombre productivo admitido; `Heladeria` se rechaza. |
 | `MONGODB_ALLOWED_HOSTS` | Agregar exclusivamente las semillas aprobadas de desarrollo. | API: agregar las semillas del inventario productivo validado. Un valor vacío impide el arranque. |
 | `JWT_SECRET` | Conservar o configurar la firma privada local, independiente de producción. | API: conservar la firma privada vigente. Rotarla invalida los JWT existentes. La transición a D03 requiere nuevo login para tokens antiguos incluso conservando la firma. Obligatoria en todos los modos. |
 | `CORS_ORIGINS` | Usar `http://localhost:5000` (predeterminado local). Si se usa otro origen como `http://127.0.0.1:5000`, incluirlo explícitamente. | API: listar orígenes HTTPS canónicos exactos de las SPA autorizadas, separados por coma, sin ruta ni barra final. |
@@ -41,6 +41,15 @@ Antes de promover, operación confirma D01, las raíces `server/` y `cliente/`, 
 
 ## Nueva base de producción (RF-08)
 
-La tabla describe el validador vigente. `server/config/environment.js` vincula desarrollo a `Heladeria-dev`, pruebas a `Heladeria-test` y producción a `Heladeria`. La decisión de estrenar base exige revisar después la restricción B01. `Heladeria-v2` es un candidato pendiente de D01/D11. Cambiar ahora solo la variable de nombre impediría el arranque con ese candidato.
+Decisión del responsable, 25/12/2026. `server/config/environment.js` vincula cada ambiente a una sola base:
 
-Antes del despliegue, aprobar el destino exacto y el cambio acotado del validador junto con sus pruebas futuras de rechazo de destinos cruzados. Conservar en esta revisión las 33 pruebas B01. Proponer identidad productiva nueva e independiente, archivo anterior con acceso restringido y credenciales separadas por ambiente. La configuración efectiva de Railway/producción y los privilegios exclusivos de desarrollo en Atlas siguen pendientes de acreditación por operación. [Corte y reversión](continuidad-y-datos.md)
+| Base | Uso |
+|---|---|
+| `Heladeria` | Producción anterior (V1). La versión nueva no arranca contra ella |
+| `Heladeria-dev` | Desarrollo |
+| `Heladeria-test` | Pruebas automáticas, con dobles |
+| `Gestion-Heladeros` | Producción V2 |
+
+El responsable crea `Gestion-Heladeros` en Atlas y [carga los maestros](carga-catalogo.md). La cuenta administradora y los índices se crean en el primer arranque de producción, sin scripts adicionales. No usar `NODE_ENV=production` en el equipo de desarrollo.
+
+Antes del despliegue, usar para la API publicada una identidad de Atlas con acceso solo a `Gestion-Heladeros`, sin que la de desarrollo acceda a ella. Mantener el archivo anterior con acceso restringido. La configuración efectiva de Railway/producción y los privilegios de cada identidad siguen pendientes de acreditación por operación. [Corte y reversión](continuidad-y-datos.md)

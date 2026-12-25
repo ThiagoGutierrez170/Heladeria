@@ -34,7 +34,6 @@ No se repitieron, por no haber cambios funcionales:
 | Verificación | Necesita |
 |---|---|
 | Importación y pruebas en `Heladeria-dev`, luego en producción V2 | Autorización del responsable |
-| Nombre de la base nueva y ajuste de la restricción B01 (D11) | Decisión; después, cambio de código autorizado |
 | Vendedores y usuarios iniciales (D13) | Decisión |
 | Puertos, orígenes, reenvío de rutas y variables reales (D01) | Inventario de la plataforma |
 | Permisos de las identidades de Atlas | Operación |
@@ -62,6 +61,14 @@ Pedidos y aprobados por el responsable el 25/12/2026.
 - Selectores seleccionados: Helados `#1976D2`, Golosinas `#2E7D32`, Día `#FBC02D` con texto oscuro y Noche `#374151`. Playa conserva el azul del tema. Sin seleccionar, fondo blanco.
 - Foco de teclado visible en botones y selectores; opciones deshabilitadas atenuadas.
 - Controles: cliente 90/90, build correcto, ESLint 46 (sin cambios). Colores y alto de los botones leídos en Edge con API simulada a 390 px, sin errores. Foco, hover y deshabilitado no se revisaron visualmente. Falta la revisión del responsable.
+
+## Base de producción V2
+
+Aprobado por el responsable el 25/12/2026. Sin commit.
+
+- `server/config/environment.js`: producción admite solo `Gestion-Heladeros`. Desarrollo y pruebas no cambian.
+- Pruebas: producción rechaza `Heladeria`, las bases de otros ambientes y variantes de mayúsculas, también en la URI; desarrollo y pruebas rechazan `Gestion-Heladeros`. Servidor 235/235, sin conexión a MongoDB.
+- El responsable crea la base y carga `helados` y `vendedors`. Administrador e índices en el primer arranque, sin scripts adicionales.
 
 ## Riesgos
 

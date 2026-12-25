@@ -222,7 +222,7 @@ Una tarea se considera lista para revisión cuando cumple criterios de aceptaci�
 
 - **Aprobado por el responsable tras probar en desarrollo:** carga del catálogo y los vendedores en `Heladeria-dev`, modelo de vendedores simplificado, colores de acciones y selectores, resumen de ventas y fecha de finalización.
 - **Controles automáticos:** servidor 234/234, cliente 96/96, diagnósticos 26/26 y build correcto. El lint mantiene 46 errores anteriores.
-- **Pendiente de producción:** base nueva y ajuste B01, usuarios iniciales, inventario de despliegue, respaldo, corte y reversión ensayados, sesiones V1 a V2, prueba en dispositivo, CI y monitoreo. Detalle en el [backlog](backlog-tecnico.md).
+- **Pendiente de producción:** crear y cargar `Gestion-Heladeros` (nombre ya admitido por B01), usuarios iniciales, inventario de despliegue, respaldo, corte y reversión ensayados, sesiones V1 a V2, prueba en dispositivo, CI y monitoreo. Detalle en el [backlog](backlog-tecnico.md).
 
 Los párrafos siguientes son el registro de revisiones anteriores.
 

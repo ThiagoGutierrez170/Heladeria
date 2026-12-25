@@ -12,7 +12,7 @@ const dev = {
     JWT_SECRET: 'firma-ficticia',
 };
 const prod = {
-    ...dev, NODE_ENV: 'production', MONGODB_DB_NAME: 'Heladeria', PORT: '65535',
+    ...dev, NODE_ENV: 'production', MONGODB_DB_NAME: 'Gestion-Heladeros', PORT: '65535',
     MONGODB_ALLOWED_HOSTS: 'prod.example.invalid', MONGODB_URI: 'mongodb+srv://prod.example.invalid/',
     CORS_ORIGINS: 'https://spa.example.invalid, https://segunda.example.invalid',
 };
@@ -73,9 +73,10 @@ for (const field of ['NODE_ENV', 'MONGODB_URI', 'MONGODB_DB_NAME', 'MONGODB_ALLO
 
 for (const [field, values, base = dev] of [
     ['NODE_ENV', ['staging', 'constructor']],
-    ['MONGODB_DB_NAME', ['Heladeria', 'heladeria-dev', 'Heladeria-test']],
-    ['MONGODB_DB_NAME', ['Heladeria-dev', 'Heladeria-test', 'otra'], prod],
-    ['MONGODB_DB_NAME', ['Heladeria-dev', 'Heladeria'], testing],
+    ['MONGODB_DB_NAME', ['Heladeria', 'heladeria-dev', 'Heladeria-test', 'Gestion-Heladeros']],
+    ['MONGODB_DB_NAME', ['Heladeria', 'Heladeria-dev', 'Heladeria-test', 'gestion-heladeros', 'otra'], prod],
+    ['MONGODB_URI', [prod.MONGODB_URI + 'Heladeria', prod.MONGODB_URI + 'Heladeria-dev'], prod],
+    ['MONGODB_DB_NAME', ['Heladeria-dev', 'Heladeria', 'Gestion-Heladeros'], testing],
     ['MONGODB_URI', [dev.MONGODB_URI + 'Heladeria', dev.MONGODB_URI + 'test', dev.MONGODB_URI + '?dbName=test',
         'https://ficticio.invalid', 'mongodb+srv://', 'mongodb+srv://localhost/']],
     ['MONGODB_ALLOWED_HOSTS', ['otro.example.invalid', '*', 'dev.example.invalid,']],

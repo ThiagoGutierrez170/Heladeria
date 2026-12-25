@@ -45,12 +45,12 @@ En el servicio **API** de Railway configurar las variables privadas directamente
 NODE_ENV=production
 PORT=18080
 MONGODB_URI=mongodb+srv://usuario_prod_ficticio:clave_ficticia@prod.example.invalid/?authSource=admin
-MONGODB_DB_NAME=Heladeria
+MONGODB_DB_NAME=Gestion-Heladeros
 MONGODB_ALLOWED_HOSTS=prod.example.invalid
 JWT_SECRET=firma_productiva_ficticia_sustituir
 CORS_ORIGINS=https://spa.example.invalid
 ```
 
-Confirmar la base productiva **antes del despliegue**. Si operación identifica un nombre distinto de `Heladeria`, detener la promoción y revisar el contrato. Omitir `DEV_DNS_SERVERS` en Railway. Mantener exactamente la configuración actual de `ADMIN_EMAIL`, `ADMIN_PASSWORD` y `ADMIN_USERNAME` hasta acordar con el responsable cómo preservar el acceso.
+La única base productiva admitida es `Gestion-Heladeros`; `Heladeria` pertenece a la versión anterior. Comprobar la variable **antes del despliegue**. Omitir `DEV_DNS_SERVERS` en Railway. Mantener exactamente la configuración actual de `ADMIN_EMAIL`, `ADMIN_PASSWORD` y `ADMIN_USERNAME` hasta acordar con el responsable cómo preservar el acceso.
 
 En pruebas, los objetos de fixture usan `NODE_ENV=test`, `MONGODB_DB_NAME=Heladeria-test`, un `PORT` válido, `MONGODB_URI`, `MONGODB_ALLOWED_HOSTS`, `JWT_SECRET` y `CORS_ORIGINS` sintéticos. DNS alternativo se omite. El comando unitario no requiere archivo de configuración. [Pruebas de configuración](../../../server/tests/environment.test.js)

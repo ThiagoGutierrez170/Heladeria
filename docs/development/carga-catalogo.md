@@ -24,14 +24,15 @@ Se conservan `_id`, `nombre`, `imagen`, `estado`, `costo`, `precioBase`, `precio
    ```
    Con un solo error no se genera la salida. Los precios no se ajustan: los decide el responsable, y las correcciones van en una copia, nunca en el original. Los avisos (imagen ausente, nombre repetido, campo descartado) se revisan y no bloquean.
 3. **Desarrollo:** importar `catalogo-v2.json` en `Heladeria-dev` → `helados`, con la opción de detener ante errores. La colección debe estar vacía; si tiene documentos, revisarlos antes y no borrarlos sin autorización. Probar lista, imágenes, precios, estados y notas.
-4. **Producción V2:** tras aprobar las pruebas y crear la base nueva, importar el mismo archivo en su colección `helados`.
+4. **Producción V2:** tras aprobar las pruebas y crear la base nueva, importar el mismo archivo en `Gestion-Heladeros` → `helados`.
 
 En cada importación, verificar que el total coincida con el que informó el conversor.
 
 ## Antes de la importación en producción
 
 - Si en `Heladeria` cambiaron productos o precios después del export, repetir los pasos 1 y 2 con nombres nuevos.
-- La base nueva necesita un nombre distinto de `Heladeria`, y la API actual solo admite ese nombre en producción ([ambientes](ambientes.md)). Decidir el nombre (D11) y autorizar el ajuste antes de desplegar.
+- La base de producción V2 es `Gestion-Heladeros` ([ambientes](ambientes.md)). El responsable la crea en Atlas con las colecciones `helados` y `vendedors`, vacías, e importa los JSON.
+- La cuenta administradora y los índices se crean en el primer arranque de producción.
 
 ## Vendedores
 
@@ -43,7 +44,7 @@ En cada importación, verificar que el total coincida con el que informó el con
 | `edad`, `contacto` | Se eliminan |
 | no existe | `anioNacimiento`, opcional. No se calcula desde la edad; se completa después en la aplicación |
 
-Mismos archivos y carpeta que el catálogo: `vendedores-original.json` (export de Compass de `Heladeria` → `vendedores`, sin editar) y `vendedores-v2.json`.
+Mismos archivos y carpeta que el catálogo: `vendedores-original.json` (export de Compass de `Heladeria` → `vendedors`, sin editar) y `vendedores-v2.json`.
 
 ```
 node server/scripts/preparar-vendedores.js "C:\Pagina Helados\catalogo\vendedores-original.json" "C:\Pagina Helados\catalogo\vendedores-v2.json"
@@ -51,4 +52,4 @@ node server/scripts/preparar-vendedores.js "C:\Pagina Helados\catalogo\vendedore
 
 Con un solo error (dato obligatorio ausente, `_id` o cédula repetidos) no se genera la salida. Las cédulas que difieren solo en puntos o espacios y los nombres repetidos generan un aviso para revisar.
 
-Importar primero en `Heladeria-dev` → `vendedores`, desplegada ya esta versión de la aplicación, y después en producción V2. La colección debe estar vacía; si tiene vendedores, revisarlos antes y no borrarlos sin autorización. Los `_id` conservados mantienen la relación con las notas que se creen en cada base.
+La colección se llama **`vendedors`** (así la nombra el modelo); en `vendedores` la aplicación no los vería. Importar primero en `Heladeria-dev` → `vendedors`, desplegada ya esta versión de la aplicación, y después en `Gestion-Heladeros` → `vendedors`. La colección debe estar vacía; si tiene vendedores, revisarlos antes y no borrarlos sin autorización. Los `_id` conservados mantienen la relación con las notas que se creen en cada base.

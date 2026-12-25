@@ -4,7 +4,7 @@ import mongoose from 'mongoose';
 const databases = new Map([
     ['development', 'Heladeria-dev'],
     ['test', 'Heladeria-test'],
-    ['production', 'Heladeria'],
+    ['production', 'Gestion-Heladeros'],
 ]);
 
 export class ConfigurationError extends Error {

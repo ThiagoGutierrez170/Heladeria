@@ -19,7 +19,7 @@ const InfoModal = ({ open, onClose, vendedor }) => {
                     ['Nombre', vendedor?.nombre],
                     ['Apellido', vendedor?.apellido],
                     ['C.I.', vendedor?.ci],
-                    ['Contacto', vendedor?.contacto],
+                    ['Año de nacimiento', vendedor?.anioNacimiento ?? 'Sin dato'],
                     ['Estado', vendedor?.estado ? 'Activo' : 'Inactivo'],
                 ], 200)}
             </DialogContent>

@@ -17,7 +17,7 @@ const err = error => ({ error });
 const conDetalle = error => ({ error, detalle: interno });
 
 const cuenta = { nombreUsuario: 'Ana', correo: 'ana@example.invalid', rol: 'usuario' };
-const vendedor = { nombre: 'Ada', apellido: 'Prueba', edad: 30, ci: 'V-1', contacto: 'c', estado: true };
+const vendedor = { nombre: 'Ada', apellido: 'Prueba', anioNacimiento: 1990, ci: 'V-1', estado: true };
 const precios = { costo: 1, precioBase: 2, precioVenta: 3 };
 const producto = { nombre: 'P', ...precios, tipo: 'helados', estado: true };
 const activa = { _id: ID, estado: 'activo', tipo: 'helados', turno: 'dia', playa: 'Evento',
@@ -49,11 +49,14 @@ const casos = [
     ['vendedor', 'GET', '/' + ID, {}, { Vendedor: { findOne: uno(null) } }, 404, err('Vendedor no encontrado')],
     ['vendedor', 'GET', '/' + ID, {}, { Vendedor: { findOne: fallo } }, 500, conDetalle('Error al obtener el vendedor')],
     ['vendedor', 'PUT', '/x', vendedor, {}, 400, err('ID de vendedor inválido')],
-    ...[['nombre', 'Nombre'], ['apellido', 'Apellido'], ['ci', 'CI'], ['edad', 'Edad'], ['estado', 'Estado']].map(([campo, visible]) =>
+    ...[['nombre', 'Nombre'], ['apellido', 'Apellido'], ['ci', 'CI'], ['estado', 'Estado']].map(([campo, visible]) =>
         ['vendedor', 'PUT', '/' + ID, { ...vendedor, [campo]: undefined }, {}, 400, err('El campo ' + visible + ' es obligatorio')]),
     ['vendedor', 'PUT', '/' + ID, { ...vendedor, estado: 'on' }, { Vendedor: { findOneAndUpdate: uno(null) } }, 404, err('Vendedor no encontrado en la base de datos')],
     ['vendedor', 'PUT', '/' + ID, vendedor, { Vendedor: { findOneAndUpdate: duplicado } }, 400, err('El número de CI ya está registrado por otro vendedor.')],
     ['vendedor', 'PUT', '/' + ID, vendedor, { Vendedor: { findOneAndUpdate: fallo } }, 500, conDetalle('Error interno al actualizar el vendedor')],
+    ...['1899', 1990.5, 3000, 'treinta'].flatMap(anioNacimiento => [['POST', '/'], ['PUT', '/' + ID]].map(([metodo, ruta]) =>
+        ['vendedor', metodo, ruta, { ...vendedor, anioNacimiento }, {}, 400,
+            err(`El año de nacimiento debe ser un año entre 1900 y ${new Date().getFullYear()}.`)])),
     ['vendedor', 'DELETE', '/x', {}, {}, 400, err('ID inválido')],
     ['vendedor', 'DELETE', '/' + ID, {}, { Nota: { findOne: uno(null) }, Vendedor: { findOneAndDelete: uno(null) } }, 404, err('Vendedor no encontrado')],
     ['vendedor', 'DELETE', '/' + ID, {}, { Nota: { findOne: fallo } }, 500, conDetalle('Error al eliminar el vendedor')],

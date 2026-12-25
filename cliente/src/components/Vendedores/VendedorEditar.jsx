@@ -11,9 +11,8 @@ const EditarVendedor = () => {
     const [vendedor, setVendedor] = useState({
         nombre: '',
         apellido: '',
-        edad: '',
+        anioNacimiento: '',
         ci: '',
-        contacto: '',
         estado: true
     });
     const [loading, setLoading] = useState(true);
@@ -65,7 +64,7 @@ const EditarVendedor = () => {
     if (error) return pagina(cabecera, falla('Error al cargar los datos del vendedor. Intente nuevamente.'));
 
     const campo = (name, label, extra) => (
-        <TextField fullWidth margin="dense" label={label} name={name} value={vendedor[name]} onChange={handleChange}
+        <TextField fullWidth margin="dense" label={label} name={name} value={vendedor[name] ?? ''} onChange={handleChange}
             required {...extra} />
     );
 
@@ -73,9 +72,11 @@ const EditarVendedor = () => {
         <Paper component="form" onSubmit={handleSubmit} sx={{ p: 2 }}>
             {campo('nombre', 'Nombre')}
             {campo('apellido', 'Apellido')}
-            {campo('edad', 'Edad', { type: 'number' })}
+            {campo('anioNacimiento', 'Año de nacimiento (opcional)', {
+                type: 'number', required: false,
+                inputProps: { inputMode: 'numeric', min: 1900, max: new Date().getFullYear() },
+            })}
             {campo('ci', 'C.I.')}
-            {campo('contacto', 'Contacto')}
             <FormControlLabel label={vendedor.estado ? 'Activo' : 'Inactivo'} sx={{ display: 'flex', my: 1 }}
                 control={<Checkbox checked={!!vendedor.estado} onChange={handleEstadoChange} name="estado" />} />
             <Button type="submit" variant="contained" fullWidth size="large">Actualizar</Button>

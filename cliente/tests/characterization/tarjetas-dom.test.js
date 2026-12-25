@@ -15,7 +15,7 @@ const botones = nombre => campos('button[aria-label="' + nombre + '"]');
 const buscar = (etiqueta, valor) => escribir(document.querySelector('input[aria-label="' + etiqueta + '"]'), valor);
 const producto = i => ({ _id: 'H' + i, nombre: 'Producto ' + String(i).padStart(2, '0'), tipo: 'helados', estado: true,
     imagen: '/f.png', costo: 1500, precioBase: 3500, precioVenta: 5000 });
-const vendedor = (i, nombre, estado = true) => ({ _id: 'V' + i, nombre, apellido: 'Prueba', edad: 30, ci: '1', contacto: '2', estado });
+const vendedor = (i, nombre, estado = true) => ({ _id: 'V' + i, nombre, apellido: 'Prueba', anioNacimiento: null, ci: '1', estado });
 
 test('B11 · tarjetas de productos: precios en guaraníes, búsqueda, paginación y detalle', async t => {
     celular(t);
@@ -64,7 +64,8 @@ test('B11 · tarjetas de vendedores: búsqueda, detalle, baja y edición', async
     await buscar('Buscar vendedor por nombre', 'wanda');
     assert.doesNotMatch(texto(), /Vera Prueba/);
     await clic(botones('Información')[0]);
-    assert.match(document.querySelector('[role="dialog"]').textContent, /Wanda.*Inactivo/);
+    assert.match(document.querySelector('[role="dialog"]').textContent, /Wanda.*Sin dato.*Inactivo/);
+    assert.doesNotMatch(document.querySelector('[role="dialog"]').textContent, /Contacto|Edad/);
     await clic(boton('Cerrar'));
     await clic(botones('Eliminar')[0]);
     await clic(document.querySelector('.swal2-confirm'));
@@ -87,6 +88,9 @@ test('B11 · desmarcar el estado desactiva al vendedor y marcarlo lo reactiva', 
     assert.equal(casilla.checked, true);
     await clic(casilla);
     await clic(boton('Actualizar'));
-    assert.equal(peticiones.find(p => p.clave === 'PUT /vendedor/V1').cuerpo.estado, false);
+    const enviado = peticiones.find(p => p.clave === 'PUT /vendedor/V1').cuerpo;
+    assert.equal(enviado.estado, false);
+    assert.equal('edad' in enviado || 'contacto' in enviado, false);
+    assert.equal(document.querySelector('input[name="anioNacimiento"]')?.required ?? false, false);
     await clic(document.querySelector('.swal2-confirm'));
 });

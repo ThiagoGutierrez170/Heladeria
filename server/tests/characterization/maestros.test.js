@@ -77,12 +77,13 @@ for (const rol of ['administrador', 'usuario']) {
         const pedir = await comoRol(t, rol);
         const almacen = altaYEdicion(t, Vendedor);
         const vendedor = {
-            _id: idPrincipal, nombre: 'Ada', apellido: 'Prueba', edad: 30,
-            ci: 'CI-PRUEBA-A', contacto: 'Contacto de prueba', estado: true,
+            _id: idPrincipal, nombre: 'Ada', apellido: 'Prueba',
+            ci: 'CI-PRUEBA-A', estado: true, edad: 30, contacto: 'Dato retirado',
         };
         const alta = await pedir(vendedores, 'POST', '/', vendedor);
         assert.equal(alta.codigo, 201);
         assert.equal(alta.datos._id, idPrincipal);
+        for (const retirado of ['edad', 'contacto', 'anioNacimiento']) assert.equal(retirado in alta.datos, false);
         const inactivo = { ...vendedor, _id: idSegundo, ci: 'CI-PRUEBA-B', estado: false };
         t.mock.method(Vendedor.collection, 'find', (filtro, opciones) => {
             assert.deepEqual(filtro, {});
@@ -103,6 +104,12 @@ for (const rol of ['administrador', 'usuario']) {
         assert.equal(edicion.datos._id, idPrincipal);
         assert.equal(edicion.datos.estado, false);
         assert.equal(almacen.porId(idPrincipal).estado, false);
+
+        const conAnio = await pedir(vendedores, 'PUT', '/' + idPrincipal, { ...vendedor, anioNacimiento: '1990' });
+        assert.equal(conAnio.codigo, 200);
+        assert.deepEqual([conAnio.datos.anioNacimiento, conAnio.datos.estado], [1990, true]);
+        const sinAnio = await pedir(vendedores, 'PUT', '/' + idPrincipal, { ...vendedor, anioNacimiento: '' });
+        assert.equal(sinAnio.datos.anioNacimiento, null);
     });
 
     for (const [maestro, referencia] of [['producto', 'catalogo.helado_id'], ['vendedor', 'vendedor_id']]) {

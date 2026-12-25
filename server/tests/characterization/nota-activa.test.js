@@ -98,7 +98,7 @@ test('T01 · un identificador válido ausente devuelve 404 sin consultar referen
 
 test('T02 · identidad, colecciones y serialización de los modelos de esta versión', async () => {
     const vendedor = new Vendedor({
-        _id: ids.vendedor, nombre: 'Ada', apellido: 'Prueba', edad: 30, ci: 'CI-PRUEBA',
+        _id: ids.vendedor, nombre: 'Ada', apellido: 'Prueba', ci: 'CI-PRUEBA',
     });
     const producto = new Helado({
         _id: ids.producto, nombre: 'Producto de prueba', imagen: '/fixture.png', estado: true,

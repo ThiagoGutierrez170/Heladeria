@@ -1,14 +1,16 @@
 import mongoose from 'mongoose';
-import Vendedor from './vendedor.models.js';
+import Vendedor, { errorAnioNacimiento } from './vendedor.models.js';
 import Nota from '../notas/nota.models.js';
 
 const vendedorController = {
     crearVendedor: async (req, res) => {
         try {
-            const { nombre, apellido, edad, ci, contacto, estado } = req.body;
-            if (!nombre || !apellido || !edad || !ci || !contacto || !estado) {
+            const { nombre, apellido, anioNacimiento, ci, estado } = req.body;
+            if (!nombre || !apellido || !ci || !estado) {
                 return res.status(400).json({ error: 'Faltan datos obligatorios' });
             }
+            const motivo = errorAnioNacimiento(anioNacimiento);
+            if (motivo) return res.status(400).json({ error: motivo });
             const nuevoVendedor = await Vendedor.create(req.body);
             return res.status(201).json(nuevoVendedor);
         } catch {
@@ -50,7 +52,7 @@ const vendedorController = {
             }
 
             // CAMBIO: Usamos 'let' para poder modificar 'estado' si viene como string "on"/"off"
-            let { nombre, apellido, edad, ci, contacto, estado } = req.body;
+            let { nombre, apellido, anioNacimiento, ci, estado } = req.body;
 
             // Corrección para checkbox HTML/React
             if (estado === 'on') estado = true;
@@ -59,24 +61,25 @@ const vendedorController = {
             if (!nombre) return res.status(400).json({ error: 'El campo Nombre es obligatorio' });
             if (!apellido) return res.status(400).json({ error: 'El campo Apellido es obligatorio' });
             if (!ci) return res.status(400).json({ error: 'El campo CI es obligatorio' });
-            
-            if (edad === undefined || edad === null || edad === '') {
-                return res.status(400).json({ error: 'El campo Edad es obligatorio' });
-            }
 
             if (estado === undefined || estado === null) {
                 return res.status(400).json({ error: 'El campo Estado es obligatorio' });
             }
 
+            const motivo = errorAnioNacimiento(anioNacimiento);
+            if (motivo) return res.status(400).json({ error: motivo });
+
             // Objeto limpio para actualizar
             const datosParaActualizar = {
                 nombre,
                 apellido,
-                edad,
                 ci,
-                contacto,
                 estado
             };
+            // Ausente: no se toca. Vacío: se borra el dato.
+            if (anioNacimiento !== undefined) {
+                datosParaActualizar.anioNacimiento = anioNacimiento === '' ? null : anioNacimiento;
+            }
 
             const vendedorActualizado = await Vendedor.findByIdAndUpdate(
                 id, 

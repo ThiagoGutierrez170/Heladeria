@@ -15,9 +15,8 @@ import { useNavigate } from 'react-router-dom';
 const VendedoresForm = () => {
     const [nombre, setNombre] = useState("");
     const [apellido, setApellido] = useState("");
-    const [edad, setEdad] = useState("");
+    const [anioNacimiento, setAnioNacimiento] = useState("");
     const [ci, setCi] = useState("");
-    const [contacto, setContacto] = useState("");
     const [estado, setEstado] = useState(true);
     const [errors, setErrors] = useState({});
     const [successMessage, setSuccessMessage] = useState("");
@@ -33,9 +32,11 @@ const VendedoresForm = () => {
 
         if (!nombre) newErrors.nombre = 'Por favor proporciona el nombre';
         if (!apellido) newErrors.apellido = 'Por favor proporciona el apellido';
-        if (!edad) newErrors.edad = 'Por favor proporciona la edad';
+        const anioActual = new Date().getFullYear();
+        if (anioNacimiento && !(Number.isInteger(Number(anioNacimiento)) && anioNacimiento >= 1900 && anioNacimiento <= anioActual)) {
+            newErrors.anioNacimiento = `Ingresa un año entre 1900 y ${anioActual}`;
+        }
         if (!ci) newErrors.ci = 'Por favor proporciona su número de cédula';
-        if (!contacto) newErrors.contacto = 'Por favor proporciona su contacto';
         if (!estado) newErrors.estado = 'Por favor proporciona el estado del vendedor';
 
         setErrors(newErrors);
@@ -43,7 +44,7 @@ const VendedoresForm = () => {
         if (Object.keys(newErrors).length === 0) {
             try {
                 const response = await api.post('/vendedor/', {
-                    nombre, apellido, edad, ci, contacto, estado,
+                    nombre, apellido, anioNacimiento, ci, estado,
                 });
 
                 Swal.fire({
@@ -55,9 +56,8 @@ const VendedoresForm = () => {
                 setSuccessMessage('Vendedor agregado exitosamente!');
                 setNombre("");
                 setApellido("");
-                setEdad("");
+                setAnioNacimiento("");
                 setCi("");
-                setContacto("");
                 setEstado(false);
             } catch (error) {
                 Swal.fire({
@@ -80,9 +80,9 @@ const VendedoresForm = () => {
         <Paper component="form" onSubmit={handleSubmit} sx={{ p: 2 }}>
             {campo('nombre', 'Nombre', nombre, setNombre)}
             {campo('apellido', 'Apellido', apellido, setApellido)}
-            {campo('edad', 'Edad', edad, setEdad, { type: 'number' })}
+            {campo('anioNacimiento', 'Año de nacimiento (opcional)', anioNacimiento, setAnioNacimiento,
+                { type: 'number', inputProps: { inputMode: 'numeric' } })}
             {campo('ci', 'Cédula de Identificación', ci, setCi)}
-            {campo('contacto', 'Contacto', contacto, setContacto)}
             <FormControlLabel label="Estado" sx={{ display: 'flex', my: 1 }}
                 control={<Checkbox checked={estado} onChange={(e) => setEstado(e.target.checked)} />} />
             <Button type="submit" variant="contained" fullWidth size="large">Agregar</Button>

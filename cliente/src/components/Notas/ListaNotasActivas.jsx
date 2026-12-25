@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import api from '../../utils/api';
 import { Box, Button, MenuItem, Paper, TextField, Typography } from '@mui/material';
 import Add from '@mui/icons-material/Add';
-import { cargando, falla, pagina, vacio } from '../ui/vistas';
+import { cargando, distintivoTurno, falla, pagina, vacio } from '../ui/vistas';
 
 const ListaNotasActivas = () => {
     const [notas, setNotas] = useState([]);
@@ -62,6 +62,7 @@ const ListaNotasActivas = () => {
                                 : 'Sin vendedor asignado'}
                         </Typography>
                         <Typography color="text.secondary">{nota.playa}</Typography>
+                        {distintivoTurno(nota.turno)}
                     </Box>
                     <Button variant="outlined" onClick={() => handleVerDetalle(nota._id)} sx={{ flex: '1 0 auto' }}>
                         Ver Detalle

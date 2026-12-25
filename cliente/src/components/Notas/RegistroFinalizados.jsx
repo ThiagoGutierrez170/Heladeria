@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../utils/api';
 import { Box, Button, Pagination, Paper, Typography } from '@mui/material';
-import { cargando, datos, falla, filtrosHistorial, pagina, totales, vacio } from '../ui/vistas';
+import { cargando, datos, distintivoTurno, falla, filtrosHistorial, pagina, totales, vacio } from '../ui/vistas';
 
 const RegistroFinalizados = () => {
     const [notas, setNotas] = useState([]);
@@ -92,7 +92,7 @@ const RegistroFinalizados = () => {
                 {nota.vendedor_id?.nombre} {nota.vendedor_id?.apellido}
             </Typography>
             {datos([
-                ['Playa', nota.playa],
+                ['Playa', <>{nota.playa}<Box>{distintivoTurno(nota.turno)}</Box></>],
                 ['Fecha', new Date(nota.createdAt).toLocaleDateString()],
             ], 90)}
             {totales([['Ganancia Base', formatearGs(nota.totalBase || nota.gananciaBaseTotal) + ' Gs']])}

@@ -94,3 +94,29 @@ test('B11 · desmarcar el estado desactiva al vendedor y marcarlo lo reactiva', 
     assert.equal(document.querySelector('input[name="anioNacimiento"]')?.required ?? false, false);
     await clic(document.querySelector('.swal2-confirm'));
 });
+
+test('las tarjetas muestran el turno registrado en cada nota activa', async t => {
+    const nota = (_id, turno) => ({ _id, turno, playa: 'Evento', vendedor_id: { nombre: 'Vera', apellido: _id } });
+    await montar(t, { inicio: '/notas-activas', respuestas: {
+        'GET /nota/activas': [nota('N1', 'dia'), nota('N2', 'noche'), nota('N3')],
+    } });
+    const turnos = campos('[data-turno]');
+    assert.deepEqual(turnos.map(e => [e.dataset.turno, e.textContent]), [['dia', 'Día'], ['noche', 'Noche']]);
+    assert.ok(turnos.every(e => e.querySelector('svg')));
+});
+
+for (const [inicio, rol, ruta_] of [
+    ['/registro-finalizados', 'usuario', '/nota/finalizadas'],
+    ['/S-registro-finalizados', 'supervisor', '/nota/finalizadas/supervisor'],
+]) {
+    test('las tarjetas finalizadas muestran el turno cuando llega: ' + rol, async t => {
+        celular(t);
+        const respuestas = new Proxy({}, {
+            getOwnPropertyDescriptor: (_, clave) => clave.startsWith('GET ' + ruta_) ? { configurable: true, enumerable: true } : undefined,
+            get: () => ({ totalPages: 1, notas: [{ _id: 'F1', turno: 'noche', playa: 'Evento', createdAt: '2026-12-25T12:00:00Z',
+                vendedor_id: { nombre: 'Vera', apellido: 'Prueba' } }] }),
+        });
+        await montar(t, { inicio, rol, respuestas });
+        assert.deepEqual(campos('[data-turno]').map(e => e.textContent), ['Noche']);
+    });
+}

@@ -1,12 +1,14 @@
 // Piezas visuales compartidas. Son funciones de vista (se llaman, no se montan como <Componente />):
 // no tienen estado y así no agregan comprobación de propiedades entre componentes.
 import {
-    Box, Button, CircularProgress, IconButton, InputBase, MenuItem, Paper, TextField, ToggleButton, ToggleButtonGroup,
+    Box, Button, Chip, CircularProgress, IconButton, InputBase, MenuItem, Paper, TextField, ToggleButton, ToggleButtonGroup,
     Typography,
 } from '@mui/material';
 import ArrowBack from '@mui/icons-material/ArrowBack';
 import Add from '@mui/icons-material/Add';
 import Remove from '@mui/icons-material/Remove';
+import WbSunny from '@mui/icons-material/WbSunny';
+import DarkMode from '@mui/icons-material/DarkMode';
 
 // Tamaño de texto dentro de un área que se descarga como PNG: en pantalla crece con la ampliación
 // de texto; en la imagen, de ancho fijo, se usa el mismo tamaño en píxeles para que no se recorte.
@@ -185,6 +187,19 @@ export function listaTarjetas(titulo, tarjetas, columnas = 2) {
             </Box>
         </Box>
     );
+}
+
+const turnos = {
+    dia: ['Día', WbSunny, '#fef3c7', '#111827'],
+    noche: ['Noche', DarkMode, '#374151', '#ffffff'],
+};
+
+// Distintivo del turno registrado en la nota. Sin ese dato no muestra nada.
+export function distintivoTurno(turno) {
+    if (!turnos[turno]) return null;
+    const [texto, Icono, fondo, color] = turnos[turno];
+    return <Chip data-turno={turno} icon={<Icono />} label={texto}
+        sx={{ bgcolor: fondo, color, '& .MuiChip-icon': { color: 'inherit' } }} />;
 }
 
 // Colores de las acciones de una nota (los de V1). El naranja es más oscuro para leerse con texto blanco.

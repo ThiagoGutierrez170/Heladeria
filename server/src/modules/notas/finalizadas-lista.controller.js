@@ -45,6 +45,7 @@ export const ListaNotasFinalizada = async (req, res) => {
                 _id: nota._id,
                 vendedor_id: nota.vendedor_id,
                 playa: nota.playa,
+                turno: nota.turno,
                 createdAt: nota.createdAt,
                 gananciaBaseTotal: nota.totalBase,
             };
@@ -86,7 +87,7 @@ export const ListaNotasSupervisor = async (req, res) => {
         }
 
         const notasFinalizadas = await Nota.find(query)
-            .select('vendedor_id playa createdAt totalVenta')
+            .select('vendedor_id playa turno createdAt totalVenta')
             .populate('vendedor_id', 'nombre apellido')
             .sort({ createdAt: -1 })
             .skip(skip)
@@ -98,6 +99,7 @@ export const ListaNotasSupervisor = async (req, res) => {
             _id: nota._id,
             vendedor_id: nota.vendedor_id, // Para que el frontend acceda a nombre/apellido
             playa: nota.playa,
+            turno: nota.turno,
             createdAt: nota.createdAt,
             recaudacionTotal: nota.totalVenta
         }));

@@ -22,7 +22,7 @@ for (const supervisor of [false, true]) {
             assert.equal(codigo, 200);
             assert.deepEqual(datos, {
                 notas: filas.map(n => ({
-                    _id: n._id, vendedor_id: { _id: V, ...persona }, playa: 'Evento', createdAt: n.createdAt,
+                    _id: n._id, vendedor_id: { _id: V, ...persona }, playa: 'Evento', turno: n.turno, createdAt: n.createdAt,
                     ...(supervisor ? { recaudacionTotal: 40 } : { gananciaBaseTotal: 24 }),
                 })),
                 totalRecords: 3, totalPages: 2, currentPage: i + 1,

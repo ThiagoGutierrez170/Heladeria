@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../../utils/api';
 import { Box, Button, Pagination, Paper, Typography } from '@mui/material';
-import { cargando, datos, falla, totales, filtrosHistorial, pagina, vacio } from '../../ui/vistas';
+import { cargando, datos, distintivoTurno, falla, totales, filtrosHistorial, pagina, vacio } from '../../ui/vistas';
 
 const Registrofinalizados = () => {
     const [notas, setNotas] = useState([]);
@@ -87,7 +87,7 @@ const Registrofinalizados = () => {
             <Typography variant="h6" component="p" sx={{ overflowWrap: 'anywhere', mb: 0.5 }}>
                 {nota.vendedor_id?.nombre} {nota.vendedor_id?.apellido}
             </Typography>
-            {datos([['Playa', nota.playa]])}
+            {datos([['Playa', <>{nota.playa}<Box>{distintivoTurno(nota.turno)}</Box></>]])}
             {totales([['Total Recaudado', formatearGs(nota.recaudacionTotal) + ' Gs']])}
             <Button fullWidth variant="contained" sx={{ mt: 1 }} onClick={() => navigate(`/S-detalle-nota/${nota._id}`)}>
                 Ver Detalle

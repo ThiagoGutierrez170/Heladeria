@@ -68,6 +68,8 @@ const NotaSchema = new Schema({
         enum: ['activo', 'finalizado'],  // Valores permitidos
         default: 'activo'  // Por defecto el estado es "activo"
     },
+    // La fija el servidor al finalizar; las correcciones posteriores no la cambian.
+    fechaFinalizacion: Date,
     playa: {
         type: String,
         enum: ['San José', 'Mboi ka´e', 'San Isidro', 'Evento'],  // Valores permitidos para la playa

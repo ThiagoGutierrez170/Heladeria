@@ -23,6 +23,7 @@ import PeopleIcon from '@mui/icons-material/People'; // Icono para Vendedores
 import NoteIcon from '@mui/icons-material/Note'; // Icono para Notas
 import PersonIcon from '@mui/icons-material/Person'; // Icono para Usuarios
 import AssignmentIcon from '@mui/icons-material/Assignment'; // Icono para Registro de Notas
+import BarChartIcon from '@mui/icons-material/BarChart'; // Icono para Resumen de ventas
 import { iniciarCierre } from '../../utils/useSesion';
 
 const Navbar = ({ usuarioRol }) => {
@@ -36,6 +37,7 @@ const Navbar = ({ usuarioRol }) => {
         gestion && ['/vendedores', 'Vendedores', PeopleIcon],
         gestion && ['/notas-activas', 'Notas Activas', NoteIcon],
         gestion && ['/registro-finalizados', 'Notas Finalizadas', AssignmentIcon],
+        gestion && ['/resumen-ventas', 'Resumen de ventas', BarChartIcon],
         (usuarioRol === 'supervisor' || usuarioRol === 'administrador')
             && ['/S-registro-finalizados', 'Notas Finalizadas (Sup)', AssignmentIcon],
         usuarioRol === 'administrador' && ['/usuarios', 'Usuarios', PersonIcon],

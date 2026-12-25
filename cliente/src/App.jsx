@@ -35,6 +35,7 @@ import EditarHelado from './components/Helados/EditarHelado';
 import ListaVendedores from './components/Vendedores/VendedoresList';
 import Home from './components/Home/Home.jsx';
 import EditarFinalizado from './components/Notas/EditarFinalizado.jsx';
+import ResumenVentas from './components/Ventas/ResumenVentas';
 
 const App = () => {
   const { token, rol: usuarioRol, cerrando, error, reintentar } = useSesion();
@@ -104,6 +105,7 @@ const App = () => {
             <Route path="/agregar-helado" element={<CrearHelado />} />
             <Route path="/helados" element={<ListaHelados usuarioRol={usuarioRol} />} />
             <Route path="/editar-helado/:id" element={<EditarHelado />} />
+            <Route path="/resumen-ventas" element={<ResumenVentas />} />
 
         </Route>
 

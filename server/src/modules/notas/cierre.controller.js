@@ -45,6 +45,7 @@ export const FinalizarNota = async (req, res) => {
 
     // Cambia el estado de la nota a 'finalizado'
     nota.estado = 'finalizado';
+    nota.fechaFinalizacion = new Date();
     const confirmacion = await guardar(nota, req);
 
     res.status(200).json({ message: 'Nota finalizada correctamente', confirmacion });

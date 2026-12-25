@@ -8,6 +8,7 @@ import heladoRouter from './modules/productos/helado.routes.js';
 import notaRouter from './modules/notas/nota.routes.js';
 import sesionesRouter from './modules/auth/sesiones.routes.js';
 import usuarioRouter from './modules/usuarios/usuario.routes.js';
+import ventasRouter from './modules/ventas/ventas.routes.js';
 
 export default function crearApp(origins) {
     const app = express();
@@ -21,5 +22,6 @@ export default function crearApp(origins) {
     app.use('/api/nota', notaRouter);
     app.use('/api/sesiones', sesionesRouter);
     app.use('/api/usuario', usuarioRouter);
+    app.use('/api/ventas', ventasRouter);
     return app;
 }

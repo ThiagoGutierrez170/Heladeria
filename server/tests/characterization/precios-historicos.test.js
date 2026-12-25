@@ -99,6 +99,18 @@ test('B05 · las activas no fijan precios: todas cierran con los vigentes, con r
     assert.deepEqual(totales(b), [8, 34, 45]);
 });
 
+test('el cierre registra la fecha de finalización y la corrección la conserva', async t => {
+    const db = await preparar(t, { rol: 'administrador', notas: [nueva()] });
+    assert.equal('fechaFinalizacion' in db.leer(), false);
+    const antes = Date.now();
+    const falsa = '2020-01-01T00:00:00.000Z';
+    assert.equal((await db.pedir('PUT', '/activas/' + N + '/finalizar', { devoluciones: {}, fechaFinalizacion: falsa })).codigo, 200);
+    const cierre = db.leer().fechaFinalizacion;
+    assert.ok(Date.parse(cierre) >= antes && Date.parse(cierre) <= Date.now());
+    assert.equal((await corregir(db, 3)).codigo, 200);
+    assert.equal(db.leer().fechaFinalizacion, cierre);
+});
+
 test('B05 · tras el cierre, correcciones y consultas ignoran el maestro', async t => {
     const db = await preparar(t, { rol: 'administrador', notas: [nota([linea(H1, 8), linea(H2, 3)])] });
     assert.equal((await cerrar(db, { [H1]: 2 })).codigo, 200);

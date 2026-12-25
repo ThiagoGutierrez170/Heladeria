@@ -187,8 +187,39 @@ export function listaTarjetas(titulo, tarjetas, columnas = 2) {
     );
 }
 
+// Colores de las acciones de una nota (los de V1). El naranja es más oscuro para leerse con texto blanco.
+export const colorAccion = {
+    editar: { color: 'primary' },
+    recargar: { color: 'secondary' },
+    imagen: { sx: { bgcolor: '#c2410c', color: '#ffffff', '&:hover': { bgcolor: '#9a3412' } } },
+    eliminar: { color: 'error' },
+    finalizar: { color: 'success' },
+};
+
+// Fondo, fondo al pasar el cursor y texto de las opciones que se identifican por color.
+const colorOpcion = {
+    helados: ['#1976d2', '#1565c0', '#ffffff'],
+    golosinas: ['#2e7d32', '#1b5e20', '#ffffff'],
+    dia: ['#fbc02d', '#f9a825', '#111827'],
+    noche: ['#374151', '#1f2937', '#ffffff'],
+    // Indicadores del resumen de ventas.
+    ventas: ['#1976d2', '#1565c0', '#ffffff'],
+    ingresoBruto: ['#9c27b0', '#7b1fa2', '#ffffff'],
+    gananciaNegocio: ['#2e7d32', '#1b5e20', '#ffffff'],
+};
+
+function estiloOpcion(valor) {
+    if (!colorOpcion[valor]) return undefined;
+    const [fondo, encima, color] = colorOpcion[valor];
+    return {
+        '&.Mui-selected': { backgroundColor: fondo, color },
+        '&.Mui-selected:hover': { backgroundColor: encima, color },
+    };
+}
+
 // Grupo de opciones visibles para elegir una. `data-valor` expone la selección del grupo.
-export function opciones({ titulo, valor, cambiar, lista, columnas, error }) {
+// `minimo` (rem) reparte las opciones según el ancho, en lugar de un número fijo de columnas.
+export function opciones({ titulo, valor, cambiar, lista, columnas, minimo, error }) {
     return (
         <Box>
             <Typography variant="subtitle2" color={error ? 'error' : 'text.secondary'} sx={{ mb: 0.5 }}>{titulo}</Typography>
@@ -196,13 +227,15 @@ export function opciones({ titulo, valor, cambiar, lista, columnas, error }) {
                 aria-invalid={error ? true : undefined}
                 onChange={(_, nuevo) => nuevo && cambiar(nuevo)}
                 sx={{
-                    display: 'grid', gridTemplateColumns: `repeat(${columnas}, minmax(0,1fr))`, gap: 0.75,
+                    display: 'grid', gridTemplateColumns: minimo ? `repeat(auto-fit, minmax(min(100%, ${minimo}rem), 1fr))`
+                        : `repeat(${columnas}, minmax(0,1fr))`,
+                    gap: 0.75,
                     '& .MuiToggleButton-root': {
                         border: '1px solid !important', borderColor: (error ? '#d32f2f' : '#6b7280') + ' !important',
                         borderRadius: '10px !important', margin: '0 !important',
                     },
                 }}>
-                {lista.map(([v, texto]) => <ToggleButton key={v} value={v}>{texto}</ToggleButton>)}
+                {lista.map(([v, texto]) => <ToggleButton key={v} value={v} sx={estiloOpcion(v)}>{texto}</ToggleButton>)}
             </ToggleButtonGroup>
             {error && <Typography variant="caption" color="error" display="block">{error}</Typography>}
         </Box>

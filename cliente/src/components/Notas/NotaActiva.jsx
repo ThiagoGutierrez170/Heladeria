@@ -4,7 +4,7 @@ import api from '../../utils/api';
 import {
     Box, Button, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography
 } from '@mui/material';
-import { cargando, conAnchoDeImagen, falla, letra, miniatura, pagina, tablaAdaptable } from '../ui/vistas';
+import { cargando, conAnchoDeImagen, falla, letra, miniatura, pagina, tablaAdaptable, colorAccion } from '../ui/vistas';
 import Swal from 'sweetalert2';
 import { toPng } from 'html-to-image';
 import HistorialRecargas from './HistorialRecargas';
@@ -93,7 +93,7 @@ const NotaActiva = () => {
     }
 
     const boton = (texto, accion, extra) => (
-        <Button fullWidth variant="outlined" onClick={accion} {...extra}>{texto}</Button>
+        <Button fullWidth variant="contained" onClick={accion} {...extra}>{texto}</Button>
     );
 
     return pagina(cabecera,
@@ -168,11 +168,11 @@ const NotaActiva = () => {
 
             {/* Botones de acciones (Fuera del área de captura) */}
             <Box display="grid" gridTemplateColumns="repeat(2, minmax(0,1fr))" gap={1} mt={2}>
-                {boton('Recargar', handleRecargarCatalogo, { variant: 'contained' })}
-                {boton('Finalizar', handleFinalizarNota, { variant: 'contained', color: 'success' })}
-                {boton('Editar', handleEditar)}
-                {boton('Imagen', handleDescargarImagen)}
-                {boton('Eliminar', handleEliminar, { color: 'error', sx: { gridColumn: '1 / -1', mt: 1 } })}
+                {boton('Recargar', handleRecargarCatalogo, colorAccion.recargar)}
+                {boton('Finalizar', handleFinalizarNota, colorAccion.finalizar)}
+                {boton('Editar', handleEditar, colorAccion.editar)}
+                {boton('Imagen', handleDescargarImagen, colorAccion.imagen)}
+                {boton('Eliminar', handleEliminar, { ...colorAccion.eliminar, sx: { gridColumn: '1 / -1', mt: 1 } })}
             </Box>
         </>);
 };

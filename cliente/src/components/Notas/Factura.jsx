@@ -4,7 +4,7 @@ import api from '../../utils/api';
 import {
     Box, Button, Grid, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography
 } from '@mui/material';
-import { cargando, conAnchoDeImagen, falla, letra, miniatura, pagina, tablaAdaptable } from '../ui/vistas';
+import { cargando, conAnchoDeImagen, falla, letra, miniatura, pagina, tablaAdaptable, colorAccion } from '../ui/vistas';
 import Swal from 'sweetalert2';
 import { toPng } from 'html-to-image';
 
@@ -99,7 +99,8 @@ const Factura = () => {
     return pagina({ titulo: 'Factura', volver: () => navigate('/registro-finalizados'), ancho: 640 },
         <>
             <Button variant="contained" fullWidth onClick={handleDescargarImagen}
-                disabled={generando || !notaInfo} sx={{ mb: 1.5 }}>
+                disabled={generando || !notaInfo} sx={{ mb: 1.5, ...colorAccion.imagen.sx,
+                    '&.Mui-disabled': { bgcolor: 'action.disabledBackground', color: 'action.disabled' } }}>
                 {generando ? 'Generando factura…' : 'Descargar Imagen'}
             </Button>
             {!notaInfo && (falloCarga

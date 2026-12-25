@@ -4,7 +4,7 @@ import api from '../../utils/api';
 import Swal from 'sweetalert2';
 import HistorialRecargas from './HistorialRecargas';
 import { Box, Button, Paper, Typography } from '@mui/material';
-import { cargando, datos, falla, listaTarjetas, miniatura, pagina, totales as importes, vacio } from '../ui/vistas';
+import { cargando, datos, falla, listaTarjetas, miniatura, pagina, totales as importes, vacio, colorAccion } from '../ui/vistas';
 
 const DetalleNota = () => {
     const { id } = useParams();
@@ -101,7 +101,7 @@ const DetalleNota = () => {
 
     return pagina({
         ...cabecera,
-        acciones: <Button variant="outlined" onClick={() => navigate(`/editar-finalizado/${id}`)}>Editar Nota</Button>,
+        acciones: <Button variant="contained" {...colorAccion.editar} onClick={() => navigate(`/editar-finalizado/${id}`)}>Editar Nota</Button>,
     },
         <>
             <Paper sx={{ p: 1.5, mb: 1.5 }}>
@@ -131,7 +131,7 @@ const DetalleNota = () => {
                 ])}
             </Paper>
 
-            <Button variant="outlined" color="error" fullWidth sx={{ mt: 3 }} onClick={handleEliminar}>
+            <Button variant="contained" {...colorAccion.eliminar} fullWidth sx={{ mt: 3 }} onClick={handleEliminar}>
                 Eliminar Nota
             </Button>
         </>);

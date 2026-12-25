@@ -3,6 +3,8 @@ import { createTheme } from '@mui/material/styles';
 
 const borde = '#d1d5db';
 const bordeControl = '#6b7280';
+// Anillo de foco visible con teclado, también sobre botones de color.
+const foco = { outline: '3px solid #111827', outlineOffset: 2 };
 
 export default createTheme({
     palette: {
@@ -29,7 +31,7 @@ export default createTheme({
         MuiButton: {
             defaultProps: { disableElevation: true },
             styleOverrides: {
-                root: { minHeight: 48 },
+                root: { minHeight: 48, '&.Mui-focusVisible': foco },
                 sizeSmall: { fontSize: '1rem' },
                 sizeLarge: { fontSize: '1.125rem', minHeight: 52 },
                 outlined: { borderWidth: 2, '&:hover': { borderWidth: 2 } },
@@ -66,9 +68,13 @@ export default createTheme({
             styleOverrides: {
                 root: ({ theme }) => ({
                     minHeight: 48, lineHeight: 1.2, padding: '4px 4px', color: theme.palette.text.primary, overflowWrap: 'anywhere',
+                    backgroundColor: '#ffffff',
+                    '&:hover': { backgroundColor: '#f3f4f6' },
+                    '&.Mui-focusVisible': foco,
                     '&.Mui-selected, &.Mui-selected:hover': {
                         backgroundColor: theme.palette.primary.main, color: '#ffffff',
                     },
+                    '&.Mui-disabled': { opacity: 0.5 },
                 }),
             },
         },

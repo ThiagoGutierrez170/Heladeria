@@ -4,8 +4,7 @@ import { leerNotaActiva } from '../../api/notas';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Box, Button, Typography } from '@mui/material';
 import {
-    campoCantidad, cargando, disenoNota, falla, listaTarjetas, pagina, resumenNota, secundario, sumar, tarjetaProducto, vacio,
-} from '../ui/vistas';
+    campoCantidad, cargando, disenoNota, falla, listaTarjetas, pagina, resumenNota, secundario, sumar, tarjetaProducto, vacio, colorAccion } from '../ui/vistas';
 import Swal from 'sweetalert2';
 
 const FinalizarNota = () => {
@@ -144,7 +143,7 @@ const FinalizarNota = () => {
                     resumen: !bloqueado && nota && `Vendidas: ${entregadas - devueltas} · Devueltas: ${devueltas}`,
                     error: bloqueado && 'Revisá las devoluciones marcadas.',
                     accion: (
-                        <Button type="submit" variant="contained" fullWidth size="large" disabled={bloqueado}>
+                        <Button type="submit" variant="contained" {...colorAccion.finalizar} fullWidth size="large" disabled={bloqueado}>
                             Finalizar Nota
                         </Button>
                     ),

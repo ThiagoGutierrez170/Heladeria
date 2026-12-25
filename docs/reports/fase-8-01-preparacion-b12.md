@@ -64,7 +64,7 @@ Pedidos y aprobados por el responsable el 25/12/2026.
 
 ## Base de producción V2
 
-Aprobado por el responsable el 25/12/2026. Sin commit.
+Aprobado por el responsable el 25/12/2026 y consolidado en `dev` (`881acdf`).
 
 - `server/config/environment.js`: producción admite solo `Gestion-Heladeros`. Desarrollo y pruebas no cambian.
 - Pruebas: producción rechaza `Heladeria`, las bases de otros ambientes y variantes de mayúsculas, también en la URI; desarrollo y pruebas rechazan `Gestion-Heladeros`. Servidor 235/235, sin conexión a MongoDB.

@@ -14,6 +14,18 @@ B01 conserva su evidencia de 33 pruebas y tiene acreditaciones operativas pendie
 
 **B11 · fase 7 (24/12/2026):** rediseño aprobado, con sus ajustes finales, para integrar `feature/ui-redesign` en `dev`. Anchos de C11 comprobados en navegador sin interfaz. Pendientes: dispositivo real, accesibilidad, recorridos contra la API y evaluación de RF-09 con operadores. [Informe](../reports/fase-7-02-implementacion-rediseno.md)
 
+**B12 · fase 8, parte de desarrollo (25/12/2026):** consolidada en `dev`. **No está lista para producción.** [Preparación](../reports/fase-8-01-preparacion-b12.md) · [Resumen de ventas](../reports/fase-7-03-resumen-de-ventas.md) · [Carga de maestros](../development/carga-catalogo.md)
+
+| Aprobado por el responsable en desarrollo | Pendiente antes de producción |
+|---|---|
+| Carga de 15 productos y 20 vendedores en `Heladeria-dev` | Crear la base nueva, decidir su nombre y ajustar la restricción B01 (D11) |
+| Vendedores sin edad ni contacto, con año de nacimiento opcional | Revisar dos cédulas dudosas y decidir usuarios iniciales (D13) |
+| Colores de acciones y selectores | Inventario real de despliegue y permisos (D01) |
+| Resumen de ventas y fecha de finalización | Ensayo de respaldo restaurado, corte y reversión (C12) |
+| | Paso de sesiones de V1 a V2, índices y concurrencia en MongoDB |
+| | Prueba en el teléfono del usuario principal y contraste |
+| | CI y monitoreo |
+
 **Defecto observado en B11, para otra etapa:** tras un alta, `VendedoresForm` deja el estado desmarcado y bloquea el siguiente envío sin mostrar el motivo. La desactivación desde la edición quedó corregida en B11.
 
 **Defecto registrado para otra etapa (R10):** `DetalleUsuario` intenta la baja en `/usuario/eliminar/:id`, ruta inexistente. La API declara `DELETE /api/usuario/:id`.

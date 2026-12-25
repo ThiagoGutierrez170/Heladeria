@@ -218,6 +218,14 @@ Una tarea se considera lista para revisión cuando cumple criterios de aceptaci�
 
 ## 10. Punto de revisión vigente
 
+**25/12/2026.** `dev` reúne B01–B11 y la parte de desarrollo de B12. `main` y producción siguen sin cambios y no hay despliegue.
+
+- **Aprobado por el responsable tras probar en desarrollo:** carga del catálogo y los vendedores en `Heladeria-dev`, modelo de vendedores simplificado, colores de acciones y selectores, resumen de ventas y fecha de finalización.
+- **Controles automáticos:** servidor 234/234, cliente 96/96, diagnósticos 26/26 y build correcto. El lint mantiene 46 errores anteriores.
+- **Pendiente de producción:** base nueva y ajuste B01, usuarios iniciales, inventario de despliegue, respaldo, corte y reversión ensayados, sesiones V1 a V2, prueba en dispositivo, CI y monitoreo. Detalle en el [backlog](backlog-tecnico.md).
+
+Los párrafos siguientes son el registro de revisiones anteriores.
+
 En `test/characterization` producto aprobó los cinco bloques de B02. La revisión final cubre 22 casos y 77 pruebas obligatorias. B02 quedó integrada en la base local de B03 (210a4a8). [Dictamen de entrega](../reports/fase-2a-revision-final-b02.md). [Matriz B02](../reports/fase-2a-plan-caracterizacion.md) · [Informe del quinto bloque](../reports/fase-2a-05-caracterizacion-recorridos-frontend.md)
 
 Para las fases posteriores a 2A, producto aprobó Heladeria-dev para desarrollo y pruebas controladas con datos descartables. Heladeria-test queda pospuesta. Cada ensayo conectado requiere autorización específica y los controles B01. [Ambientes](../development/ambientes.md) · [Estrategia](../testing/estrategia-y-aceptacion.md)

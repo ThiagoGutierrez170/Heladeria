@@ -14,7 +14,17 @@ const HistorialRecargas = ({ productos, recargas }) => {
                 <Typography fontWeight="bold">Historial de recargas ({recargas.length})</Typography>
             </AccordionSummary>
             <AccordionDetails sx={{ px: 1 }}>
-                <Table size="small" aria-label="Entregas por producto">
+                {/* En celular cada producto ocupa dos renglones: nombre arriba y las tres cantidades debajo. */}
+                <Table size="small" aria-label="Entregas por producto" sx={{
+                    '& th': { fontWeight: 700 },
+                    '& tbody td:not(:first-of-type)': { fontSize: '1.375rem', fontWeight: 700 },
+                    '@media (max-width:599px)': {
+                        display: 'block', '& thead, & tbody': { display: 'block' },
+                        '& tr': { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0,1fr))', borderBottom: '1px solid', borderColor: 'divider' },
+                        '& th, & td': { borderBottom: 0, overflowWrap: 'anywhere' },
+                        '& th:first-of-type, & td:first-of-type': { gridColumn: '1 / -1', fontWeight: 700 },
+                    },
+                }}>
                     <TableHead>
                         <TableRow>
                             {['Producto', 'Inicial', 'Recargado', 'Entregado'].map((titulo, i) => (
@@ -36,7 +46,7 @@ const HistorialRecargas = ({ productos, recargas }) => {
                 {recargas.length === 0 && <Typography sx={{ mt: 2 }}>Sin recargas registradas.</Typography>}
                 {recargas.map((recarga, i) => (
                     <Box key={recarga._id} sx={{ mt: 2 }}>
-                        <Typography variant="subtitle2">Recarga {i + 1} · {formatearFecha(recarga.fecha)}</Typography>
+                        <Typography variant="subtitle2" component="p">Recarga {i + 1} · {formatearFecha(recarga.fecha)}</Typography>
                         <Box component="ul" sx={{ m: 0, pl: 3 }}>
                             {recarga.productos.map(p => (
                                 <li key={p.helado_id}>{nombres.get(p.helado_id) ?? 'Producto'}: {p.cantidad}</li>

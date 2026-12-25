@@ -247,8 +247,8 @@ const EditarNota = () => {
                     {recarga.productos.map(p => {
                         const nombre = catalogoExtendido.find(h => h.helado_id === p.helado_id)?.nombre ?? 'Producto';
                         return (
-                            <Box key={p.helado_id} display="flex" alignItems="center" justifyContent="space-between" gap={1} py={0.5}>
-                                <Typography sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>{nombre}</Typography>
+                            <Box key={p.helado_id} display="flex" flexWrap="wrap" alignItems="center" justifyContent="flex-end" gap={1} py={0.5}>
+                                <Typography fontWeight={600} sx={{ flex: '1 1 8rem', minWidth: 0, overflowWrap: 'anywhere' }}>{nombre}</Typography>
                                 {campoCantidad({
                                     etiqueta: 'Entrega', nombre: `Recarga ${i + 1}, ${nombre}`, valor: p.cantidad,
                                     error: p.cantidad === '',

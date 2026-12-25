@@ -4,7 +4,7 @@ import api from '../../utils/api';
 import {
     Box, Button, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography
 } from '@mui/material';
-import { cargando, conAnchoDeImagen, falla, pagina } from '../ui/vistas';
+import { cargando, conAnchoDeImagen, falla, letra, miniatura, pagina, tablaAdaptable } from '../ui/vistas';
 import Swal from 'sweetalert2';
 import { toPng } from 'html-to-image';
 import HistorialRecargas from './HistorialRecargas';
@@ -100,23 +100,23 @@ const NotaActiva = () => {
         <>
             {/* ÁREA DE CAPTURA - Optimizada */}
             <Box id="area-nota" sx={{ p: 1, backgroundColor: 'white', border: '1px solid', borderColor: 'divider', borderRadius: 1 }}>
-                <Typography variant="h5" align="center" sx={{ mb: 2, fontWeight: 'bold', color: 'black' }}>
+                <Typography variant="h5" align="center" sx={{ mb: 2, fontWeight: 'bold', color: 'black', ...letra(24) }}>
                     Detalle de Nota Activa
                 </Typography>
 
                 {/* Tabla Info Vendedor - Más compacta */}
                 <TableContainer component={Paper} sx={{ mb: 2, boxShadow: 'none', border: '1px solid #ddd' }}>
-                    <Table size="small">
+                    <Table size="small" sx={{ '& th, & td': { px: 1 } }}>
                         <TableHead>
                             <TableRow sx={{ backgroundColor: '#f9f9f9' }}>
-                                <TableCell sx={{ fontWeight: 'bold', fontSize: '14px' }}>Playa</TableCell>
-                                <TableCell sx={{ fontWeight: 'bold', fontSize: '14px' }}>Vendedor</TableCell>
+                                <TableCell sx={{ fontWeight: 'bold', ...letra(16) }}>Playa</TableCell>
+                                <TableCell sx={{ fontWeight: 'bold', ...letra(16) }}>Vendedor</TableCell>
                             </TableRow>
                         </TableHead>
                         <TableBody>
                             <TableRow>
-                                <TableCell sx={{ fontSize: '13px' }}>{nota.playa}</TableCell>
-                                <TableCell sx={{ fontSize: '13px' }}>
+                                <TableCell sx={letra(18)}>{nota.playa}</TableCell>
+                                <TableCell sx={{ fontWeight: 'bold', overflowWrap: 'anywhere', ...letra(22) }}>
                                     {nota.vendedor_id ? `${nota.vendedor_id.nombre} ${nota.vendedor_id.apellido}` : '---'}
                                 </TableCell>
                             </TableRow>
@@ -124,30 +124,30 @@ const NotaActiva = () => {
                     </Table>
                 </TableContainer>
 
-                <Typography variant="subtitle1" align="center" sx={{ mb: 1, fontWeight: 'bold' }}>
+                <Typography variant="subtitle1" align="center" sx={{ mb: 1, fontWeight: 'bold', ...letra(18) }}>
                     Catálogo de Helados
                 </Typography>
 
                 {/* Tabla Productos - Sin scrollbars y con anchos fijos */}
-                <TableContainer component={Paper} sx={{ boxShadow: 'none', border: '1px solid #ddd', overflow: 'hidden' }}>
-                    <Table size="small">
+                <TableContainer component={Paper} sx={{ boxShadow: 'none', border: '1px solid #ddd', overflow: 'hidden', ...tablaAdaptable }}>
+                    <Table size="small" sx={{ '& th, & td': { px: 0.75 } }}>
                         <TableHead>
                             <TableRow sx={{ backgroundColor: '#f9f9f9' }}>
-                                <TableCell data-column="imagen" align="center">Imagen</TableCell>
-                                <TableCell sx={{ fontWeight: 'bold', fontSize: '14px' }}>Producto</TableCell>
-                                <TableCell align="center" sx={{ fontWeight: 'bold', fontSize: '14px', width: '80px' }}>Cant.</TableCell>
+                                <TableCell data-column="imagen" align="center" sx={letra(16)}>Imagen</TableCell>
+                                <TableCell sx={{ fontWeight: 'bold', ...letra(16) }}>Producto</TableCell>
+                                <TableCell align="center" sx={{ fontWeight: 'bold', width: 64, ...letra(16) }}>Cant.</TableCell>
                             </TableRow>
                         </TableHead>
                         <TableBody>
                             {nota.catalogo.map((item) => (
                                 <TableRow key={item.helado_id._id}>
                                     <TableCell data-column="imagen" align="center">
-                                        <img src={item.helado_id.imagen} alt="" width={40} height={40} />
+                                        {miniatura(item.helado_id.imagen)}
                                     </TableCell>
-                                    <TableCell sx={{ fontSize: '13px', lineHeight: 1.2 }}>
+                                    <TableCell sx={{ fontWeight: 600, lineHeight: 1.25, overflowWrap: 'anywhere', ...letra(18) }}>
                                         {item.helado_id.nombre}
                                     </TableCell>
-                                    <TableCell align="center" sx={{ fontSize: '15px', fontWeight: 'bold' }}>
+                                    <TableCell align="center" sx={{ fontWeight: 'bold', ...letra(24) }}>
                                         {item.cantidadTotal}
                                     </TableCell>
                                 </TableRow>

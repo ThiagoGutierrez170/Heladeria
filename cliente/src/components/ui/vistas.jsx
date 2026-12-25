@@ -8,6 +8,25 @@ import ArrowBack from '@mui/icons-material/ArrowBack';
 import Add from '@mui/icons-material/Add';
 import Remove from '@mui/icons-material/Remove';
 
+// Tamaño de texto dentro de un área que se descarga como PNG: en pantalla crece con la ampliación
+// de texto; en la imagen, de ancho fijo, se usa el mismo tamaño en píxeles para que no se recorte.
+export const letra = px => ({ fontSize: px / 16 + 'rem', '[data-imagen] &': { fontSize: px + 'px' } });
+
+// Tabla de comprobante: si no entra (pantalla angosta o texto ampliado), cada fila pasa a varios renglones,
+// con el nombre arriba. El límite en rem acompaña el tamaño de letra. La imagen PNG conserva la tabla.
+export const tablaAdaptable = {
+    containerType: 'inline-size',
+    // La imagen PNG no lleva fotos: sin la columna, las filas no heredan su alto.
+    '& [data-imagen] [data-column="imagen"], [data-imagen] & [data-column="imagen"]': { display: 'none' },
+    '@container (max-width: 17rem)': {
+        '& table:not([data-imagen] *), & thead:not([data-imagen] *), & tbody:not([data-imagen] *)': { display: 'block' },
+        '& tr:not([data-imagen] *)': { display: 'flex', flexWrap: 'wrap', alignItems: 'center', borderBottom: '1px solid #ddd' },
+        '& th:not([data-imagen] *), & td:not([data-imagen] *)': { display: 'block', borderBottom: 0, width: 'auto' },
+        '& tr > :nth-of-type(2):not([data-imagen] *)': { flex: '1 1 60%', minWidth: 0 },
+        '& tr > :last-of-type:not([data-imagen] *)': { marginLeft: 'auto' },
+    },
+};
+
 // Encabezado y contenedor de una pantalla. `volver` es la acción de la flecha.
 export function pagina({ ancho = 1180, ...cabecera }, contenido) {
     return (
@@ -22,7 +41,7 @@ export function encabezado({ titulo, volver, textoVolver = 'Volver', acciones })
     return (
         <Box display="flex" alignItems="center" flexWrap="wrap" gap={1} mb={1.5} minHeight={44}>
             {volver && <IconButton onClick={volver} aria-label={textoVolver} edge="start"><ArrowBack /></IconButton>}
-            <Typography variant="h5" component="h1" sx={{ flex: 1, minWidth: 0 }}>{titulo}</Typography>
+            <Typography variant="h5" component="h1" sx={{ flex: '1 1 10rem', minWidth: 0, overflowWrap: 'anywhere' }}>{titulo}</Typography>
             {acciones}
         </Box>
     );
@@ -51,7 +70,7 @@ export const falla = (texto, reintentar) => (
 // Pares rótulo/valor en columnas que se acomodan al ancho.
 export function datos(pares, minimo = 110) {
     return (
-        <Box component="dl" sx={{ m: 0, display: 'grid', gap: 1, gridTemplateColumns: `repeat(auto-fit, minmax(${minimo}px, 1fr))` }}>
+        <Box component="dl" sx={{ m: 0, display: 'grid', gap: 1, gridTemplateColumns: `repeat(auto-fit, minmax(min(100%, ${minimo / 16}rem), 1fr))` }}>
             {pares.filter(Boolean).map(([rotulo, valor]) => (
                 <Box key={rotulo} minWidth={0}>
                     <Typography component="dt" variant="caption" color="text.secondary">{rotulo}</Typography>
@@ -62,17 +81,33 @@ export function datos(pares, minimo = 110) {
     );
 }
 
-export const miniatura = (imagen, lado = 40) => (
+// Importes destacados: rótulo a la izquierda y valor grande a la derecha.
+export function totales(pares) {
+    return (
+        <Box component="dl" sx={{ m: 0 }}>
+            {pares.map(([rotulo, valor]) => (
+                <Box key={rotulo} display="flex" flexWrap="wrap" alignItems="baseline" justifyContent="space-between" columnGap={1} py={0.25}>
+                    <Typography component="dt" color="text.secondary">{rotulo}</Typography>
+                    <Typography component="dd" fontWeight={700} fontSize="1.5rem" sx={{ m: 0, ml: 'auto', overflowWrap: 'anywhere' }}>
+                        {valor}
+                    </Typography>
+                </Box>
+            ))}
+        </Box>
+    );
+}
+
+export const miniatura = imagen => (
     <Box component="img" src={imagen} alt="" sx={{
-        width: lado, height: lado, flexShrink: 0, objectFit: 'cover', borderRadius: 1, bgcolor: '#f3f4f6',
-        '@media (max-width:340px)': { display: 'none' },
+        width: 72, height: 72, flexShrink: 0, objectFit: 'cover', borderRadius: 1, bgcolor: '#f3f4f6',
+        '@media (max-width:359px)': { width: 56, height: 56 },
     }} />
 );
 
 // Contexto de la nota sobre la que se trabaja.
 export const resumenNota = nota => (
     <Paper sx={{ p: 1.5, mb: 1 }}>
-        <Typography fontWeight={700}>
+        <Typography variant="h6" component="p" sx={{ overflowWrap: 'anywhere' }}>
             {nota.vendedor_id ? `${nota.vendedor_id.nombre} ${nota.vendedor_id.apellido ?? ''}` : 'Sin vendedor asignado'}
         </Typography>
         <Typography variant="body2" color="text.secondary">
@@ -85,55 +120,57 @@ export const resumenNota = nota => (
 // Cantidad entera con botones − y +. `cambiar` recibe texto, igual que al escribir en el campo.
 export function campoCantidad({ etiqueta, nombre, valor, cambiar, error, maximo, campo }) {
     const actual = Number(valor || 0);
-    const boton = { width: 44, height: 44, borderRadius: 0, color: 'primary.main' };
+    const boton = { width: 48, height: 48, borderRadius: 0, color: 'primary.main' };
     return (
         <Box sx={{ flexShrink: 0, textAlign: 'center' }}>
             <Typography variant="caption" color={error ? 'error' : 'text.secondary'} display="block">{etiqueta}</Typography>
             <Box display="flex" alignItems="center" sx={{
-                border: '1px solid', borderColor: error ? 'error.main' : '#9ca3af', borderRadius: 1, overflow: 'hidden',
+                border: '1px solid', borderColor: error ? 'error.main' : '#6b7280', borderRadius: 1, overflow: 'hidden',
                 bgcolor: '#fff', '&:focus-within': { borderColor: 'primary.main', boxShadow: '0 0 0 2px rgba(29,78,216,.35)' },
             }}>
                 <IconButton sx={boton} aria-label={'Quitar una unidad: ' + nombre} disabled={actual <= 0}
                     onClick={() => cambiar(String(Math.max(0, Math.floor(actual) - 1)))}>
-                    <Remove fontSize="small" />
+                    <Remove />
                 </IconButton>
                 <InputBase type="number" name={campo} value={valor} placeholder="0" onChange={e => cambiar(e.target.value)}
                     inputProps={{
                         min: 0, max: maximo, step: 1, inputMode: 'numeric', 'aria-label': nombre,
                         'aria-invalid': error || undefined,
-                        style: { textAlign: 'center', fontSize: 18, fontWeight: 700, padding: 0, height: 44 },
+                        style: { textAlign: 'center', fontSize: '1.375rem', fontWeight: 700, padding: 0, height: 48 },
                     }}
-                    sx={{ width: 48, borderLeft: '1px solid #e5e7eb', borderRight: '1px solid #e5e7eb' }} />
+                    sx={{ width: '3rem', borderLeft: '1px solid #d1d5db', borderRight: '1px solid #d1d5db' }} />
                 <IconButton sx={boton} aria-label={'Agregar una unidad: ' + nombre}
                     onClick={() => cambiar(String(Math.floor(actual) + 1))}>
-                    <Add fontSize="small" />
+                    <Add />
                 </IconButton>
             </Box>
         </Box>
     );
 }
 
-// Renglón de producto: imagen, nombre, datos secundarios y el control a la derecha.
+// Renglón de producto: imagen a la izquierda; a su lado el nombre y, debajo, los datos y el control.
 export function tarjetaProducto({ clave, imagen, nombre, detalle, resaltado, error, control }) {
     return (
         <Paper component="li" key={clave} sx={{
-            display: 'flex', alignItems: 'center', gap: 1, p: 1, minWidth: 0,
-            borderColor: error ? 'error.main' : resaltado ? 'primary.main' : 'divider',
+            display: 'flex', alignItems: 'center', gap: 1, p: 1, minWidth: 0, borderWidth: resaltado || error ? 2 : 1,
+            borderStyle: 'solid', borderColor: error ? 'error.main' : resaltado ? 'primary.main' : 'divider',
         }}>
             {imagen !== undefined && miniatura(imagen)}
             <Box sx={{ flex: 1, minWidth: 0 }}>
-                <Typography fontWeight={600} lineHeight={1.25} fontSize="0.95rem" sx={{ overflowWrap: 'anywhere' }}>
+                <Typography fontWeight={700} lineHeight={1.25} sx={{ overflowWrap: 'anywhere' }}>
                     {nombre}
                 </Typography>
-                {detalle}
+                <Box display="flex" flexWrap="wrap" alignItems="flex-end" columnGap={1} rowGap={0.5} mt={0.25}>
+                    {detalle && <Box sx={{ flex: '1 1 6.5rem', minWidth: 0, alignSelf: 'center' }}>{detalle}</Box>}
+                    <Box sx={{ ml: 'auto' }}>{control}</Box>
+                </Box>
             </Box>
-            {control}
         </Paper>
     );
 }
 
 export const secundario = (texto, error) => (
-    <Typography variant="body2" color={error ? 'error' : 'text.secondary'} lineHeight={1.3}>{texto}</Typography>
+    <Typography variant="body2" color={error ? 'error' : 'text.secondary'} fontWeight={error ? 700 : 500}>{texto}</Typography>
 );
 
 export function listaTarjetas(titulo, tarjetas, columnas = 2) {
@@ -161,7 +198,7 @@ export function opciones({ titulo, valor, cambiar, lista, columnas, error }) {
                 sx={{
                     display: 'grid', gridTemplateColumns: `repeat(${columnas}, minmax(0,1fr))`, gap: 0.75,
                     '& .MuiToggleButton-root': {
-                        border: '1px solid !important', borderColor: (error ? '#d32f2f' : '#9ca3af') + ' !important',
+                        border: '1px solid !important', borderColor: (error ? '#d32f2f' : '#6b7280') + ' !important',
                         borderRadius: '10px !important', margin: '0 !important',
                     },
                 }}>
@@ -177,7 +214,7 @@ export function disenoNota({ datos: encabezados, contenido, resumen, error, acci
     return (
         <Box sx={{
             display: { xs: 'flex', md: 'grid' }, flexDirection: 'column', minHeight: { xs: 'calc(100dvh - 125px)', md: 0 },
-            gridTemplateColumns: { md: '320px minmax(0,1fr)' }, gridTemplateRows: { md: 'auto 1fr' },
+            gridTemplateColumns: { md: '340px minmax(0,1fr)' }, gridTemplateRows: { md: 'auto 1fr' },
             gridTemplateAreas: { md: '"datos lista" "accion lista"' }, columnGap: 3, alignItems: { md: 'start' },
         }}>
             <Box sx={{ gridArea: { md: 'datos' } }}>{encabezados}</Box>
@@ -186,6 +223,8 @@ export function disenoNota({ datos: encabezados, contenido, resumen, error, acci
                 gridArea: { md: 'accion' }, position: 'sticky', bottom: 0, top: { md: 76 }, zIndex: 2,
                 mx: { xs: -1.5, md: 0 }, mb: { xs: -3, md: 0 }, p: 1.5, bgcolor: 'background.paper',
                 border: '1px solid', borderColor: 'divider', borderRadius: { md: 1 },
+                // Con poca altura o texto muy ampliado la barra deja de ser fija para no tapar el formulario.
+                '@media (max-height: 30em)': { position: 'static' },
             }}>
                 {error && <Typography variant="body2" color="error" role="alert" sx={{ mb: 1 }}>{error}</Typography>}
                 {resumen && <Typography variant="body2" color="text.secondary" aria-live="polite" sx={{ mb: 1 }}>{resumen}</Typography>}
@@ -199,7 +238,12 @@ export function disenoNota({ datos: encabezados, contenido, resumen, error, acci
 export function conAnchoDeImagen(nodo, relleno, generar) {
     const previo = nodo.getAttribute('style');
     Object.assign(nodo.style, { width: '370px', padding: relleno, border: '0' });
-    return generar().finally(() => previo === null ? nodo.removeAttribute('style') : nodo.setAttribute('style', previo));
+    nodo.setAttribute('data-imagen', '');
+    return generar().finally(() => {
+        nodo.removeAttribute('data-imagen');
+        if (previo === null) nodo.removeAttribute('style');
+        else nodo.setAttribute('style', previo);
+    });
 }
 
 export const unidades = n => n + (n === 1 ? ' unidad' : ' unidades');

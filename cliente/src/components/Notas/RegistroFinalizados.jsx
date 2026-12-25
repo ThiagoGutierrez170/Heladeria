@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../utils/api';
 import { Box, Button, Pagination, Paper, Typography } from '@mui/material';
-import { cargando, datos, falla, filtrosHistorial, pagina, vacio } from '../ui/vistas';
+import { cargando, datos, falla, filtrosHistorial, pagina, totales, vacio } from '../ui/vistas';
 
 const RegistroFinalizados = () => {
     const [notas, setNotas] = useState([]);
@@ -88,14 +88,14 @@ const RegistroFinalizados = () => {
 
     const tarjetas = notas.map(nota => (
         <Paper key={nota._id} sx={{ p: 1.5, mb: 1 }}>
-            <Typography fontWeight={700} sx={{ overflowWrap: 'anywhere', mb: 0.5 }}>
+            <Typography variant="h6" component="p" sx={{ overflowWrap: 'anywhere', mb: 0.5 }}>
                 {nota.vendedor_id?.nombre} {nota.vendedor_id?.apellido}
             </Typography>
             {datos([
                 ['Playa', nota.playa],
                 ['Fecha', new Date(nota.createdAt).toLocaleDateString()],
-                ['Ganancia Base', formatearGs(nota.totalBase || nota.gananciaBaseTotal) + ' Gs'],
             ], 90)}
+            {totales([['Ganancia Base', formatearGs(nota.totalBase || nota.gananciaBaseTotal) + ' Gs']])}
             <Box display="flex" gap={1} mt={1}>
                 <Button fullWidth variant="contained" onClick={() => navigate(`/nota-detalle/${nota._id}`)}>Detalle</Button>
                 <Button fullWidth variant="outlined" onClick={() => navigate(`/factura/${nota._id}`)}>Factura</Button>

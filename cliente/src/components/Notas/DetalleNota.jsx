@@ -4,7 +4,7 @@ import api from '../../utils/api';
 import Swal from 'sweetalert2';
 import HistorialRecargas from './HistorialRecargas';
 import { Box, Button, Paper, Typography } from '@mui/material';
-import { cargando, datos, falla, listaTarjetas, miniatura, pagina, vacio } from '../ui/vistas';
+import { cargando, datos, falla, listaTarjetas, miniatura, pagina, totales as importes, vacio } from '../ui/vistas';
 
 const DetalleNota = () => {
     const { id } = useParams();
@@ -86,14 +86,16 @@ const DetalleNota = () => {
         <Paper component="li" key={index} sx={{ p: 1, minWidth: 0 }}>
             <Box display="flex" alignItems="center" gap={1} mb={0.5}>
                 {miniatura(item.imagen)}
-                <Typography fontWeight={600} sx={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>{item.nombre}</Typography>
-                <Typography fontWeight={700} sx={{ flexShrink: 0 }}>Cant. {item.cantidadVendida}</Typography>
+                <Box sx={{ flex: 1, minWidth: 0 }}>
+                    <Typography fontWeight={700} sx={{ overflowWrap: 'anywhere' }}>{item.nombre}</Typography>
+                    <Typography fontWeight={700} fontSize="1.375rem">Cant. {item.cantidadVendida}</Typography>
+                </Box>
             </Box>
             {datos([
                 ['G. Mínima', formatearGs(item.gananciaMinima)],
                 ['G. Base', formatearGs(item.gananciaBase)],
                 ['G. Total', formatearGs(item.gananciaTotal)],
-            ], 80)}
+            ], 96)}
         </Paper>
     ));
 
@@ -122,11 +124,11 @@ const DetalleNota = () => {
 
             <Paper sx={{ p: 1.5 }}>
                 <Typography variant="subtitle2" component="h2" color="text.secondary" sx={{ mb: 1 }}>Totales</Typography>
-                {datos([
+                {importes([
                     ['Mínima', formatearGs(totales.minima) + ' Gs'],
                     ['Base', formatearGs(totales.base) + ' Gs'],
                     ['Total', formatearGs(totales.venta) + ' Gs'],
-                ], 90)}
+                ])}
             </Paper>
 
             <Button variant="outlined" color="error" fullWidth sx={{ mt: 3 }} onClick={handleEliminar}>

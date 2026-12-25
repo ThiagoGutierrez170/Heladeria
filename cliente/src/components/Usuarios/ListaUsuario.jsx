@@ -1,40 +1,33 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 //import axios from 'axios';
 import api from '../../utils/api';
 import { useNavigate } from 'react-router-dom';
-import {
-    Container,
-    Box,
-    Typography,
-    List,
-    ListItem,
-    ListItemText,
-    IconButton,
-    Avatar,
-    Paper,
-    Button
-} from '@mui/material';
-import PersonIcon from '@mui/icons-material/Person';
+import { Box, Button, IconButton, Paper, Typography } from '@mui/material';
+import { cargando, falla, pagina, vacio } from '../ui/vistas';
 import EditIcon from '@mui/icons-material/Edit';
 import Swal from 'sweetalert2';
 
 const ListaUsuario = () => {
     const [usuarios, setUsuarios] = useState([]);
     const navigate = useNavigate();
+    const [estado, setEstado] = useState('cargando');
+    const [intento, setIntento] = useState(0);
 
     useEffect(() => {
         const fetchUsuarios = async () => {
             try {
                 const res = await api.get('/usuario/lista');
                 setUsuarios(res.data);
+                setEstado('listo');
             } catch (error) {
                 console.error("Error al obtener los usuarios", error);
+                setEstado('error');
                 Swal.fire('Error', 'No se pudo cargar la lista de usuarios', 'error');
             }
         };
 
         fetchUsuarios();
-    }, [navigate]);
+    }, [navigate, intento]);
 
     const handleCrearUsuario = () => {
         navigate('/crear-usuario');
@@ -48,121 +41,29 @@ const ListaUsuario = () => {
         navigate(`/usuario-editar/${usuarioId}`);
     }, [navigate]);
 
-    return (
-        <Container component="main" maxWidth="md" sx={{ py: 4 }}>
-            <Box
-                component={Paper}
-                elevation={3}
-                sx={{
-                    p: 3,
-                    borderRadius: 2,
-                    bgcolor: '#f5f5f5',
-                    boxShadow: '0 4px 12px rgba(0, 0, 0, 0.1)',
-                }}
-            >
-                <Typography variant="h4" align="center" gutterBottom>
-                    Lista de Usuarios
-                </Typography>
-
-                <Box display="flex" justifyContent="flex-end" mb={2}>
-                    <Button
-                        variant="contained"
-                        color="primary"
-                        onClick={handleCrearUsuario}
-                    >
-                        Crear Usuario
-                    </Button>
-                </Box>
-
-                <List sx={{ width: '100%', bgcolor: 'background.paper' }}>
-                    {usuarios.map((usuario) => (
-                        <ListItem
-                            key={usuario._id} // Cambiado de id a _id
-                            sx={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                py: 2,
-                                px: 2,
-                                mb: 2, // Añadido margen entre items
-                                bgcolor: '#ffffff',
-                                borderRadius: 1,
-                                boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
-                                transition: 'all 0.3s ease',
-                                '&:hover': {
-                                    transform: 'scale(1.02)',
-                                    boxShadow: '0 4px 6px rgba(0, 0, 0, 0.15)',
-                                }
-                            }}
-                        >
-                            <Avatar sx={{
-                                bgcolor: 'primary.main',
-                                mr: 2,
-                                width: 45,
-                                height: 45
-                            }}>
-                                <PersonIcon />
-                            </Avatar>
-                            <ListItemText
-                                primary={
-                                    <Typography
-                                        variant="subtitle1"
-                                        sx={{
-                                            fontWeight: 'bold',
-                                            color: 'text.primary',
-                                            fontSize: '1.1rem'
-                                        }}
-                                    >
-                                        {usuario.nombreUsuario}
-                                    </Typography>
-                                }
-                                secondary={
-                                    <Box sx={{ mt: 0.5 }}>
-                                        <Typography
-                                            variant="body2"
-                                            color="textSecondary"
-                                            sx={{ mb: 0.5 }}
-                                        >
-                                            Correo: {usuario.correo}
-                                        </Typography>
-                                        <Typography
-                                            variant="body2"
-                                            color="textSecondary"
-                                            sx={{
-                                                display: 'inline-block',
-                                                bgcolor: usuario.rol === 'administrador' ? 'primary.light' : 'secondary.light',
-                                                color: '#fff',
-                                                px: 1,
-                                                py: 0.5,
-                                                borderRadius: 1,
-                                                fontSize: '0.75rem'
-                                            }}
-                                        >
-                                            {usuario.rol.toUpperCase()}
-                                        </Typography>
-                                    </Box>
-                                }
-                            />
-                            <IconButton
-                                edge="end"
-                                color="primary"
-                                onClick={() => handleEdit(usuario._id)} // Aquí es donde usas el id del usuario para navegar a la vista de edición
-                                sx={{
-                                    '&:hover': {
-                                        bgcolor: 'primary.light',
-                                        '& .MuiSvgIcon-root': {
-                                            color: '#fff'
-                                        }
-                                    }
-                                }}
-                            >
-                                <EditIcon />
-                            </IconButton>
-                        </ListItem>
-                    ))}
-                </List>
+    const tarjetas = usuarios.map(usuario => (
+        <Paper key={usuario._id} sx={{ p: 1.5, mb: 1, display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Box sx={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
+                <Typography fontWeight={700}>{usuario.nombreUsuario}</Typography>
+                <Typography variant="body2" color="text.secondary">Correo: {usuario.correo}</Typography>
+                <Typography variant="body2" color="primary" fontWeight={600}>{usuario.rol.toUpperCase()}</Typography>
             </Box>
-        </Container>
-    );
+            <IconButton color="primary" aria-label={'Editar ' + usuario.nombreUsuario} onClick={() => handleEdit(usuario._id)}>
+                <EditIcon />
+            </IconButton>
+        </Paper>
+    ));
+
+    return pagina({
+        titulo: 'Lista de Usuarios', ancho: 720,
+        acciones: <Button variant="contained" onClick={handleCrearUsuario}>Crear Usuario</Button>,
+    },
+        estado === 'cargando' ? cargando('Cargando usuarios…')
+            : estado === 'error' ? falla('No se pudo cargar la lista de usuarios.', () => {
+                setEstado('cargando');
+                setIntento(n => n + 1);
+            })
+                : usuarios.length === 0 ? vacio('No hay usuarios.') : tarjetas);
 };
 
 export default ListaUsuario;

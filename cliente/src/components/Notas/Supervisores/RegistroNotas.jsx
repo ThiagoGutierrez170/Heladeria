@@ -1,16 +1,15 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../../utils/api';
-import { 
-    Container, Typography, Grid, Paper, Button, 
-    Box, Pagination, CircularProgress, TextField, MenuItem 
-} from '@mui/material';
+import { Box, Button, Pagination, Paper, Typography } from '@mui/material';
+import { cargando, datos, falla, filtrosHistorial, pagina, vacio } from '../../ui/vistas';
 
 const Registrofinalizados = () => {
     const [notas, setNotas] = useState([]);
     const [loading, setLoading] = useState(false);
     const [page, setPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
+    const [fallo, setFallo] = useState(false);
     
     // Estado para los inputs del filtro
     const [filterInputs, setFilterInputs] = useState({
@@ -31,6 +30,7 @@ const Registrofinalizados = () => {
     // Función de carga
     const fetchNotasSupervisor = useCallback(async (currentPage, filters) => {
         setLoading(true);
+        setFallo(false);
         try {
             const params = new URLSearchParams({
                 page: currentPage,
@@ -45,6 +45,7 @@ const Registrofinalizados = () => {
             setTotalPages(response.data.totalPages);
         } catch (error) {
             console.error('Error al cargar las notas:', error);
+            setFallo(true);
         } finally {
             setLoading(false);
         }
@@ -81,132 +82,34 @@ const Registrofinalizados = () => {
 
     const formatearGs = (valor) => new Intl.NumberFormat('es-PY').format(valor || 0);
 
-    return (
-        <Container maxWidth="lg" sx={{ mt: 3, pb: 5 }}>
-            {/* Título en color negro */}
-            <Typography variant="h4" align="center" sx={{ fontWeight: 'bold', mb: 3, color: 'black' }}>
-                Control de Ventas (Supervisores)
+    const tarjetas = notas.map(nota => (
+        <Paper key={nota._id} sx={{ p: 1.5, mb: 1 }}>
+            <Typography fontWeight={700} sx={{ overflowWrap: 'anywhere', mb: 0.5 }}>
+                {nota.vendedor_id?.nombre} {nota.vendedor_id?.apellido}
             </Typography>
-            
-            {/* Sección de Filtros integrada en el mismo archivo */}
-            <Paper sx={{ p: 3, mb: 4, backgroundColor: '#f5f5f5' }}>
-                <Grid container spacing={2} alignItems="center">
-                    <Grid item xs={12} sm={3}>
-                        <TextField
-                            select
-                            fullWidth
-                            label="Filtrar por Playa"
-                            name="playa"
-                            value={filterInputs.playa}
-                            onChange={handleInputChange}
-                            variant="outlined"
-                            size="small"
-                        >
-                            <MenuItem value="">Todas las playas</MenuItem>
-                            <MenuItem value="San José">San José</MenuItem>
-                            <MenuItem value="Mboi ka´e">Mboi ka´e</MenuItem>
-                            <MenuItem value="San Isidro">San Isidro</MenuItem>
-                            <MenuItem value="Evento">Evento</MenuItem>
-                        </TextField>
-                    </Grid>
-                    <Grid item xs={12} sm={3}>
-                        <TextField
-                            fullWidth
-                            label="Desde"
-                            type="date"
-                            name="startDate"
-                            value={filterInputs.startDate}
-                            onChange={handleInputChange}
-                            InputLabelProps={{ shrink: true }}
-                            size="small"
-                        />
-                    </Grid>
-                    <Grid item xs={12} sm={3}>
-                        <TextField
-                            fullWidth
-                            label="Hasta"
-                            type="date"
-                            name="endDate"
-                            value={filterInputs.endDate}
-                            onChange={handleInputChange}
-                            InputLabelProps={{ shrink: true }}
-                            size="small"
-                        />
-                    </Grid>
-                    <Grid item xs={12} sm={3}>
-                        <Box display="flex" gap={1}>
-                            <Button 
-                                variant="contained" 
-                                color="primary" 
-                                fullWidth 
-                                onClick={handleApplyFilters}
-                            >
-                                Filtrar
-                            </Button>
-                            <Button 
-                                variant="outlined" 
-                                fullWidth 
-                                onClick={handleClearFilters}
-                            >
-                                Limpiar
-                            </Button>
+            {datos([['Playa', nota.playa], ['Total Recaudado', formatearGs(nota.recaudacionTotal) + ' Gs']])}
+            <Button fullWidth variant="contained" sx={{ mt: 1 }} onClick={() => navigate(`/S-detalle-nota/${nota._id}`)}>
+                Ver Detalle
+            </Button>
+        </Paper>
+    ));
+
+    return pagina({ titulo: 'Control de Ventas (Supervisores)', ancho: 900 },
+        <>
+            {filtrosHistorial({
+                valores: filterInputs, cambiar: handleInputChange, filtrar: handleApplyFilters, limpiar: handleClearFilters,
+                rotulo: 'Filtrar por Playa', todas: 'Todas las playas',
+            })}
+            {loading ? cargando('Cargando registros…')
+                : fallo ? falla('No se pudieron cargar los registros.', () => fetchNotasSupervisor(page, appliedFilters))
+                    : <>
+                        {notas.length === 0 ? vacio('No se encontraron registros.') : tarjetas}
+                        <Box display="flex" justifyContent="center" mt={2}>
+                            <Pagination count={totalPages} page={page} onChange={handlePageChange} color="primary"
+                                siblingCount={0} />
                         </Box>
-                    </Grid>
-                </Grid>
-            </Paper>
-
-            {loading ? (
-                <Box display="flex" justifyContent="center" my={5}><CircularProgress /></Box>
-            ) : (
-                <>
-                    {notas.length === 0 ? (
-                        <Typography align="center" sx={{ my: 5 }}>No se encontraron registros.</Typography>
-                    ) : (
-                        notas.map((nota) => (
-                            <Paper key={nota._id} sx={{ p: 3, mb: 2, borderLeft: '6px solid #1976d2' }}>
-                                <Grid container spacing={2} alignItems="center">
-                                    <Grid item xs={12} sm={4}>
-                                        <Typography variant="subtitle2" color="textSecondary">Vendedor</Typography>
-                                        <Typography variant="body1" fontWeight="bold">
-                                            {nota.vendedor_id?.nombre} {nota.vendedor_id?.apellido}
-                                        </Typography>
-                                    </Grid>
-                                    <Grid item xs={6} sm={2}>
-                                        <Typography variant="subtitle2" color="textSecondary">Playa</Typography>
-                                        <Typography variant="body1">{nota.playa}</Typography>
-                                    </Grid>
-                                    <Grid item xs={6} sm={3}>
-                                        <Typography variant="subtitle2" color="textSecondary">Total Recaudado</Typography>
-                                        <Typography variant="h6" color="primary">
-                                            {formatearGs(nota.recaudacionTotal)} Gs
-                                        </Typography>
-                                    </Grid>
-                                    <Grid item xs={12} sm={3}>
-                                        <Button 
-                                            fullWidth 
-                                            variant="contained" 
-                                            onClick={() => navigate(`/S-detalle-nota/${nota._id}`)}
-                                        >
-                                            Ver Detalle
-                                        </Button>
-                                    </Grid>
-                                </Grid>
-                            </Paper>
-                        ))
-                    )}
-
-                    <Box display="flex" justifyContent="center" mt={4}>
-                        <Pagination 
-                            count={totalPages} 
-                            page={page} 
-                            onChange={handlePageChange} 
-                            color="primary" 
-                        />
-                    </Box>
-                </>
-            )}
-        </Container>
-    );
+                    </>}
+        </>);
 };
 
 export default Registrofinalizados;

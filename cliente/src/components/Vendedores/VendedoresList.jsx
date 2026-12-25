@@ -1,6 +1,7 @@
 /* eslint-disable react/display-name */
 import React, { lazy, Suspense, useState, useMemo, useCallback, useEffect, useRef } from 'react';
-import { Typography, Paper, CircularProgress, IconButton, Button, useTheme, useMediaQuery, Chip, Box } from '@mui/material';
+import { Box, Button, Chip, IconButton, Paper, TextField, Typography, useMediaQuery, useTheme } from '@mui/material';
+import { cargando, falla, pagina, vacio } from '../ui/vistas';
 import { AgGridReact } from 'ag-grid-react';
 import 'ag-grid-community/styles/ag-grid.css';
 import 'ag-grid-community/styles/ag-theme-alpine.css';
@@ -14,28 +15,12 @@ import AddIcon from '@mui/icons-material/Add';
 
 const InfoModal = lazy(() => import('../Vendedores/VendedorDetalles'));
 
-const ActionButtons = React.memo(({ onEdit, onDelete, onInfo, isMobile }) => (
-    <div
-        style={{
-            display: 'flex',
-            justifyContent: 'center',
-            alignItems: 'center',
-            gap: isMobile ? '10px' : '5px',
-            height: '100%',
-            width: '100%'
-        }}
-    >
-        <IconButton size={isMobile ? "large" : "small"} onClick={onInfo} color="info">
-            <InfoIcon fontSize={isMobile ? "medium" : "small"} />
-        </IconButton>
-        <IconButton size={isMobile ? "large" : "small"} onClick={onEdit} color="primary">
-            <EditIcon fontSize={isMobile ? "medium" : "small"} />
-        </IconButton>
-        <IconButton size={isMobile ? "large" : "small"} aria-label="Eliminar" onClick={onDelete} color="error">
-            <DeleteIcon fontSize={isMobile ? "medium" : "small"} />
-        </IconButton>
-
-    </div>
+const ActionButtons = React.memo(({ onEdit, onDelete, onInfo }) => (
+    <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%', flexShrink: 0 }}>
+        <IconButton onClick={onInfo} color="info" aria-label="Información"><InfoIcon /></IconButton>
+        <IconButton onClick={onEdit} color="primary" aria-label="Editar"><EditIcon /></IconButton>
+        <IconButton aria-label="Eliminar" onClick={onDelete} color="error"><DeleteIcon /></IconButton>
+    </Box>
 ));
 
 const VendedoresList = () => {
@@ -48,10 +33,12 @@ const VendedoresList = () => {
     const [selectedVendedor, setSelectedVendedor] = useState(null);
     const [openInfoModal, setOpenInfoModal] = useState(false);
     const gridRef = useRef(null);
+    const [busqueda, setBusqueda] = useState('');
 
 
     const fetchVendedores = async () => {
         setLoading(true);
+        setError(false);
         try {
             const response = await api.get(`/vendedor/`);
             
@@ -105,56 +92,6 @@ const VendedoresList = () => {
         setOpenInfoModal(true);
     }, [vendedores]);
 
-    // --- COLUMNAS MÓVIL (Solo Nombre) ---
-    const mobileColumns = useMemo(() => [
-        {
-            headerName: "Vendedores",
-            field: "nombre",
-            flex: 1, 
-            minWidth: 150,
-            cellRenderer: (params) => (
-                <div style={{ 
-                    display: 'flex', 
-                    flexDirection: 'column', 
-                    justifyContent: 'center', 
-                    height: '100%', 
-                    lineHeight: '1.4',
-                    paddingLeft: '5px'
-                }}>
-                    {/* Solo mostramos el nombre */}
-                    <span style={{ fontWeight: 'bold', fontSize: '1rem', color: '#333' }}>
-                        {params.data.nombre} 
-                    </span>
-                    <span style={{ 
-                        fontSize: '0.8rem', 
-                        color: params.data.estado ? '#2e7d32' : '#d32f2f',
-                        display: 'flex', alignItems: 'center', gap: '4px'
-                    }}>
-                        <span style={{ 
-                            width: '8px', height: '8px', borderRadius: '50%', 
-                            backgroundColor: params.data.estado ? '#2e7d32' : '#d32f2f',
-                            display: 'inline-block'
-                        }}></span>
-                        {params.data.estado ? 'Activo' : 'Inactivo'}
-                    </span>
-                </div>
-            ),
-        },
-        {
-            headerName: "Acciones",
-            width: 140, 
-            cellStyle: { display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 },
-            cellRenderer: (params) => (
-                <ActionButtons
-                    onInfo={() => handleInfo(params.data._id)}
-                    onEdit={() => handleEdit(params.data._id)}
-                    onDelete={() => handleDelete(params.data._id)}
-                    isMobile={true}
-                />
-            ),
-        }
-    ], [handleInfo, handleEdit, handleDelete]);
-
     // --- COLUMNAS ESCRITORIO (Solo Nombre) ---
     const desktopColumns = useMemo(() => [
         { headerName: "Nombre", field: "nombre", flex: 1 },
@@ -166,86 +103,70 @@ const VendedoresList = () => {
             width: 120,
             cellStyle: { display: 'flex', alignItems: 'center' },
             cellRenderer: (params) => (
-                <Chip 
-                    label={params.value ? "Activo" : "Inactivo"} 
-                    color={params.value ? "success" : "default"} 
-                    size="small" 
-                    variant="outlined"
-                />
+                <Chip label={params.value ? 'Activo' : 'Inactivo'} color={params.value ? 'success' : 'default'}
+                    size="small" variant="outlined" />
             )
         },
         {
             headerName: "Acciones",
             field: "acciones",
-            width: 120,
+            width: 170,
             cellRenderer: (params) => (
                 <ActionButtons
                     onInfo={() => handleInfo(params.data._id)}
                     onEdit={() => handleEdit(params.data._id)}
                     onDelete={() => handleDelete(params.data._id)}
-                    isMobile={false}
                 />
             ),
         },
     ], [handleInfo, handleEdit, handleDelete]);
 
-    return (
-        <div style={{ 
-            padding: isMobile ? '10px 5px' : '20px', 
-            maxWidth: '1200px', 
-            margin: '0 auto',
-            height: '100vh', 
-            display: 'flex',
-            flexDirection: 'column'
-        }}>
-            <Box display="flex" justifyContent="space-between" alignItems="center" mb={2} px={1}>
-                <Typography variant={isMobile ? "h5" : "h4"} component="h1" color="primary" fontWeight="bold">
-                    Vendedores
-                </Typography>
-                <Button
-                    variant="contained"
-                    color="primary"
-                    startIcon={<AddIcon />}
-                    onClick={() => navigate('/agregar-vendedor')}
-                    size={isMobile ? "medium" : "large"}
-                >
-                    Nuevo
-                </Button>
-            </Box>
+    const estadoChip = activo => (
+        <Chip label={activo ? 'Activo' : 'Inactivo'} color={activo ? 'success' : 'default'} size="small" variant="outlined" />
+    );
+    // Celular: una tarjeta por vendedor. Desde 600px se conserva la grilla con orden y filtros por columna.
+    const visibles = vendedores.filter(v => (v.nombre + ' ' + (v.apellido ?? '')).toLowerCase().includes(busqueda.toLowerCase()));
+    const tarjetas = (
+        <>
+            <TextField fullWidth size="small" placeholder="Buscar vendedor por nombre" value={busqueda}
+                onChange={e => setBusqueda(e.target.value)} inputProps={{ 'aria-label': 'Buscar vendedor por nombre' }} sx={{ mb: 1 }} />
+            {visibles.length === 0 && vacio('Ningún vendedor coincide con la búsqueda.')}
+            {visibles.map(v => (
+                <Paper key={v._id} sx={{ p: 1, mb: 1, display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                        <Typography fontWeight={600} sx={{ overflowWrap: 'anywhere' }}>{v.nombre} {v.apellido}</Typography>
+                        {estadoChip(v.estado)}
+                    </Box>
+                    <ActionButtons onInfo={() => handleInfo(v._id)} onEdit={() => handleEdit(v._id)}
+                        onDelete={() => handleDelete(v._id)} />
+                </Paper>
+            ))}
+        </>
+    );
 
-            {loading ? (
-                <Box display="flex" justifyContent="center" mt={5}>
-                    <CircularProgress />
-                </Box>
-            ) : error ? (
-                <Typography color="error" align="center">Error al cargar datos.</Typography>
-            ) : (
-                <div style={{ 
-                    flex: 1, 
-                    width: '100%', 
-                    overflow: 'hidden' 
-                }} 
-                className="ag-theme-alpine"
-                >
-                    <AgGridReact
-                        ref={gridRef}
-                        rowData={vendedores}
-                        columnDefs={isMobile ? mobileColumns : desktopColumns}
-                        // --- SIN PAGINACIÓN ---
-                        pagination={false} 
-                        domLayout={'normal'} 
-                        defaultColDef={{
-                            sortable: true,
-                            filter: true,
-                            resizable: true,
-                            suppressMenu: isMobile,
-                        }}
-                        rowHeight={isMobile ? 80 : 50}
-                        headerHeight={50}
-                        animateRows={true}
-                    />
-                </div>
-            )}
+    return pagina({
+        titulo: 'Vendedores',
+        acciones: <Button variant="contained" startIcon={<AddIcon />} onClick={() => navigate('/agregar-vendedor')}>Nuevo</Button>,
+    },
+        <>
+            {loading ? cargando('Cargando vendedores…')
+                : error ? falla('Error al cargar datos.', fetchVendedores)
+                    : vendedores.length === 0 ? vacio('Todavía no hay vendedores.')
+                        : isMobile ? tarjetas : (
+                            <div className="ag-theme-alpine" style={{ width: '100%' }}>
+                                <AgGridReact
+                                    ref={gridRef}
+                                    rowData={vendedores}
+                                    columnDefs={desktopColumns}
+                                    pagination={false}
+                                    domLayout="autoHeight"
+                                    defaultColDef={{ sortable: true, filter: true, resizable: true }}
+                                    rowHeight={50}
+                                    headerHeight={50}
+                                    animateRows={true}
+                                />
+                            </div>
+                        )}
 
             <Suspense fallback={null}>
                 {openInfoModal && selectedVendedor && (
@@ -256,8 +177,7 @@ const VendedoresList = () => {
                     />
                 )}
             </Suspense>
-        </div>
-    );
+        </>);
 };
 
 export default VendedoresList;

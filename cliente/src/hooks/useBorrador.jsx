@@ -173,7 +173,7 @@ export function useBorrador({ operacion, id, datos, aplicar }) {
     );
     const descarte = boton('Descartar borrador', acciones.descartar);
     const mensajes = {
-        guardado: ['success', 'Borrador guardado en este dispositivo.', [descarte]],
+        guardado: ['success', 'Borrador guardado', [descarte]],
         recuperado: ['info', 'Borrador recuperado'
             + (estado?.fecha ? ' (guardado el ' + new Date(estado.fecha).toLocaleString('es-PY') + ')' : '')
             + '. Revise los datos antes de enviar.'
@@ -190,10 +190,16 @@ export function useBorrador({ operacion, id, datos, aplicar }) {
         sinAlmacen && ['error', 'No se puede guardar en este dispositivo. Lo escrito se conserva solo mientras esta pantalla siga abierta.', []],
         estado && mensajes[estado.tipo],
     ].filter(Boolean);
-    const aviso = avisos.length > 0 && (
-        <Box sx={{ my: 2 }}>
+    // El contenedor siempre ocupa una línea: el aviso de guardado no desplaza el formulario al aparecer.
+    const aviso = (
+        <Box sx={{ minHeight: 48, mb: 1 }}>
             {avisos.map(([severidad, texto, botones]) => (
-                <Alert key={texto} severity={severidad} sx={{ mb: 1, '& .MuiAlert-message': { minWidth: 0 } }}>
+                <Alert key={texto} severity={severidad} sx={{
+                    mb: 0.5, py: 0, alignItems: 'center',
+                    '& .MuiAlert-message': {
+                        flex: 1, minWidth: 0, py: 0.25, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 1,
+                    },
+                }}>
                     {texto}
                     {botones.length > 0 && <Box display="flex" flexWrap="wrap" gap={1}>{botones}</Box>}
                 </Alert>

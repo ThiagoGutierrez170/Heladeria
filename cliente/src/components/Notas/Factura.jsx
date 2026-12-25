@@ -1,10 +1,10 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import api from '../../utils/api';
 import {
-    Container, Typography, Grid, Paper, Divider, Table, TableBody, 
-    TableCell, TableContainer, TableHead, TableRow, Button, Box
+    Box, Button, Grid, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography
 } from '@mui/material';
+import { cargando, conAnchoDeImagen, falla, pagina } from '../ui/vistas';
 import Swal from 'sweetalert2';
 import { toPng } from 'html-to-image';
 
@@ -15,6 +15,8 @@ const Factura = () => {
     const [notaInfo, setNotaInfo] = useState(null);
     const area = useRef(null);
     const [generando, setGenerando] = useState(false);
+    const [falloCarga, setFalloCarga] = useState(false);
+    const [intento, setIntento] = useState(0);
     const navigate = useNavigate();
 
     useEffect(() => {
@@ -39,10 +41,11 @@ const Factura = () => {
                 });
             } catch (error) {
                 console.error('Error al cargar la nota:', error);
+                setFalloCarga(true);
             }
         };
         fetchNota();
-    }, [id]);
+    }, [id, intento]);
 
     const formatearGs = (valor) => {
         return new Intl.NumberFormat('es-PY', {
@@ -61,7 +64,7 @@ const Factura = () => {
 
         const width = 370; // Ajustado para que el total y las tablas quepan bien
 
-        toPng(node, { 
+        conAnchoDeImagen(node, '5px', () => toPng(node, {
             backgroundColor: '#ffffff',
             width: width,
             style: {
@@ -79,7 +82,7 @@ const Factura = () => {
                 if (domNode.tagName === 'IMG') return false;
                 return true;
             }
-        })
+        }))
         .then((dataUrl) => {
             if (area.current !== node) return;
             const link = document.createElement('a');
@@ -93,30 +96,21 @@ const Factura = () => {
         }).finally(() => { if (area.current === node) setGenerando(false); });
     };
 
-    return (
-        <Container maxWidth="md" sx={{ mt: 5, pb: 5 }}>
-            <Box display="flex" gap={2} mb={3}>
-                <Button
-                    variant="contained"
-                    color="primary"
-                    onClick={() => navigate('/registro-finalizados')}
-                    sx={{ flex: 1, py: 1.5 }}
-                >
-                    Volver
-                </Button>
-                {/* BOTÓN DE DESCARGA */}
-                <Button
-                    variant="contained"
-                    color="warning"
-                    onClick={handleDescargarImagen} disabled={generando}
-                    sx={{ flex: 1, py: 1.5 }}
-                >
-                    {generando ? 'Generando factura…' : 'Descargar Imagen'}
-                </Button>
-            </Box>
+    return pagina({ titulo: 'Factura', volver: () => navigate('/registro-finalizados'), ancho: 640 },
+        <>
+            <Button variant="contained" fullWidth onClick={handleDescargarImagen}
+                disabled={generando || !notaInfo} sx={{ mb: 1.5 }}>
+                {generando ? 'Generando factura…' : 'Descargar Imagen'}
+            </Button>
+            {!notaInfo && (falloCarga
+                ? falla('No se pudo cargar la nota.', () => { setFalloCarga(false); setIntento(n => n + 1); })
+                : cargando('Cargando comprobante…'))}
 
             {/* ÁREA DE CAPTURA - ID: area-factura */}
-            <Box ref={area} id="area-factura" sx={{ backgroundColor: 'white', p: 1 }}>
+            <Box ref={area} id="area-factura" sx={{
+                backgroundColor: 'white', p: 1, border: '1px solid', borderColor: 'divider', borderRadius: 1,
+                display: notaInfo ? 'block' : 'none',
+            }}>
                 <Typography variant="h5" align="center" color="black" gutterBottom sx={{ fontWeight: 'bold' }}>
                     Factura de Nota
                 </Typography>
@@ -140,7 +134,7 @@ const Factura = () => {
                 )}
 
                 <TableContainer component={Paper} variant="outlined" sx={{ mb: 2, border: '1px solid #ddd' }}>
-                    <Table size="small">
+                    <Table size="small" sx={{ '& th, & td': { px: 0.75 } }}>
                         <TableHead>
                             <TableRow sx={{ backgroundColor: '#f5f5f5' }}>
                                 <TableCell align="center" data-column="imagen"><strong>Imagen</strong></TableCell>
@@ -176,8 +170,7 @@ const Factura = () => {
                     </Typography>
                 </Box>
             </Box>
-        </Container>
-    );
+        </>);
 };
 
 export default Factura;

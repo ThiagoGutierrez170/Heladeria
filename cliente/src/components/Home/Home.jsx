@@ -1,4 +1,3 @@
-import React from 'react';
 import { Container, Typography, Box } from '@mui/material';
 import IcecreamIcon from '@mui/icons-material/Icecream';
 import Carousel from 'react-material-ui-carousel';
@@ -24,13 +23,13 @@ const items = [
 
 function Home() {
     return (
-        <Container maxWidth="md" sx={{ marginTop: 0}}>
+        <Container maxWidth="md" sx={{ py: 2 }}>
             <Box display="flex" alignItems="center" mb={1} flexDirection="column" textAlign="center">
-                <IcecreamIcon sx={{ fontSize: 60, color: '#6E65C7', marginBottom: 1 }} />
-                <Typography variant="h4" sx={{ fontWeight: 'bold', color: '#6E65C7', marginBottom: 2 }}>
+                <IcecreamIcon color="primary" sx={{ fontSize: 48, marginBottom: 1 }} />
+                <Typography variant="h4" component="h1" sx={{ marginBottom: 1 }}>
                     Bienvenidos a la Experiencia de Sabores
                 </Typography>
-                <Typography variant="body1" sx={{ color: '#555', maxWidth: '600px' }}>
+                <Typography variant="body1" color="text.secondary" sx={{ maxWidth: '600px' }}>
                     Sumérgete en el mundo de los helados artesanales, donde cada sabor es una invitación a un viaje de frescura y deleite. Nuestros helados están hechos con los mejores ingredientes, cuidadosamente seleccionados para ofrecerte una experiencia inolvidable.
                 </Typography>
             </Box>
@@ -38,7 +37,7 @@ function Home() {
             {/* Carousel */}
             <Carousel>
                 {items.map((item, i) => (
-                    <Paper key={i} sx={{ position: 'relative', height: { xs: '250px', sm: '350px', md: '450px' }, borderRadius: 2, overflow: 'hidden' }}>
+                    <Paper key={i} sx={{ position: 'relative', height: { xs: '240px', sm: '340px', md: '420px' }, borderRadius: 2, overflow: 'hidden' }}>
                         <img
                             src={item.img}
                             alt={item.title}

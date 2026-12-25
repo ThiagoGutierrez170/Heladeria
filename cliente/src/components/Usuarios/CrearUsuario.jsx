@@ -1,22 +1,9 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 //import axios from 'axios';
 import api from '../../utils/api';
 import { useNavigate } from 'react-router-dom';
-import {
-    Button,
-    TextField,
-    Typography,
-    Container,
-    Box,
-    CssBaseline,
-    MenuItem,
-    Select,
-    FormControl,
-    InputLabel,
-    Paper,
-    CircularProgress
-} from '@mui/material';
-import CancelIcon from '@mui/icons-material/Cancel';
+import { Button, CircularProgress, FormControl, InputLabel, MenuItem, Paper, Select, TextField } from '@mui/material';
+import { pagina } from '../ui/vistas';
 import Swal from 'sweetalert2';
 
 
@@ -49,100 +36,30 @@ const CrearUsuario = () => {
         }
     };
 
-    return (
-        <Container component="main" maxWidth="sm" sx={{ mt: 8, mb: 4 }}>
-            <CssBaseline />
-            <Paper elevation={6} sx={{ p: 4, borderRadius: 2 }}>
-                <Box
-                    sx={{
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'center',
-                    }}
-                >
-                    <Typography component="h1" variant="h5" sx={{ mb: 2, fontWeight: 'bold', color: 'primary.main' }}>
-                        Crear Usuario
-                    </Typography>
-                    <Box component="form" onSubmit={handleSubmit} noValidate sx={{ mt: 1 }}>
-                        <TextField
-                            margin="normal"
-                            required
-                            fullWidth
-                            id="nombreUsuario"
-                            label="Nombre de Usuario"
-                            name="nombreUsuario"
-                            value={usuario.nombreUsuario}
-                            onChange={handleChange}
-                            autoFocus
-                            sx={{ backgroundColor: '#fafafa', borderRadius: 1 }}
-                        />
-                        <TextField
-                            margin="normal"
-                            required
-                            fullWidth
-                            id="correo"
-                            label="Correo"
-                            name="correo"
-                            type="email"
-                            value={usuario.correo}
-                            onChange={handleChange}
-                            sx={{ backgroundColor: '#fafafa', borderRadius: 1 }}
-                        />
-                        <TextField
-                            margin="normal"
-                            required
-                            fullWidth
-                            id="contraseña"
-                            label="Contraseña"
-                            name="contraseña"
-                            type="password"
-                            value={usuario.contraseña}
-                            onChange={handleChange}
-                            sx={{ backgroundColor: '#fafafa', borderRadius: 1 }}
-                        />
-                        <FormControl fullWidth margin="normal" sx={{ backgroundColor: '#fafafa', borderRadius: 1 }}>
-                            <InputLabel id="rol-label">Rol</InputLabel>
-                            <Select
-                                labelId="rol-label"
-                                id="rol"
-                                name="rol"
-                                value={usuario.rol}
-                                onChange={handleChange}
-                                label="Rol"
-                            >
-                                <MenuItem value="usuario">Usuario</MenuItem>
-                                <MenuItem value="supervisor">Supervisor</MenuItem>
-                                <MenuItem value="administrador">Administrador</MenuItem>
-                            </Select>
-                        </FormControl>
-
-                        <Button
-                            type="submit"
-                            
-                            variant="contained"
-                            color="primary"
-                            sx={{ mt: 3, mb: 2, p: 1.5 }}
-                            disabled={loading}
-                        >
-                            {loading ? <CircularProgress size={24} color="inherit" /> : 'Crear Usuario'}
-                        </Button>
-
-                       
-                            <Button
-                                variant="outlined"
-                                color="secondary"
-                                onClick={() => navigate('/usuarios')}
-                                startIcon={<CancelIcon />}
-                                sx={{ mt: 3, mb: 2, p: 1.5, ml: 2 }}
-                            >
-                                Cancelar
-                            </Button>
-                        
-                    </Box>
-                </Box>
-            </Paper>
-        </Container>
+    const campo = (name, label, extra) => (
+        <TextField margin="dense" required fullWidth id={name} label={label} name={name} value={usuario[name]}
+            onChange={handleChange} {...extra} />
     );
+    const volver = () => navigate('/usuarios');
+
+    return pagina({ titulo: 'Crear Usuario', volver, textoVolver: 'Cancelar y volver', ancho: 560 },
+        <Paper component="form" onSubmit={handleSubmit} noValidate sx={{ p: 2 }}>
+            {campo('nombreUsuario', 'Nombre de Usuario', { autoFocus: true })}
+            {campo('correo', 'Correo', { type: 'email' })}
+            {campo('contraseña', 'Contraseña', { type: 'password' })}
+            <FormControl fullWidth margin="dense">
+                <InputLabel id="rol-label">Rol</InputLabel>
+                <Select labelId="rol-label" id="rol" name="rol" value={usuario.rol} onChange={handleChange} label="Rol">
+                    <MenuItem value="usuario">Usuario</MenuItem>
+                    <MenuItem value="supervisor">Supervisor</MenuItem>
+                    <MenuItem value="administrador">Administrador</MenuItem>
+                </Select>
+            </FormControl>
+            <Button type="submit" variant="contained" fullWidth size="large" disabled={loading} sx={{ mt: 2 }}>
+                {loading ? <CircularProgress size={24} color="inherit" /> : 'Crear Usuario'}
+            </Button>
+            <Button variant="outlined" fullWidth onClick={volver} sx={{ mt: 1 }}>Cancelar</Button>
+        </Paper>);
 }
 
 export default CrearUsuario;

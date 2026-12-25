@@ -170,7 +170,7 @@ const CrearNota = () => {
                 titulo: 'Playa', valor: playa, cambiar: setPlaya, columnas: 2, error: errors.playa,
                 lista: ['San José', 'Mboi ka´e', 'San Isidro', 'Evento'].map(p => [p, p]),
             })}
-            <Box display="grid" gridTemplateColumns="minmax(0,1.4fr) minmax(0,1fr)" gap={1}>
+            <Box display="grid" gridTemplateColumns="repeat(auto-fit, minmax(min(100%, 14rem), 1fr))" gap={1}>
                 {opciones({
                     titulo: 'Tipo', valor: tipo, cambiar: cambiarTipo, columnas: 2,
                     lista: [['helados', 'Helados'], ['golosinas', 'Golosinas']],

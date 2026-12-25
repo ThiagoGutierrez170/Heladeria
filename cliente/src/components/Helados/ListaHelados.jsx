@@ -158,8 +158,8 @@ const ListaHelados = ({ usuarioRol }) => {
                     src={params.value}
                     alt={`${params.data.nombre} imagen`}
                     style={{
-                        width: '50px',
-                        height: '50px',
+                        width: '60px',
+                        height: '60px',
                         borderRadius: '4px',
                         objectFit: 'cover'
                     }}
@@ -207,15 +207,17 @@ const ListaHelados = ({ usuarioRol }) => {
         <>
             {heladosFiltrados.slice((actual - 1) * porPagina, actual * porPagina).map(h => (
                 <Paper key={h._id} sx={{ p: 1, mb: 1, display: 'flex', alignItems: 'center', gap: 1 }}>
-                    {miniatura(h.imagen, 44)}
+                    {miniatura(h.imagen)}
                     <Box sx={{ flex: 1, minWidth: 0 }}>
-                        <Typography fontWeight={600} lineHeight={1.25} sx={{ overflowWrap: 'anywhere' }}>{h.nombre}</Typography>
-                        <Typography variant="body2" color="text.secondary">
+                        <Typography fontWeight={700} lineHeight={1.25} sx={{ overflowWrap: 'anywhere' }}>{h.nombre}</Typography>
+                        <Typography color="text.secondary">
                             {[h.tipo, h.precioVenta != null && enGuaranies(h.precioVenta)].filter(Boolean).join(' · ')}
                         </Typography>
+                        <Box display="flex" justifyContent="flex-end">
+                            <ActionButtons usuarioRol={usuarioRol} onInfo={() => handleInfo(h._id)}
+                                onEdit={() => handleEdit(h._id)} onDelete={() => handleDelete(h._id)} />
+                        </Box>
                     </Box>
-                    <ActionButtons usuarioRol={usuarioRol} onInfo={() => handleInfo(h._id)}
-                        onEdit={() => handleEdit(h._id)} onDelete={() => handleDelete(h._id)} />
                 </Paper>
             ))}
             {paginas > 1 && <Box display="flex" justifyContent="center" mt={2}>
@@ -260,7 +262,7 @@ const ListaHelados = ({ usuarioRol }) => {
                                     paginationPageSizeSelector={[10, 30, 50, 100]}
                                     defaultColDef={{ sortable: true, filter: true, resizable: true }}
                                     headerHeight={48}
-                                    rowHeight={52}
+                                    rowHeight={72}
                                 />
                             </Paper>
                         )}

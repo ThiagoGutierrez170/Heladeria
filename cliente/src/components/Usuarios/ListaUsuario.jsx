@@ -44,8 +44,8 @@ const ListaUsuario = () => {
     const tarjetas = usuarios.map(usuario => (
         <Paper key={usuario._id} sx={{ p: 1.5, mb: 1, display: 'flex', alignItems: 'center', gap: 1 }}>
             <Box sx={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
-                <Typography fontWeight={700}>{usuario.nombreUsuario}</Typography>
-                <Typography variant="body2" color="text.secondary">Correo: {usuario.correo}</Typography>
+                <Typography variant="h6" component="p">{usuario.nombreUsuario}</Typography>
+                <Typography color="text.secondary">Correo: {usuario.correo}</Typography>
                 <Typography variant="body2" color="primary" fontWeight={600}>{usuario.rol.toUpperCase()}</Typography>
             </Box>
             <IconButton color="primary" aria-label={'Editar ' + usuario.nombreUsuario} onClick={() => handleEdit(usuario._id)}>

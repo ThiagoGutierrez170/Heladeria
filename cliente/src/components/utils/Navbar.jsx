@@ -74,9 +74,9 @@ const Navbar = ({ usuarioRol }) => {
                     <IconButton color="inherit" aria-label="Menú de navegación" onClick={toggleDrawer} edge="start">
                         <MenuIcon />
                     </IconButton>
-                    <IceCreamIcon color="primary" />
-                    <Typography variant="h6" component={Link} to="/" noWrap
-                        sx={{ flexGrow: 1, minWidth: 0, textDecoration: 'none', color: 'inherit' }}>
+                    <IceCreamIcon color="primary" sx={{ '@media (max-width:419px)': { display: 'none' } }} />
+                    <Typography variant="h6" component={Link} to="/"
+                        sx={{ flexGrow: 1, minWidth: 0, fontSize: 'min(1.25rem, 5.4vw)', lineHeight: 1.15, textDecoration: 'none', color: 'inherit' }}>
                         Gestión de Inventario
                     </Typography>
                     <Tooltip title="Abrir configuración">

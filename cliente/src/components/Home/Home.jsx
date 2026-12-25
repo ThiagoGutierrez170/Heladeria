@@ -54,7 +54,7 @@ function Home() {
                             textAlign: 'center'
                         }}>
                             <Typography variant="h5" fontWeight="bold">{item.title}</Typography>
-                            <Typography variant="body2" sx={{ fontSize: '0.9rem' }}>{item.description}</Typography>
+                            <Typography>{item.description}</Typography>
                         </Box>
                     </Paper>
                 ))}

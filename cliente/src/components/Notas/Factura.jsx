@@ -4,7 +4,7 @@ import api from '../../utils/api';
 import {
     Box, Button, Grid, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography
 } from '@mui/material';
-import { cargando, conAnchoDeImagen, falla, pagina } from '../ui/vistas';
+import { cargando, conAnchoDeImagen, falla, letra, miniatura, pagina, tablaAdaptable } from '../ui/vistas';
 import Swal from 'sweetalert2';
 import { toPng } from 'html-to-image';
 
@@ -111,7 +111,7 @@ const Factura = () => {
                 backgroundColor: 'white', p: 1, border: '1px solid', borderColor: 'divider', borderRadius: 1,
                 display: notaInfo ? 'block' : 'none',
             }}>
-                <Typography variant="h5" align="center" color="black" gutterBottom sx={{ fontWeight: 'bold' }}>
+                <Typography variant="h5" align="center" color="black" gutterBottom sx={{ fontWeight: 'bold', ...letra(24) }}>
                     Factura de Nota
                 </Typography>
 
@@ -119,22 +119,22 @@ const Factura = () => {
                     <Paper variant="outlined" sx={{ p: 2, mb: 2, border: '1px solid #ddd' }}>
                         <Grid container spacing={1}>
                             <Grid item xs={12}>
-                                <Typography variant="body2">
+                                <Typography sx={{ overflowWrap: 'anywhere', ...letra(20) }}>
                                     <strong>Vendedor:</strong> {notaInfo.vendedor ? `${notaInfo.vendedor.nombre} ${notaInfo.vendedor.apellido}` : '---'}
                                 </Typography>
                             </Grid>
                             <Grid item xs={6}>
-                                <Typography variant="body2"><strong>Playa:</strong> {notaInfo.playa}</Typography>
+                                <Typography sx={letra(18)}><strong>Playa:</strong> {notaInfo.playa}</Typography>
                             </Grid>
                             <Grid item xs={6}>
-                                <Typography variant="body2"><strong>Fecha:</strong> {notaInfo.fecha}</Typography>
+                                <Typography sx={letra(18)}><strong>Fecha:</strong> {notaInfo.fecha}</Typography>
                             </Grid>
                         </Grid>
                     </Paper>
                 )}
 
-                <TableContainer component={Paper} variant="outlined" sx={{ mb: 2, border: '1px solid #ddd' }}>
-                    <Table size="small" sx={{ '& th, & td': { px: 0.75 } }}>
+                <TableContainer component={Paper} variant="outlined" sx={{ mb: 2, border: '1px solid #ddd', ...tablaAdaptable }}>
+                    <Table size="small" sx={{ '& th, & td': { px: 0.5, color: 'black' }, '& th': letra(16) }}>
                         <TableHead>
                             <TableRow sx={{ backgroundColor: '#f5f5f5' }}>
                                 <TableCell align="center" data-column="imagen"><strong>Imagen</strong></TableCell>
@@ -147,15 +147,11 @@ const Factura = () => {
                             {catalogo.map((item, index) => (
                                 <TableRow key={index}>
                                     <TableCell align="center" data-column="imagen">
-                                        <img
-                                            src={item.imagen}
-                                            alt=""
-                                            style={{ width: 35, height: 35, borderRadius: '4px', objectFit: 'cover' }}
-                                        />
+                                        {miniatura(item.imagen)}
                                     </TableCell>
-                                    <TableCell sx={{ fontSize: '13px' }}>{item.nombre}</TableCell>
-                                    <TableCell align="center" sx={{ fontSize: '13px', py: 0.5}}>{item.cantidadVendida}</TableCell>
-                                    <TableCell align="right" sx={{ fontSize: '13px', whiteSpace: 'nowrap' }}>
+                                    <TableCell sx={{ fontWeight: 600, overflowWrap: 'anywhere', ...letra(18) }}>{item.nombre}</TableCell>
+                                    <TableCell align="center" sx={{ py: 0.75, fontWeight: 'bold', ...letra(22) }}>{item.cantidadVendida}</TableCell>
+                                    <TableCell align="right" sx={{ whiteSpace: 'nowrap', ...letra(18) }}>
                                         {formatearGs(item.gananciaBaseHelado)}
                                     </TableCell>
                                 </TableRow>
@@ -165,7 +161,7 @@ const Factura = () => {
                 </TableContainer>
 
                 <Box sx={{ mt: 2, p: 2, borderTop: '2px solid #333' }}>
-                    <Typography variant="h5" align="right" color="black" sx={{ fontWeight: 'bold' }}>
+                    <Typography variant="h5" align="right" color="black" sx={{ fontWeight: 'bold', ...letra(28) }}>
                         TOTAL: {formatearGs(gananciaTotal)} Gs
                     </Typography>
                 </Box>

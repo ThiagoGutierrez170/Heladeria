@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../../utils/api';
 import { Box, Button, Pagination, Paper, Typography } from '@mui/material';
-import { cargando, datos, falla, filtrosHistorial, pagina, vacio } from '../../ui/vistas';
+import { cargando, datos, falla, totales, filtrosHistorial, pagina, vacio } from '../../ui/vistas';
 
 const Registrofinalizados = () => {
     const [notas, setNotas] = useState([]);
@@ -84,10 +84,11 @@ const Registrofinalizados = () => {
 
     const tarjetas = notas.map(nota => (
         <Paper key={nota._id} sx={{ p: 1.5, mb: 1 }}>
-            <Typography fontWeight={700} sx={{ overflowWrap: 'anywhere', mb: 0.5 }}>
+            <Typography variant="h6" component="p" sx={{ overflowWrap: 'anywhere', mb: 0.5 }}>
                 {nota.vendedor_id?.nombre} {nota.vendedor_id?.apellido}
             </Typography>
-            {datos([['Playa', nota.playa], ['Total Recaudado', formatearGs(nota.recaudacionTotal) + ' Gs']])}
+            {datos([['Playa', nota.playa]])}
+            {totales([['Total Recaudado', formatearGs(nota.recaudacionTotal) + ' Gs']])}
             <Button fullWidth variant="contained" sx={{ mt: 1 }} onClick={() => navigate(`/S-detalle-nota/${nota._id}`)}>
                 Ver Detalle
             </Button>

@@ -49,7 +49,7 @@ const DetalleNotaS = () => {
             </Paper>
 
             <TableContainer component={Paper} sx={{ mb: 1.5 }}>
-                <Table size="small">
+                <Table size="small" sx={{ '& th, & td': { px: 0.75, overflowWrap: 'anywhere' } }}>
                     <TableHead>
                         <TableRow>
                             <TableCell><strong>Producto</strong></TableCell>
@@ -60,8 +60,8 @@ const DetalleNotaS = () => {
                     <TableBody>
                         {datos.detallesVenta.map((item, index) => (
                             <TableRow key={index}>
-                                <TableCell sx={{ overflowWrap: 'anywhere' }}>{item.nombre}</TableCell>
-                                <TableCell align="center">{item.cantidadVendida}</TableCell>
+                                <TableCell sx={{ fontSize: '1.125rem', fontWeight: 600 }}>{item.nombre}</TableCell>
+                                <TableCell align="center" sx={{ fontSize: '1.375rem', fontWeight: 700 }}>{item.cantidadVendida}</TableCell>
                                 {mostrarSubtotales && <TableCell align="right">{item.subtotalVenta != null && formatearGs(item.subtotalVenta) + ' Gs'}</TableCell>}
                             </TableRow>
                         ))}
@@ -70,7 +70,7 @@ const DetalleNotaS = () => {
             </TableContainer>
 
             <Paper sx={{ p: 1.5, textAlign: 'right' }}>
-                <Typography variant="body2" color="text.secondary">Venta Total:</Typography>
+                <Typography color="text.secondary">Venta Total:</Typography>
                 <Typography variant="h4" component="p" color="primary">{formatearGs(datos.totalGeneralVenta)} Gs</Typography>
             </Paper>
         </>);

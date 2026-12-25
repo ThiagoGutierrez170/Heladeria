@@ -132,13 +132,15 @@ const VendedoresList = () => {
                 onChange={e => setBusqueda(e.target.value)} inputProps={{ 'aria-label': 'Buscar vendedor por nombre' }} sx={{ mb: 1 }} />
             {visibles.length === 0 && vacio('Ningún vendedor coincide con la búsqueda.')}
             {visibles.map(v => (
-                <Paper key={v._id} sx={{ p: 1, mb: 1, display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <Box sx={{ flex: 1, minWidth: 0 }}>
-                        <Typography fontWeight={600} sx={{ overflowWrap: 'anywhere' }}>{v.nombre} {v.apellido}</Typography>
+                <Paper key={v._id} sx={{ p: 1.5, mb: 1, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
+                    <Box sx={{ flex: '999 1 11rem', minWidth: 0 }}>
+                        <Typography variant="h6" component="p" sx={{ overflowWrap: 'anywhere' }}>{v.nombre} {v.apellido}</Typography>
                         {estadoChip(v.estado)}
                     </Box>
-                    <ActionButtons onInfo={() => handleInfo(v._id)} onEdit={() => handleEdit(v._id)}
-                        onDelete={() => handleDelete(v._id)} />
+                    <Box sx={{ ml: 'auto' }}>
+                        <ActionButtons onInfo={() => handleInfo(v._id)} onEdit={() => handleEdit(v._id)}
+                            onDelete={() => handleDelete(v._id)} />
+                    </Box>
                 </Paper>
             ))}
         </>

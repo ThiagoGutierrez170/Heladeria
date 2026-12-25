@@ -124,7 +124,7 @@ const RecargarCatalogo = () => {
         return tarjetaProducto({
             clave: id, imagen, nombre, resaltado: agregado > 0, error,
             detalle: (
-                <Typography variant="body2" color={agregado > 0 ? 'primary' : 'text.secondary'} lineHeight={1.3}>
+                <Typography variant="body2" color={agregado > 0 ? 'primary' : 'text.secondary'} fontWeight={agregado > 0 ? 700 : 500}>
                     Entregadas: {entregadas}{agregado > 0 && <strong> → {entregadas + agregado}</strong>}
                 </Typography>
             ),

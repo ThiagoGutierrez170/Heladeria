@@ -3,9 +3,15 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
-/* Diálogos de SweetAlert2: mismo color de acción y controles cómodos. */
+/* Diálogos de SweetAlert2: mismo color de acción, texto legible y controles cómodos. */
+.swal2-popup .swal2-html-container {
+  font-size: 1.125rem;
+  color: #111827;
+}
+
 .swal2-popup .swal2-styled {
-  min-height: 44px;
+  min-height: 48px;
+  font-size: 1.125rem;
 }
 
 .swal2-popup .swal2-styled.swal2-confirm {

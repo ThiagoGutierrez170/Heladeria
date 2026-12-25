@@ -169,7 +169,7 @@ export function useBorrador({ operacion, id, datos, aplicar }) {
     }, [acciones]);
 
     const boton = (texto, accion) => (
-        <Button key={texto} color="inherit" size="small" onClick={accion} sx={{ minHeight: 44 }}>{texto}</Button>
+        <Button key={texto} color="inherit" size="small" onClick={accion} sx={{ minHeight: 44, px: 0.75 }}>{texto}</Button>
     );
     const descarte = boton('Descartar borrador', acciones.descartar);
     const mensajes = {
@@ -192,7 +192,7 @@ export function useBorrador({ operacion, id, datos, aplicar }) {
     ].filter(Boolean);
     // El contenedor siempre ocupa una línea: el aviso de guardado no desplaza el formulario al aparecer.
     const aviso = (
-        <Box sx={{ minHeight: 48, mb: 1 }}>
+        <Box sx={{ minHeight: 48, mb: 1, '@media (max-width:359px)': { minHeight: 80 } }}>
             {avisos.map(([severidad, texto, botones]) => (
                 <Alert key={texto} severity={severidad} sx={{
                     mb: 0.5, py: 0, alignItems: 'center',

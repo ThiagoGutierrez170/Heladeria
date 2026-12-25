@@ -54,16 +54,16 @@ const ListaNotasActivas = () => {
     const tarjetas = (
         <Box display="grid" gap={1} gridTemplateColumns={{ xs: 'minmax(0,1fr)', sm: 'repeat(2, minmax(0,1fr))', md: 'repeat(3, minmax(0,1fr))' }}>
             {filteredNotas.map(nota => (
-                <Paper key={nota._id} sx={{ p: 1.5, display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
-                    <Box sx={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
-                        <Typography fontWeight={700}>
+                <Paper key={nota._id} sx={{ p: 1.5, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1, minWidth: 0 }}>
+                    <Box sx={{ flex: '999 1 11rem', minWidth: 0, overflowWrap: 'anywhere' }}>
+                        <Typography variant="h6" component="p">
                             {nota.vendedor_id
                                 ? `${nota.vendedor_id.nombre} ${nota.vendedor_id.apellido}`
                                 : 'Sin vendedor asignado'}
                         </Typography>
-                        <Typography variant="body2" color="text.secondary">{nota.playa}</Typography>
+                        <Typography color="text.secondary">{nota.playa}</Typography>
                     </Box>
-                    <Button variant="outlined" onClick={() => handleVerDetalle(nota._id)} sx={{ flexShrink: 0 }}>
+                    <Button variant="outlined" onClick={() => handleVerDetalle(nota._id)} sx={{ flex: '1 0 auto' }}>
                         Ver Detalle
                     </Button>
                 </Paper>

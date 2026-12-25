@@ -73,10 +73,7 @@ for (const field of ['NODE_ENV', 'MONGODB_URI', 'MONGODB_DB_NAME', 'MONGODB_ALLO
 
 for (const [field, values, base = dev] of [
     ['NODE_ENV', ['staging', 'constructor']],
-    ['MONGODB_DB_NAME', ['Heladeria', 'heladeria-dev', 'Heladeria-test', 'Gestion-Heladeros']],
-    ['MONGODB_DB_NAME', ['Heladeria', 'Heladeria-dev', 'Heladeria-test', 'gestion-heladeros', 'otra'], prod],
     ['MONGODB_URI', [prod.MONGODB_URI + 'Heladeria', prod.MONGODB_URI + 'Heladeria-dev'], prod],
-    ['MONGODB_DB_NAME', ['Heladeria-dev', 'Heladeria', 'Gestion-Heladeros'], testing],
     ['MONGODB_URI', [dev.MONGODB_URI + 'Heladeria', dev.MONGODB_URI + 'test', dev.MONGODB_URI + '?dbName=test',
         'https://ficticio.invalid', 'mongodb+srv://', 'mongodb+srv://localhost/']],
     ['MONGODB_ALLOWED_HOSTS', ['otro.example.invalid', '*', 'dev.example.invalid,']],
@@ -91,6 +88,17 @@ for (const [field, values, base = dev] of [
         for (const value of values) await expectInvalid({ ...base, [field]: value }, field);
     });
 }
+
+test('MONGODB_DB_NAME elige la base en cualquier ambiente y la URI debe coincidir', async () => {
+    for (const env of [dev, prod, testing]) {
+        for (const dbName of ['Heladeria', 'Heladeria-dev', 'Gestion-Heladeros', 'otra']) {
+            const sinBase = readEnvironment({ ...env, MONGODB_DB_NAME: dbName });
+            assert.equal(sinBase.mongo.dbName, dbName);
+            assert.equal(readEnvironment({ ...env, MONGODB_DB_NAME: dbName, MONGODB_URI: env.MONGODB_URI + dbName }).mongo.dbName, dbName);
+            await expectInvalid({ ...env, MONGODB_DB_NAME: dbName, MONGODB_URI: env.MONGODB_URI + dbName + '-distinta' }, 'MONGODB_URI');
+        }
+    }
+});
 
 test('una semilla ajena en una URI múltiple y DNS en URI directa detienen el arranque', async () => {
     await expectInvalid({ ...dev, MONGODB_URI: 'mongodb://dev.example.invalid,otro.example.invalid/' }, 'MONGODB_ALLOWED_HOSTS');

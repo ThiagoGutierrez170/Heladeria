@@ -1,11 +1,7 @@
 import { isIP } from 'node:net';
 import mongoose from 'mongoose';
 
-const databases = new Map([
-    ['development', 'Heladeria-dev'],
-    ['test', 'Heladeria-test'],
-    ['production', 'Gestion-Heladeros'],
-]);
+const modes = new Set(['development', 'test', 'production']);
 
 export class ConfigurationError extends Error {
     constructor(field) {
@@ -43,9 +39,8 @@ function readOrigins(value, mode) {
     }
 }
 
-function readMongo(env, mode) {
+function readMongo(env) {
     const dbName = required(env, 'MONGODB_DB_NAME');
-    if (dbName !== databases.get(mode)) throw new ConfigurationError('MONGODB_DB_NAME');
 
     const allowed = required(env, 'MONGODB_ALLOWED_HOSTS').toLowerCase().split(',').map(host => host.trim());
     const hostname = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)*[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
@@ -78,11 +73,11 @@ function readMongo(env, mode) {
 
 export function readEnvironment(env) {
     const mode = required(env, 'NODE_ENV');
-    if (!databases.has(mode)) throw new ConfigurationError('NODE_ENV');
+    if (!modes.has(mode)) throw new ConfigurationError('NODE_ENV');
     required(env, 'JWT_SECRET');
     const port = readPort(env.PORT, mode);
     const origins = readOrigins(env.CORS_ORIGINS, mode);
-    const mongo = readMongo(env, mode);
+    const mongo = readMongo(env);
     const dnsServers = env.DEV_DNS_SERVERS?.trim()
         ? env.DEV_DNS_SERVERS.split(',').map(ip => ip.trim())
         : [];

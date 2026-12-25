@@ -70,7 +70,13 @@ Aprobado por el responsable el 25/12/2026 y consolidado en `dev` (`881acdf`).
 - Pruebas: producción rechaza `Heladeria`, las bases de otros ambientes y variantes de mayúsculas, también en la URI; desarrollo y pruebas rechazan `Gestion-Heladeros`. Servidor 235/235, sin conexión a MongoDB.
 - El responsable crea la base y carga `helados` y `vendedors`. Administrador e índices en el primer arranque, sin scripts adicionales.
 
+## Nombre de la base sin restricción
+
+Pedido por el responsable el 25/12/2026, posterior al cambio anterior, confirmado y aprobado por el responsable. Reemplaza su regla de nombre fijo: `MONGODB_DB_NAME` determina la base con cualquier `NODE_ENV`. Se conservan su obligatoriedad, la coincidencia con la URI y las demás validaciones. Servidor: 233/233, sin conexión a MongoDB.
+
 ## Riesgos
+
+- La aplicación ya no impide arrancar contra una base equivocada, incluida `Heladeria`. Dependen de los permisos de Atlas y de revisar la variable.
 
 - Arrancar la API contra una base nueva puede crear la cuenta administradora (`initAdmin`).
 - Las notas usan los precios vigentes hasta finalizar: confirmarlos antes de abrir la primera.

@@ -22,7 +22,7 @@ Cada nota v2 debe conservar vendedor, referencias de productos, cantidades e imp
 
 ### Corte y reversión propuestos (D01/D11)
 
-1. Operación acredita destinos e identidades distintos de desarrollo, pruebas, producción anterior y producción nueva. Validar nombre elegido y la futura revisión de la restricción productiva de B01. Confirmar D13 por conjunto y preparar las parejas de artefactos y configuración de ambas versiones.
+1. Operación acredita destinos e identidades distintos de desarrollo, pruebas, producción anterior y producción nueva. Comprobar el nombre en `MONGODB_DB_NAME`; la aplicación no lo restringe. Confirmar D13 por conjunto y preparar las parejas de artefactos y configuración de ambas versiones.
 2. Ensayar el corte en aislamiento. Generar un respaldo recuperable de la base anterior y restaurarlo en destino separado con autorización. Verificar conteos, referencias y una liquidación con sus tres salidas. Documentar responsable, tiempo de recuperación, política de acceso al archivo y criterio de parada.
 3. En la ventana acordada, verificar **cero notas activas**, detener operaciones y confirmar que cesaron las escrituras. Verificar respaldo del punto de corte. Conservar la base anterior como archivo de acceso restringido, preferentemente de solo lectura. Aprovisionar la nueva con credenciales independientes y cargar solo maestros aprobados.
 4. Validar destino, permisos, catálogo, acceso del operador y resolución de referencias. Habilitar cliente/API v2 juntos con aprobación del responsable. Registrar el punto de apertura y las operaciones posteriores para conciliar notas, unidades e importes.

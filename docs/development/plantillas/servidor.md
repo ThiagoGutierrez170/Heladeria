@@ -51,6 +51,6 @@ JWT_SECRET=firma_productiva_ficticia_sustituir
 CORS_ORIGINS=https://spa.example.invalid
 ```
 
-La única base productiva admitida es `Gestion-Heladeros`; `Heladeria` pertenece a la versión anterior. Comprobar la variable **antes del despliegue**. Omitir `DEV_DNS_SERVERS` en Railway. Mantener exactamente la configuración actual de `ADMIN_EMAIL`, `ADMIN_PASSWORD` y `ADMIN_USERNAME` hasta acordar con el responsable cómo preservar el acceso.
+La base la determina `MONGODB_DB_NAME` y la aplicación no restringe el nombre: comprobar **antes del despliegue** que sea `Gestion-Heladeros` y no `Heladeria`, que pertenece a la versión anterior. Omitir `DEV_DNS_SERVERS` en Railway. Mantener exactamente la configuración actual de `ADMIN_EMAIL`, `ADMIN_PASSWORD` y `ADMIN_USERNAME` hasta acordar con el responsable cómo preservar el acceso.
 
 En pruebas, los objetos de fixture usan `NODE_ENV=test`, `MONGODB_DB_NAME=Heladeria-test`, un `PORT` válido, `MONGODB_URI`, `MONGODB_ALLOWED_HOSTS`, `JWT_SECRET` y `CORS_ORIGINS` sintéticos. DNS alternativo se omite. El comando unitario no requiere archivo de configuración. [Pruebas de configuración](../../../server/tests/environment.test.js)

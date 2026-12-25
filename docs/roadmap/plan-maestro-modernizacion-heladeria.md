@@ -160,7 +160,7 @@ Las ramas son nombres sugeridos; crear una por tarea aprobada desde `dev` actual
 
 ### Fases 1–3 — Seguridad y operación antes de cambios estructurales amplios
 
-- Entornos: validar configuración antes de conectar; evitar nombre de DB fijo; separar secretos y usuarios de desarrollo/producción; establecer puerto y orígenes coherentes con Vite; distinguir configuración build/runtime y documentar despliegue real. B01 admite hoy únicamente `Heladeria` en producción. Revisar esa restricción para el corte a la base nueva con autorización propia. El error SRV observado en Node.js requiere diagnóstico; considerar la solución optativa de ServiciosEnc (`node:dns`) solo tras probarla y limitarla a desarrollo. Documentar comportamiento y rollback. Revisar inicialización de administrador y preferir aprovisionamiento explícito.
+- Entornos: validar configuración antes de conectar; evitar nombre de DB fijo; separar secretos y usuarios de desarrollo/producción; establecer puerto y orígenes coherentes con Vite; distinguir configuración build/runtime y documentar despliegue real. Desde el 25/12/2026 `MONGODB_DB_NAME` determina la base, sin nombres fijos. Revisar esa restricción para el corte a la base nueva con autorización propia. El error SRV observado en Node.js requiere diagnóstico; considerar la solución optativa de ServiciosEnc (`node:dns`) solo tras probarla y limitarla a desarrollo. Documentar comportamiento y rollback. Revisar inicialización de administrador y preferir aprovisionamiento explícito.
 - Pruebas: caracterizar contratos y comportamiento vigente, sin convertir defectos conocidos en requisitos permanentes. Incorporar pruebas positivas y negativas de autorización, validaciones, reintentos, concurrencia e integridad. Separar app de listen cuando resulte necesario para probar sin bootstrap. Introducir controles mínimos de lint/build/test en CI desde temprano, conforme se autoricen las tareas.
 - Seguridad: los routers de negocio de Heladeria fueron observados sin autorización efectiva. Definir matriz de roles `administrador`, `usuario`, `supervisor` y alcance por operación. No inferir permisos definitivos. Revisar tokens, expiración, manejo de sesión, proyecciones de usuarios (sin hashes), CORS y CSRF si se adoptan cookies. Planificar compatibilidad y pruebas del cliente y API; no cambiar contratos de sesión sin aprobación.
 - Integridad de notas (B04/B05). Retirar cajas y movimientos de depósito. Validar todos los renglones antes de confirmar, incluida la devolución. Aplicar control de revisión, guarda de estado y reconocimiento de solicitudes repetidas mientras exista la nota. Conciliar costo, base y venta con D05. Ensayar fallos y concurrencia antes de atribuir garantías al motor.
@@ -175,7 +175,7 @@ B09 retira clima del esquema nuevo y sus consumidores. B04 ya cubre la entrega f
 
 ### Fase 8 — Entrega controlada
 
-B12 consolida CI por paquete, lint, build, pruebas autorizadas, monitoreo y gestión de errores sin secretos. Coordina artefactos, pausa y corte a una base independiente. Verificar respaldo mediante restauración aislada, nombre admitido por B01, credenciales por ambiente y decisión sobre maestros. Contemplar operaciones ya registradas en v2 antes de revertir. El responsable autoriza PR, integración y despliegue. [Procedimiento propuesto](../development/continuidad-y-datos.md)
+B12 consolida CI por paquete, lint, build, pruebas autorizadas, monitoreo y gestión de errores sin secretos. Coordina artefactos, pausa y corte a una base independiente. Verificar respaldo mediante restauración aislada, nombre configurado, credenciales por ambiente y decisión sobre maestros. Contemplar operaciones ya registradas en v2 antes de revertir. El responsable autoriza PR, integración y despliegue. [Procedimiento propuesto](../development/continuidad-y-datos.md)
 
 ## 7. Skills iniciales y reglas permanentes
 
@@ -222,7 +222,7 @@ Una tarea se considera lista para revisión cuando cumple criterios de aceptaci�
 
 - **Aprobado por el responsable tras probar en desarrollo:** carga del catálogo y los vendedores en `Heladeria-dev`, modelo de vendedores simplificado, colores de acciones y selectores, resumen de ventas y fecha de finalización.
 - **Controles automáticos:** servidor 234/234, cliente 96/96, diagnósticos 26/26 y build correcto. El lint mantiene 46 errores anteriores.
-- **Pendiente de producción:** crear y cargar `Gestion-Heladeros` (nombre ya admitido por B01), usuarios iniciales, inventario de despliegue, respaldo, corte y reversión ensayados, sesiones V1 a V2, prueba en dispositivo, CI y monitoreo. Detalle en el [backlog](backlog-tecnico.md).
+- **Pendiente de producción:** crear y cargar `Gestion-Heladeros` con permisos de Atlas propios, usuarios iniciales, inventario de despliegue, respaldo, corte y reversión ensayados, sesiones V1 a V2, prueba en dispositivo, CI y monitoreo. Detalle en el [backlog](backlog-tecnico.md).
 
 Los párrafos siguientes son el registro de revisiones anteriores.
 

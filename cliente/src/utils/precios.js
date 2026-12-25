@@ -38,6 +38,8 @@ export function editarImporte(anterior, { valor, cursor, tipo = '', dato }) {
 export const formatearPrecio = precio =>
     Number.isSafeInteger(precio) && precio >= 0 ? agrupar(String(precio)) : String(precio ?? '');
 
+export const enGuaranies = precio => formatearPrecio(precio ?? 0) + ' Gs';
+
 const RECHAZO = 'Use solo números enteros. Los puntos de miles se agregan solos.';
 
 // Propiedades de un TextField de guaraníes: separa los miles mientras se escribe y conserva el cursor.

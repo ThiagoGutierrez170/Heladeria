@@ -12,6 +12,10 @@ B01 conserva su evidencia de 33 pruebas y tiene acreditaciones operativas pendie
 
 **B09 · fase 6b (24/12/2026):** retiro del clima integrado en `dev` desde `refactor/remove-weather` y verificado con dobles de persistencia. Pendientes: revisión visual en navegador y celular (B11) y ensayo con MongoDB. [Informe](../reports/fase-6-01-retiro-clima.md)
 
+**B11 · fase 7 (24/12/2026):** rediseño aprobado, con sus ajustes finales, para integrar `feature/ui-redesign` en `dev`. Anchos de C11 comprobados en navegador sin interfaz. Pendientes: dispositivo real, accesibilidad, recorridos contra la API y evaluación de RF-09 con operadores. [Informe](../reports/fase-7-02-implementacion-rediseno.md)
+
+**Defecto observado en B11, para otra etapa:** tras un alta, `VendedoresForm` deja el estado desmarcado y bloquea el siguiente envío sin mostrar el motivo. La desactivación desde la edición quedó corregida en B11.
+
 **Defecto registrado para otra etapa (R10):** `DetalleUsuario` intenta la baja en `/usuario/eliminar/:id`, ruta inexistente. La API declara `DELETE /api/usuario/:id`.
 
 **Deuda técnica para la refactorización del frontend (B07):** definir una estrategia unificada de validación de propiedades considerando React 19 y la arquitectura prevista. Hay 39 errores `react/prop-types` en 9 archivos, incluidos 7 introducidos en B04. Por decisión del 24/12/2026 no se incorpora `prop-types` por ahora.

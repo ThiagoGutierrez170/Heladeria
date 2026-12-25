@@ -3,10 +3,10 @@ import { leerNotaActiva, leerProductos, leerVendedores } from '../../api/notas';
 import { formatearFecha } from '../../utils/formatearFecha';
 import { useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { 
-    Container, Typography, TextField, Button, MenuItem, 
-    Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper, Box, CircularProgress
-} from '@mui/material';
+import { Box, Button, MenuItem, Paper, TextField, Typography } from '@mui/material';
+import {
+    campoCantidad, cargando, disenoNota, falla, listaTarjetas, opciones, pagina, sumar, tarjetaProducto, unidades, vacio,
+} from '../ui/vistas';
 import Swal from 'sweetalert2';
 
 // Solo los campos que el operador puede cambiar.
@@ -24,6 +24,8 @@ const EditarNota = () => {
     const navigate = useNavigate();
 
     const [loading, setLoading] = useState(true);
+    const [falloCarga, setFalloCarga] = useState(false);
+    const [intento, setIntento] = useState(0);
     const [nota, setNota] = useState({
         playa: '',
         vendedor: '',
@@ -113,6 +115,7 @@ const EditarNota = () => {
 
             } catch (error) {
                 if (!vigente) return;
+                setFalloCarga(true);
                 acciones.fallo(error);
                 console.error('Error al cargar datos:', error);
                 Swal.fire('Error', 'No se pudieron cargar los datos.', 'error');
@@ -123,7 +126,7 @@ const EditarNota = () => {
 
         fetchData();
         return () => { vigente = false; };
-    }, [id, acciones, navigate]);
+    }, [id, acciones, navigate, intento]);
 
     const handleInputChange = (e) => {
         const { name, value } = e.target;
@@ -193,166 +196,92 @@ const EditarNota = () => {
         }
     };
 
-    if (loading) {
-        return (
-            <Box display="flex" justifyContent="center" alignItems="center" minHeight="60vh">
-                <CircularProgress />
-            </Box>
-        );
+    const volver = () => navigate(-1);
+    const cabecera = { titulo: 'Editar Nota Activa', volver, textoVolver: 'Cancelar y volver' };
+
+    if (loading) return pagina(cabecera, cargando('Cargando nota…'));
+    if (falloCarga) {
+        return pagina(cabecera, <>
+            {borrador.aviso}
+            {falla('No se pudieron cargar los datos.', () => { setFalloCarga(false); setLoading(true); setIntento(n => n + 1); })}
+        </>);
     }
 
-    return (
-        <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
-            <Typography variant="h4" align="center" gutterBottom color="text.primary">
-                Editar Nota Activa
+    const cambiarCampo = name => value => handleInputChange({ target: { name, value } });
+    const encabezados = (
+        <Paper sx={{ p: 1.5, mb: 1.5, display: 'grid', gap: 1.5 }}>
+            <Typography variant="subtitle2" color="text.secondary">
+                Datos generales · {nota.tipo === 'golosinas' ? 'Golosinas' : 'Helados'}
             </Typography>
-            {borrador.aviso}
-            <form onSubmit={handleSubmit}>
-                <Paper sx={{ p: 3, mb: 3 }}>
-                    <Typography variant="h6" gutterBottom>Datos generales · {nota.tipo}</Typography>
-                    <Box display="flex" gap={2} flexDirection={{ xs: 'column', sm: 'row' }}>
-                        <TextField
-                            select
-                            label="Vendedor"
-                            name="vendedor"
-                            value={nota.vendedor}
-                            onChange={handleInputChange}
-                            fullWidth
-                        >
-                            {vendedores.map((v) => (
-                                <MenuItem key={v._id} value={v._id}>{v.nombre} {v.apellido}</MenuItem>
-                            ))}
-                        </TextField>
+            <TextField select fullWidth label="Vendedor" name="vendedor" value={nota.vendedor} onChange={handleInputChange}>
+                {vendedores.map(v => <MenuItem key={v._id} value={v._id}>{v.nombre} {v.apellido}</MenuItem>)}
+            </TextField>
+            {opciones({
+                titulo: 'Playa', valor: nota.playa, cambiar: cambiarCampo('playa'), columnas: 2,
+                lista: opcionesPlaya.map(p => [p, p]),
+            })}
+            {opciones({
+                titulo: 'Turno', valor: nota.turno, cambiar: cambiarCampo('turno'), columnas: 2,
+                lista: [['dia', 'Día'], ['noche', 'Noche']],
+            })}
+        </Paper>
+    );
 
-                        <TextField
-                            select
-                            label="Playa"
-                            name="playa"
-                            value={nota.playa}
-                            onChange={handleInputChange}
-                            fullWidth
-                        >
-                            {opcionesPlaya.map((op) => <MenuItem key={op} value={op}>{op}</MenuItem>)}
-                        </TextField>
+    const iniciales = catalogoExtendido.map(item => tarjetaProducto({
+        clave: item.helado_id, imagen: item.imagen, nombre: item.nombre,
+        resaltado: Number(item.cantidad_inicial) > 0,
+        control: campoCantidad({
+            etiqueta: 'Inicial', nombre: item.nombre, valor: item.cantidad_inicial,
+            cambiar: valor => handleCantidadChange(item.helado_id, valor),
+        }),
+    }));
 
-                        <TextField fullWidth select label="Turno" name="turno" value={nota.turno} onChange={handleInputChange}>
-                            <MenuItem value="dia">Día</MenuItem>
-                            <MenuItem value="noche">Noche</MenuItem>
-                        </TextField>
-                    </Box>
-                </Paper>
-
-                <Paper sx={{ p: 2, mb: 3 }}>
-                    <Typography variant="h6" gutterBottom>
-                        Cantidades iniciales
+    const correcciones = recargas.length > 0 && (
+        <Box component="section">
+            <Typography variant="subtitle2" component="h2" color="text.secondary" sx={{ mb: 1 }}>Corregir recargas</Typography>
+            {recargas.map((recarga, i) => (
+                <Paper component="fieldset" key={recarga._id} sx={{ m: 0, mb: 1.5, p: 1, minWidth: 0 }}>
+                    <Typography component="legend" variant="subtitle2" sx={{ px: 0.5 }}>
+                        Recarga {i + 1} · {formatearFecha(recarga.fecha)}
                     </Typography>
-                    <TableContainer component={Paper} sx={{ overflowX: 'auto' }}>
-                        <Table size="small">
-                            <TableHead>
-                                <TableRow>
-                                    <TableCell align="center" sx={{ width: 60 }}><strong>Imagen</strong></TableCell>
-                                    <TableCell sx={{ minWidth: 80 }}><strong>Producto</strong></TableCell>
-                                    
-                                    <TableCell 
-                                        align="center" 
-                                        sx={{ 
-                                            minWidth: 110, // Garantiza espacio para el input en móviles
-                                            width: 150 
-                                        }}
-                                    >
-                                        <strong>Cant. Inicial</strong>
-                                    </TableCell>
-
-                                </TableRow>
-                            </TableHead>
-                            <TableBody>
-                                {catalogoExtendido.map((item) => (
-                                    <TableRow key={item.helado_id} hover>
-                                        <TableCell align="center">
-                                            <img 
-                                                src={item.imagen} 
-                                                alt={item.nombre} 
-                                                style={{ width: 45, height: 45, objectFit: 'cover', borderRadius: 4 }} 
-                                            />
-                                        </TableCell>
-                                        <TableCell sx={{ verticalAlign: 'middle' }}>
-                                            {item.nombre}
-                                        </TableCell>
-                                        
-                                        {/* Celda de Cantidad Inicial optimizada */}
-                                        <TableCell align="center" sx={{ verticalAlign: 'middle' }}>
-                                            <TextField
-                                                type="number"
-                                                size="small"
-                                                variant="outlined"
-                                                value={item.cantidad_inicial}
-                                                onChange={(e) => handleCantidadChange(item.helado_id, e.target.value)}
-                                                placeholder="0"
-                                                // Aumentamos el padding interno del input para que sea más fácil tocarlo
-                                                inputProps={{ 
-                                                    min: 0, 
-                                                    style: { 
-                                                        textAlign: 'center',
-                                                        padding: '6px 4px' 
-                                                    } 
-                                                }}
-                                                sx={{ 
-                                                    backgroundColor: '#fff',
-                                                    maxWidth: '80px' // Evita que el input sea absurdamente gigante si hay espacio
-                                                }}
-                                            />
-                                        </TableCell>
-                                    </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
-                    </TableContainer>
-                </Paper>
-
-                {recargas.length > 0 && (
-                    <Paper sx={{ p: 2, mb: 3 }}>
-                        <Typography variant="h6" gutterBottom>Corregir recargas</Typography>
-                        {recargas.map((recarga, i) => (
-                            <Box component="fieldset" key={recarga._id} sx={{ border: '1px solid #ddd', borderRadius: 1, mb: 2, minWidth: 0 }}>
-                                <Typography component="legend" variant="subtitle2">
-                                    Recarga {i + 1} · {formatearFecha(recarga.fecha)}
-                                </Typography>
-                                {recarga.productos.map(p => {
-                                    const nombre = catalogoExtendido.find(h => h.helado_id === p.helado_id)?.nombre ?? 'Producto';
-                                    return (
-                                    <Box key={p.helado_id} display="flex" alignItems="center" justifyContent="space-between" gap={2} py={0.5}>
-                                        <Typography>{nombre}</Typography>
-                                        <TextField
-                                            type="number"
-                                            size="small"
-                                            value={p.cantidad}
-                                            onChange={(ev) => handleRecargaChange(recarga._id, p.helado_id, ev.target.value)}
-                                            inputProps={{
-                                                min: 0, step: 1,
-                                                'aria-label': `Recarga ${i + 1}, ${nombre}`,
-                                                style: { textAlign: 'center', fontSize: '16px' }
-                                            }}
-                                            sx={{ width: 90, flexShrink: 0 }}
-                                        />
-                                    </Box>
-                                    );
+                    {recarga.productos.map(p => {
+                        const nombre = catalogoExtendido.find(h => h.helado_id === p.helado_id)?.nombre ?? 'Producto';
+                        return (
+                            <Box key={p.helado_id} display="flex" alignItems="center" justifyContent="space-between" gap={1} py={0.5}>
+                                <Typography sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>{nombre}</Typography>
+                                {campoCantidad({
+                                    etiqueta: 'Entrega', nombre: `Recarga ${i + 1}, ${nombre}`, valor: p.cantidad,
+                                    error: p.cantidad === '',
+                                    cambiar: valor => handleRecargaChange(recarga._id, p.helado_id, valor),
                                 })}
                             </Box>
-                        ))}
-                    </Paper>
-                )}
-
-                <Box display="flex" gap={2} justifyContent="flex-end">
-                    <Button variant="outlined" color="secondary" size="large" onClick={() => navigate(-1)}>
-                        Cancelar
-                    </Button>
-                    <Button type="submit" variant="contained" color="primary" size="large">
-                        Guardar Cambios
-                    </Button>
-                </Box>
-            </form>
-        </Container>
+                        );
+                    })}
+                </Paper>
+            ))}
+        </Box>
     );
+
+    const inicial = sumar(catalogoExtendido.map(item => item.cantidad_inicial));
+    const recargado = sumar(recargas.flatMap(r => r.productos.map(p => p.cantidad)));
+
+    return pagina(cabecera,
+        <>
+            {borrador.aviso}
+            <form onSubmit={handleSubmit} noValidate>
+                {disenoNota({
+                    datos: encabezados,
+                    contenido: <>
+                        {iniciales.length > 0
+                            ? listaTarjetas('Cantidades iniciales', iniciales)
+                            : vacio('No hay productos disponibles para esta nota.')}
+                        {correcciones}
+                    </>,
+                    resumen: 'Inicial: ' + unidades(inicial) + (recargas.length > 0 ? ' · Recargado: ' + unidades(recargado) : ''),
+                    accion: <Button type="submit" variant="contained" fullWidth size="large">Guardar Cambios</Button>,
+                })}
+            </form>
+        </>);
 };
 
 export default EditarNota;

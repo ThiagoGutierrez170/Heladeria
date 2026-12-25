@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import api from '../../utils/api';
 import {
-    Container, Typography, Button, Table, TableBody, TableCell, TableContainer,
-    TableHead, TableRow, Paper, Box, Grid
+    Box, Button, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography
 } from '@mui/material';
+import { cargando, conAnchoDeImagen, falla, pagina } from '../ui/vistas';
 import Swal from 'sweetalert2';
 import { toPng } from 'html-to-image';
 import HistorialRecargas from './HistorialRecargas';
@@ -12,6 +12,8 @@ import HistorialRecargas from './HistorialRecargas';
 const NotaActiva = () => {
     const { id } = useParams();
     const [nota, setNota] = useState(null);
+    const [falloCarga, setFalloCarga] = useState(false);
+    const [intento, setIntento] = useState(0);
     const navigate = useNavigate();
 
     useEffect(() => {
@@ -20,11 +22,12 @@ const NotaActiva = () => {
                 const response = await api.get(`/nota/activas/${id}?vista=detalle`);
                 setNota(response.data);
             } catch {
+                setFalloCarga(true);
                 Swal.fire('Error', 'Hubo un problema al cargar la nota.', 'error');
             }
         };
         fetchNotaDetalle();
-    }, [id]);
+    }, [id, intento]);
 
     const handleDescargarImagen = () => {
         const node = document.getElementById('area-nota');
@@ -39,7 +42,7 @@ const NotaActiva = () => {
         // Configuración para una imagen limpia y sin scroll
         const width = 370; // Ancho fijo ideal para móviles y PC
 
-        toPng(node, { 
+        conAnchoDeImagen(node, '20px', () => toPng(node, {
             backgroundColor: '#ffffff',
             width: width,
             style: {
@@ -56,7 +59,7 @@ const NotaActiva = () => {
                 if (domNode.tagName === 'IMG') return false;
                 return true;
             }
-        })
+        }))
         .then((dataUrl) => {
             const link = document.createElement('a');
             link.download = `nota-${id}.png`;
@@ -70,7 +73,6 @@ const NotaActiva = () => {
         });
     };
 
-    // ... (funciones handleEditar, handleEliminar, etc. se mantienen igual)
     const handleEditar = () => navigate(`/editar-nota/${id}`);
     const handleRecargarCatalogo = () => navigate(`/recargar-catalogo/${id}`);
     const handleEliminar = async () => {
@@ -82,18 +84,22 @@ const NotaActiva = () => {
     };
     const handleFinalizarNota = () => navigate(`/finalizar-nota/${id}`);
 
-    if (!nota) return <Typography>Cargando...</Typography>;
+    const cabecera = { titulo: 'Nota activa', volver: () => navigate('/notas-activas'), ancho: 640 };
 
-    return (
-        <Container maxWidth="sm" sx={{ py: 4 }}>
-            <Box display="flex" justifyContent="center" mb={3}>
-                <Button variant="contained" onClick={() => navigate('/notas-activas')} sx={{ px: 6 }}>
-                    Volver
-                </Button>
-            </Box>
+    if (!nota) {
+        return pagina(cabecera, falloCarga
+            ? falla('No se pudo cargar la nota.', () => { setFalloCarga(false); setIntento(n => n + 1); })
+            : cargando('Cargando nota…'));
+    }
 
+    const boton = (texto, accion, extra) => (
+        <Button fullWidth variant="outlined" onClick={accion} {...extra}>{texto}</Button>
+    );
+
+    return pagina(cabecera,
+        <>
             {/* ÁREA DE CAPTURA - Optimizada */}
-            <Box id="area-nota" sx={{ p: 1, backgroundColor: 'white' }}>
+            <Box id="area-nota" sx={{ p: 1, backgroundColor: 'white', border: '1px solid', borderColor: 'divider', borderRadius: 1 }}>
                 <Typography variant="h5" align="center" sx={{ mb: 2, fontWeight: 'bold', color: 'black' }}>
                     Detalle de Nota Activa
                 </Typography>
@@ -161,16 +167,14 @@ const NotaActiva = () => {
             />
 
             {/* Botones de acciones (Fuera del área de captura) */}
-            <Grid container spacing={2} sx={{ mt: 3 }}>
-                <Grid item xs={6} sm={4}><Button fullWidth variant="contained" color="primary" onClick={handleEditar}>Editar</Button></Grid>
-                <Grid item xs={6} sm={4}><Button fullWidth variant="contained" color="secondary" onClick={handleRecargarCatalogo}>Recargar</Button></Grid>
-                <Grid item xs={6} sm={4}><Button fullWidth variant="contained" color="warning" onClick={handleDescargarImagen}>Imagen</Button></Grid>
-                    <Grid item xs={6} sm={4}><Button fullWidth variant="contained" color="error" onClick={handleEliminar}>Eliminar</Button></Grid>
-
-                <Grid item xs={6} sm={4}><Button fullWidth variant="contained" color="success" onClick={handleFinalizarNota}>Finalizar</Button></Grid>
-            </Grid>
-        </Container>
-    );
+            <Box display="grid" gridTemplateColumns="repeat(2, minmax(0,1fr))" gap={1} mt={2}>
+                {boton('Recargar', handleRecargarCatalogo, { variant: 'contained' })}
+                {boton('Finalizar', handleFinalizarNota, { variant: 'contained', color: 'success' })}
+                {boton('Editar', handleEditar)}
+                {boton('Imagen', handleDescargarImagen)}
+                {boton('Eliminar', handleEliminar, { color: 'error', sx: { gridColumn: '1 / -1', mt: 1 } })}
+            </Box>
+        </>);
 };
 
 export default NotaActiva;

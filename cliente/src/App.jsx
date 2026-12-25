@@ -1,6 +1,8 @@
 import { Navigate, Routes, Route } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
+import { Box, Button, CircularProgress, CssBaseline, Paper, ThemeProvider, Typography } from '@mui/material';
+import tema from './theme';
 
 // Importación de componentes
 import { iniciarCierre, useSesion } from './utils/useSesion';
@@ -51,15 +53,21 @@ const App = () => {
     if (pathname === '/logout' && token && !cerrando) iniciarCierre();
   }, [pathname, token, cerrando]);
 
+  const contenido = () => {
   if (!token) return pathname === '/login'
-    ? <>{aviso && <p role="alert">{aviso}</p>}<Login alIngresar={() => setAviso('')} /></>
+    ? <>{aviso && <Typography role="alert" color="error" align="center" p={1}>{aviso}</Typography>}<Login alIngresar={() => setAviso('')} /></>
     : <Navigate to="/login" replace />;
-  if (error) return <div role="alert">
-    <p>{cerrando ? 'No se pudo confirmar el cierre de sesión.' : 'No se pudo verificar la sesión.'}</p>
-    <button onClick={reintentar}>Reintentar</button>
-  </div>;
+  if (error) return <Box display="flex" justifyContent="center" p={2} mt={6}>
+    <Paper role="alert" sx={{ p: 3, textAlign: 'center', maxWidth: 420, width: '100%' }}>
+      <Typography mb={2}>{cerrando ? 'No se pudo confirmar el cierre de sesión.' : 'No se pudo verificar la sesión.'}</Typography>
+      <Button variant="contained" onClick={reintentar}>Reintentar</Button>
+    </Paper>
+  </Box>;
   if (!usuarioRol || cerrando || pathname === '/logout') {
-    return <p role="status">{cerrando ? 'Cerrando sesión…' : 'Verificando sesión…'}</p>;
+    return <Box role="status" display="flex" flexDirection="column" alignItems="center" gap={2} py={8}>
+      <CircularProgress />
+      <Typography>{cerrando ? 'Cerrando sesión…' : 'Verificando sesión…'}</Typography>
+    </Box>;
   }
 
   return (
@@ -67,7 +75,10 @@ const App = () => {
       <Titulo />
 
       <Navbar usuarioRol={usuarioRol} />
-      {aviso && <p role="alert">{aviso} <button onClick={() => setAviso('')}>Cerrar aviso</button></p>}
+      {aviso && <Paper role="alert" sx={{ mx: 1.5, mt: 1.5, p: 1.5, display: 'flex', alignItems: 'center', gap: 1, borderColor: 'warning.main' }}>
+        <Typography variant="body2" sx={{ flex: 1 }}>{aviso}</Typography>
+        <Button onClick={() => setAviso('')}>Cerrar aviso</Button>
+      </Paper>}
 
       <Routes>
         {/* Ruta pública para Login */}
@@ -111,6 +122,14 @@ const App = () => {
         <Route path="*" element={<RouteError />} />
       </Routes>
     </>
+  );
+  };
+
+  return (
+    <ThemeProvider theme={tema}>
+      <CssBaseline />
+      {contenido()}
+    </ThemeProvider>
   );
 };
 

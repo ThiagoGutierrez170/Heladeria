@@ -1,23 +1,16 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-//import axios from 'axios';
 import api from '../../utils/api';
-import Container from '@mui/material/Container';
-import Grid from '@mui/material/Grid';
-import Card from '@mui/material/Card';
-import CardContent from '@mui/material/CardContent';
-import Typography from '@mui/material/Typography';
-import Button from '@mui/material/Button';
-import Select from '@mui/material/Select';
-import MenuItem from '@mui/material/MenuItem';
-import InputLabel from '@mui/material/InputLabel';
-import FormControl from '@mui/material/FormControl';
-import Box from '@mui/material/Box';
+import { Box, Button, MenuItem, Paper, TextField, Typography } from '@mui/material';
+import Add from '@mui/icons-material/Add';
+import { cargando, falla, pagina, vacio } from '../ui/vistas';
 
 const ListaNotasActivas = () => {
     const [notas, setNotas] = useState([]);
     const [filteredNotas, setFilteredNotas] = useState([]);
     const [selectedPlaya, setSelectedPlaya] = useState('');
+    const [estado, setEstado] = useState('cargando');
+    const [intento, setIntento] = useState(0);
     const navigate = useNavigate();
 
     // Las opciones de playas
@@ -33,13 +26,15 @@ const ListaNotasActivas = () => {
                 }));
                 setNotas(data);
                 setFilteredNotas(data); // Inicialmente muestra todas
+                setEstado('listo');
             } catch (error) {
                 console.error('Error al obtener las notas activas:', error);
+                setEstado('error');
             }
         };
 
         fetchNotasActivas();
-    }, []);
+    }, [intento]);
 
     const handlePlayaChange = (event) => {
         const selected = event.target.value;
@@ -56,89 +51,45 @@ const ListaNotasActivas = () => {
         navigate(`/nota-activa/${id}`);
     };
 
-    return (
-        <Container>
-            <Typography variant="h4" align="center" color="black" m={4} gutterBottom>
-                Notas Activas
-            </Typography>
-            <Button
-                variant="contained"
-                color="primary"
-                onClick={() => navigate('/agregar-nota')}
-                sx={{
-                    mb: 2,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    padding: '12px 24px',
-                    fontSize: '16px',
-                    backgroundColor: '#1976d2',
-                    '&:hover': {
-                        backgroundColor: '#155a8a',
-                    },
-                }}
-            >
-                +
-            </Button>
-
-            {/* Select para filtrar por playa */}
-            <Box sx={{ mb: 4 }}>
-                <FormControl fullWidth>
-                    <InputLabel>Selecciona una Playa</InputLabel>
-                    <Select
-                        value={selectedPlaya}
-                        onChange={handlePlayaChange}
-                        label="Selecciona una Playa"
-                    >
-                        <MenuItem value="">
-                            <em>Todos</em>
-                        </MenuItem>
-                        {playas.map((playa) => (
-                            <MenuItem key={playa} value={playa}>
-                                {playa}
-                            </MenuItem>
-                        ))}
-                    </Select>
-                </FormControl>
-            </Box>
-
-            <Grid container spacing={3}>
-                {filteredNotas.map((nota) => (
-                    <Grid item xs={12} sm={6} md={4} key={nota._id}>
-                        <Card sx={{ boxShadow: 3, borderRadius: 2 }}>
-                            <CardContent>
-                                <Typography variant="h5" sx={{ fontWeight: 'bold', mb: 1 }}>
-                                    {nota.playa}
-                                </Typography>
-                                <Typography variant="h6" sx={{ mb: 1 }}>
-                                    {nota.vendedor_id
-                                        ? `${nota.vendedor_id.nombre} ${nota.vendedor_id.apellido}`
-                                        : 'Sin vendedor asignado'}
-                                </Typography>
-                                <Button
-                                    variant="contained"
-                                    color="primary"
-                                    fullWidth
-                                    onClick={() => handleVerDetalle(nota._id)}
-                                    sx={{
-                                        padding: '12px 16px',
-                                        fontSize: '16px',
-                                        fontWeight: 600,
-                                        '&:hover': {
-                                            backgroundColor: '#1565c0',
-                                        },
-                                    }}
-                                >
-                                    Ver Detalle
-                                </Button>
-                            </CardContent>
-                        </Card>
-                    </Grid>
-                ))}
-            </Grid>
-            <br /> <br />
-        </Container>
+    const tarjetas = (
+        <Box display="grid" gap={1} gridTemplateColumns={{ xs: 'minmax(0,1fr)', sm: 'repeat(2, minmax(0,1fr))', md: 'repeat(3, minmax(0,1fr))' }}>
+            {filteredNotas.map(nota => (
+                <Paper key={nota._id} sx={{ p: 1.5, display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
+                    <Box sx={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
+                        <Typography fontWeight={700}>
+                            {nota.vendedor_id
+                                ? `${nota.vendedor_id.nombre} ${nota.vendedor_id.apellido}`
+                                : 'Sin vendedor asignado'}
+                        </Typography>
+                        <Typography variant="body2" color="text.secondary">{nota.playa}</Typography>
+                    </Box>
+                    <Button variant="outlined" onClick={() => handleVerDetalle(nota._id)} sx={{ flexShrink: 0 }}>
+                        Ver Detalle
+                    </Button>
+                </Paper>
+            ))}
+        </Box>
     );
+
+    return pagina({
+        titulo: 'Notas Activas',
+        acciones: <Button variant="contained" startIcon={<Add />} onClick={() => navigate('/agregar-nota')}>Nueva nota</Button>,
+    },
+        <>
+            <TextField select fullWidth label="Selecciona una Playa" value={selectedPlaya} onChange={handlePlayaChange}
+                sx={{ mb: 1.5, maxWidth: { sm: 360 } }}>
+                <MenuItem value=""><em>Todos</em></MenuItem>
+                {playas.map(playa => <MenuItem key={playa} value={playa}>{playa}</MenuItem>)}
+            </TextField>
+            {estado === 'cargando' ? cargando('Cargando notas…')
+                : estado === 'error' ? falla('No se pudieron cargar las notas activas.', () => {
+                    setEstado('cargando');
+                    setIntento(n => n + 1);
+                })
+                    : filteredNotas.length === 0
+                        ? vacio(selectedPlaya ? 'No hay notas activas en esta playa.' : 'No hay notas activas.')
+                        : tarjetas}
+        </>);
 };
 
 export default ListaNotasActivas;

@@ -1,4 +1,5 @@
-import { campos, elegir, escribir } from './dom.js';
+import assert from 'node:assert/strict';
+import { campos, clic, elegir, escribir } from './dom.js';
 
 export const id = 'nota-17';
 export const activa = '/nota/activas/' + id;
@@ -47,11 +48,21 @@ export const formularios = [
     },
 ];
 
+// Los grupos de opciones visibles (B11) no son inputs: exponen su selección en data-valor.
 export function valores() {
-    return campos('form input').map(input => input.value);
+    return campos('form input, form [data-valor]').map(campo => campo.dataset.valor ?? campo.value);
 }
 export async function completar(caso) {
-    const combos = campos('form [role="combobox"]');
-    for (let i = 0; i < combos.length; i++) await elegir(i, caso.borrador[i]);
+    const selectores = campos('form [role="combobox"], form [data-valor]');
+    let combo = 0;
+    for (let i = 0; i < selectores.length; i++) {
+        if (selectores[i].dataset.valor === undefined) {
+            await elegir(combo++, caso.borrador[i]);
+            continue;
+        }
+        const opcion = [...selectores[i].querySelectorAll('button')].find(b => b.value === caso.borrador[i]);
+        assert.ok(opcion, 'Opción ' + caso.borrador[i]);
+        await clic(opcion);
+    }
     await escribir(document.querySelector('form input[type="number"]'), caso.borrador.at(-1));
 }

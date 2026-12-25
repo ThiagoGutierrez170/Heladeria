@@ -1,20 +1,9 @@
 import { useState, useEffect } from 'react';
-import {
-    Container,
-    Typography,
-    TextField,
-    Button,
-    CircularProgress,
-    Box,
-    Stack,
-    Checkbox,
-    FormControlLabel,
-} from '@mui/material';
+import { Button, Checkbox, FormControlLabel, Paper, TextField } from '@mui/material';
+import { cargando, falla, pagina } from '../ui/vistas';
 import api from '../../utils/api';
 import { useParams, useNavigate } from 'react-router-dom';
 import Swal from 'sweetalert2';
-import SaveIcon from '@mui/icons-material/Save';
-import CancelIcon from '@mui/icons-material/Cancel';
 
 const EditarVendedor = () => {
     const { id } = useParams();
@@ -51,14 +40,8 @@ const EditarVendedor = () => {
         setVendedor({ ...vendedor, [name]: value });
     };
 
-    // Manejador específico para el Checkbox
     const handleEstadoChange = (e) => {
-        const { name, value } = e.target;
-        setVendedor({ 
-            ...vendedor, 
-            // Si el campo es 'edad', lo convertimos a número (o string vacío si borran todo)
-            [name]: name === 'edad' ? (value === '' ? '' : Number(value)) : value 
-        });
+        setVendedor({ ...vendedor, estado: e.target.checked });
     };
 
     const handleCancel = () => {
@@ -77,130 +60,27 @@ const EditarVendedor = () => {
         }
     };
 
-    if (loading) {
-        return (
-            <Box sx={{ display: 'flex', justifyContent: 'center', mt: 5 }}>
-                <CircularProgress color="primary" />
-            </Box>
-        );
-    }
+    const cabecera = { titulo: 'Editar Vendedor', volver: handleCancel, textoVolver: 'Cancelar y volver', ancho: 560 };
+    if (loading) return pagina(cabecera, cargando('Cargando vendedor…'));
+    if (error) return pagina(cabecera, falla('Error al cargar los datos del vendedor. Intente nuevamente.'));
 
-    if (error) {
-        return (
-            <Typography variant="body1" color="error.main" align="center" sx={{ mt: 5 }}>
-                Error al cargar los datos del vendedor. Intente nuevamente.
-            </Typography>
-        );
-    }
-
-    return (
-        <Container
-            sx={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                p: 4,
-                mt: 5,
-                maxWidth: 'sm',
-                boxShadow: 3,
-                borderRadius: 2,
-                backgroundColor: '#ffffff',
-            }}
-        >
-            <Typography variant="h4" align="center" gutterBottom color="primary" sx={{ mb: 3 }}>
-                Editar Vendedor
-            </Typography>
-            <form onSubmit={handleSubmit} style={{ width: '100%' }}>
-                <TextField
-                    fullWidth
-                    label="Nombre"
-                    name="nombre"
-                    value={vendedor.nombre}
-                    onChange={handleChange}
-                    variant="outlined"
-                    sx={{ mb: 2 }}
-                    required
-                />
-                <TextField
-                    fullWidth
-                    label="Apellido"
-                    name="apellido"
-                    value={vendedor.apellido}
-                    onChange={handleChange}
-                    variant="outlined"
-                    sx={{ mb: 2 }}
-                    required
-                />
-                <TextField
-                    fullWidth
-                    label="Edad"
-                    name="edad"
-                    type="number"
-                    value={vendedor.edad}
-                    onChange={handleChange}
-                    variant="outlined"
-                    sx={{ mb: 2 }}
-                    required
-                />
-                <TextField
-                    fullWidth
-                    label="C.I."
-                    name="ci"
-                    value={vendedor.ci}
-                    onChange={handleChange}
-                    variant="outlined"
-                    sx={{ mb: 2 }}
-                    required
-                />
-                <TextField
-                    fullWidth
-                    label="Contacto"
-                    name="contacto"
-                    value={vendedor.contacto}
-                    onChange={handleChange}
-                    variant="outlined"
-                    sx={{ mb: 3 }}
-                    required
-                />
-                
-                {/* Checkbox corregido */}
-                <FormControlLabel
-                    control={
-                        <Checkbox
-                            checked={!!vendedor.estado} // Aseguramos que sea booleano
-                            onChange={handleEstadoChange}
-                            name="estado"
-                            color="primary"
-                        />
-                    }
-                    label={vendedor.estado ? "Activo" : "Inactivo"}
-                    sx={{ mb: 3, color: '#333' }}
-                />
-
-                <Stack direction="row" spacing={2} justifyContent="center">
-                    <Button
-                        variant="contained"
-                        color="primary"
-                        type="submit"
-                        startIcon={<SaveIcon />}
-                        sx={{ minWidth: '120px' }}
-                    >
-                        Actualizar
-                    </Button>
-                    <Button
-                        variant="outlined"
-                        color="secondary"
-                        onClick={handleCancel}
-                        startIcon={<CancelIcon />}
-                        sx={{ minWidth: '120px' }}
-                    >
-                        Cancelar
-                    </Button>
-                </Stack>
-            </form>
-        </Container>
+    const campo = (name, label, extra) => (
+        <TextField fullWidth margin="dense" label={label} name={name} value={vendedor[name]} onChange={handleChange}
+            required {...extra} />
     );
+
+    return pagina(cabecera,
+        <Paper component="form" onSubmit={handleSubmit} sx={{ p: 2 }}>
+            {campo('nombre', 'Nombre')}
+            {campo('apellido', 'Apellido')}
+            {campo('edad', 'Edad', { type: 'number' })}
+            {campo('ci', 'C.I.')}
+            {campo('contacto', 'Contacto')}
+            <FormControlLabel label={vendedor.estado ? 'Activo' : 'Inactivo'} sx={{ display: 'flex', my: 1 }}
+                control={<Checkbox checked={!!vendedor.estado} onChange={handleEstadoChange} name="estado" />} />
+            <Button type="submit" variant="contained" fullWidth size="large">Actualizar</Button>
+            <Button variant="outlined" fullWidth onClick={handleCancel} sx={{ mt: 1 }}>Cancelar</Button>
+        </Paper>);
 };
 
 export default EditarVendedor;

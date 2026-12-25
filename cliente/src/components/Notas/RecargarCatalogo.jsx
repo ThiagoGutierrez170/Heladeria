@@ -2,7 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { useBorrador } from '../../hooks/useBorrador';
 import { leerNotaActiva, leerProductos } from '../../api/notas';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Container, Typography, TextField, Button, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper } from '@mui/material';
+import { Box, Button, Typography } from '@mui/material';
+import {
+    campoCantidad, cargando, disenoNota, falla, listaTarjetas, pagina, resumenNota, sumar, tarjetaProducto, unidades, vacio,
+} from '../ui/vistas';
 import Swal from 'sweetalert2';
 
 const RecargarCatalogo = () => {
@@ -10,6 +13,9 @@ const RecargarCatalogo = () => {
     const navigate = useNavigate();
     const [revision, setRevision] = useState(null);
 
+    const [nota, setNota] = useState(null);
+    const [falloCarga, setFalloCarga] = useState(false);
+    const [intento, setIntento] = useState(0);
     const [catalogo, setCatalogo] = useState([]);
     const [helados, setHelados] = useState([]); // Lista de todos los helados activos
     const [recargas, setRecargas] = useState({});
@@ -45,6 +51,7 @@ const RecargarCatalogo = () => {
 
                 if (response.data && Array.isArray(response.data.catalogo)) {
                     setHelados(heladosResponse.data.filter(p => p.tipo === response.data.tipo));
+                    setNota(response.data);
                     setRevision(response.data.revision);
                     setCatalogo(response.data.catalogo);
 
@@ -63,6 +70,7 @@ const RecargarCatalogo = () => {
                 }
             } catch (error) {
                 if (!vigente) return;
+                setFalloCarga(true);
                 acciones.fallo(error);
                 console.error('Error al cargar el catálogo:', error);
                 Swal.fire('Error', 'Hubo un problema al cargar el catálogo.', 'error');
@@ -71,7 +79,7 @@ const RecargarCatalogo = () => {
 
         fetchCatalogo();
         return () => { vigente = false; };
-    }, [id, acciones, navigate]);
+    }, [id, acciones, navigate, intento]);
 
     const handleRecargaChange = (heladoId, value) => {
         setRecargas({
@@ -80,8 +88,12 @@ const RecargarCatalogo = () => {
         });
     };
 
+    const invalida = valor => !Number.isSafeInteger(Number(valor)) || Number(valor) < 0;
+    const bloqueado = Object.values(recargas).some(invalida);
+
     const handleSubmit = async (e) => {
         e.preventDefault();
+        if (bloqueado) return;
         
         // Evitar doble envío si ya se está procesando
         if (isSubmitting) return; 
@@ -104,109 +116,58 @@ const RecargarCatalogo = () => {
         !catalogo.some(item => item.helado_id._id === helado._id)
     );
 
-    return (
-        <Container maxWidth="md">
-            <Typography variant="h4" align="center" gutterBottom color="black" sx={{ mb: 2 }}>
-                Recargar Catálogo
-            </Typography>
+    // Entrega anterior y nueva de cada producto.
+    const tarjeta = (id, imagen, nombre, entregadas) => {
+        const valor = recargas[id] ?? '';
+        const error = invalida(valor);
+        const agregado = error ? 0 : Number(valor);
+        return tarjetaProducto({
+            clave: id, imagen, nombre, resaltado: agregado > 0, error,
+            detalle: (
+                <Typography variant="body2" color={agregado > 0 ? 'primary' : 'text.secondary'} lineHeight={1.3}>
+                    Entregadas: {entregadas}{agregado > 0 && <strong> → {entregadas + agregado}</strong>}
+                </Typography>
+            ),
+            control: campoCantidad({
+                etiqueta: 'Recargar', nombre, valor, error,
+                cambiar: v => handleRecargaChange(id, v),
+            }),
+        });
+    };
+
+    const enNota = catalogo.map(item => tarjeta(item.helado_id._id, item.helado_id.imagen, item.helado_id.nombre, item.cantidadTotal));
+    const otros = heladosNoEnNota.map(h => tarjeta(h._id, h.imagen, h.nombre, 0));
+
+    const contenido = !nota
+        ? (falloCarga
+            ? falla('No se pudo cargar el catálogo.', () => { setFalloCarga(false); setIntento(n => n + 1); })
+            : cargando('Cargando productos…'))
+        : enNota.length + otros.length === 0
+            ? vacio('No hay productos disponibles para recargar.')
+            : <>
+                {enNota.length > 0 && listaTarjetas('En la nota', enNota)}
+                {otros.length > 0 && listaTarjetas('Otros productos', otros)}
+            </>;
+
+    const agregadas = bloqueado ? 0 : sumar(Object.values(recargas));
+
+    return pagina({ titulo: 'Recargar Catálogo', volver: () => navigate('/notas-activas'), textoVolver: 'Cancelar y volver' },
+        <>
             {borrador.aviso}
-            <form onSubmit={handleSubmit}>
-                <TableContainer component={Paper} sx={{ mt: 2 }}>
-                    <Table>
-                        <TableHead>
-                            <TableRow>
-                                <TableCell align="center"><strong>Imagen</strong></TableCell>
-                                <TableCell align="center"><strong>Producto</strong></TableCell>
-                                <TableCell align="center"><strong>Cantidad Total</strong></TableCell>
-                                <TableCell align="center"><strong>Cantidad a Recargar</strong></TableCell>
-                            </TableRow>
-                        </TableHead>
-                        <TableBody>
-                            {/* Helados que ya están en el catálogo de la nota */}
-                            {catalogo.map((item) => (
-                                <TableRow key={item.helado_id._id}>
-                                    <TableCell align="center">
-                                        <img
-                                            src={item.helado_id.imagen}
-                                            alt={item.helado_id.nombre}
-                                            width={80}
-                                            height={80}
-                                            style={{ borderRadius: '8px' }}
-                                        />
-                                    </TableCell>
-                                    <TableCell align="center">
-                                        {item.helado_id.nombre}
-                                    </TableCell>
-                                    <TableCell align="center">
-                                        {item.cantidadTotal}
-                                    </TableCell>
-                                    <TableCell align="center">
-                                        <TextField
-                                            label="Recargar"
-                                            type="number"
-                                            variant="outlined"
-                                            fullWidth
-                                            value={recargas[item.helado_id._id] || ''}  // Usa cadena vacía por defecto
-                                            onChange={(e) => handleRecargaChange(item.helado_id._id, e.target.value)}
-                                        />
-                                    </TableCell>
-                                </TableRow>
-                            ))}
-
-                            {/* Helados que no están en la nota */}
-                            {heladosNoEnNota.map((helado) => (
-                                <TableRow key={helado._id}>
-                                    <TableCell align="center">
-                                        <img
-                                            src={helado.imagen}
-                                            alt={helado.nombre}
-                                            width={80}
-                                            height={80}
-                                            style={{ borderRadius: '8px' }}
-                                        />
-                                    </TableCell>
-                                    <TableCell align="center">
-                                        {helado.nombre}
-                                    </TableCell>
-                                    <TableCell align="center">0</TableCell> {/* Inicialmente 0 cantidad */}
-                                    <TableCell align="center">
-                                        <TextField
-                                            label="Recargar"
-                                            type="number"
-                                            variant="outlined"
-                                            fullWidth
-                                            value={recargas[helado._id] || ''}  // Usa cadena vacía por defecto
-                                            onChange={(e) => handleRecargaChange(helado._id, e.target.value)}
-                                        />
-                                    </TableCell>
-                                </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
-                </TableContainer>
-
-                <Button
-                    type="submit"
-                    variant="contained"
-                    color="primary"
-                    fullWidth
-                    sx={{ mt: 3 }}
-                >
-                    Guardar Recargas
-                </Button>
-                <Button
-                    variant="outlined"
-                    color="secondary"
-                    onClick={() => navigate(`/notas-activas`)}
-                    fullWidth
-                    sx={{ mt: 2 }}
-                >
-                    Cancelar
-                </Button> 
+            <form onSubmit={handleSubmit} noValidate>
+                {disenoNota({
+                    datos: nota && <Box mb={1.5}>{resumenNota(nota)}</Box>,
+                    contenido,
+                    resumen: !bloqueado && nota && 'Se agregan: ' + unidades(agregadas),
+                    error: bloqueado && 'Revisá las cantidades marcadas: deben ser enteros desde 0.',
+                    accion: (
+                        <Button type="submit" variant="contained" fullWidth size="large" disabled={bloqueado || isSubmitting}>
+                            Guardar Recargas
+                        </Button>
+                    ),
+                })}
             </form>
-            <br /><br />
-        </Container>
-    );
+        </>);
 };
 
 export default RecargarCatalogo;

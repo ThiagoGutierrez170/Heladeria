@@ -146,7 +146,7 @@ Las ramas son nombres sugeridos; crear una por tarea aprobada desde `dev` actual
 | 6a | B08 absorbido | Turnos y C08 se entregan en B04. |
 | 6b | `refactor/remove-weather` | Esquema y consumidores v2 sin clima. |
 | 6c | B10 absorbido | Tipos y C10 se entregan en B04. |
-| 7 | `feature/ui-redesign` (dividir por módulo) | Implementación integral de Mobile First, con interfaz responsiva y accesible en celulares, tablets y computadoras. |
+| 7 | `feature/ui-redesign` (dividir por módulo) | Implementación integral de Mobile First, con interfaz responsiva y accesible en celulares, tablets y computadoras. **B11 aprobada según D10** (24/12/2026); pruebas en dispositivo pendientes. [Informe](../reports/fase-7-02-implementacion-rediseno.md) |
 | 8 | `chore/ci-quality` (iniciar controles mínimos antes, consolidar aquí) | CI, pruebas completas, operación, respaldos y preparación de release. |
 
 ### Fase 0 — Fundamentos (única fase autorizada por este documento inicialmente)

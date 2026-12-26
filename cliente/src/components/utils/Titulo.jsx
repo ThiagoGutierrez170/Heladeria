@@ -66,6 +66,9 @@ const Titulo = () => {
             case /^\/S-detalle-nota\/\d+$/.test(location.pathname):
                 document.title = 'Detalle de Nota - Supervisor';
                 break;
+            case /^\/resumen-ventas$/.test(location.pathname):
+                document.title = 'Resumen de ventas';
+                break;
             default:
                 document.title = 'Aplicación';
         }

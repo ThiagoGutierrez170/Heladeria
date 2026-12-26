@@ -1,35 +1,47 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useBorrador } from '../../hooks/useBorrador';
+import { leerNotaActiva } from '../../api/notas';
 import { useParams, useNavigate } from 'react-router-dom';
-//import axios from 'axios';
-import api from '../../utils/api';
+import { Box, Button, Typography } from '@mui/material';
 import {
-    Container,
-    Typography,
-    TextField,
-    Button,
-    Table,
-    TableBody,
-    TableCell,
-    TableContainer,
-    TableHead,
-    TableRow,
-    Paper,
-} from '@mui/material';
+    campoCantidad, cargando, disenoNota, falla, listaTarjetas, pagina, resumenNota, secundario, sumar, tarjetaProducto, vacio, colorAccion } from '../ui/vistas';
 import Swal from 'sweetalert2';
 
 const FinalizarNota = () => {
     const { id } = useParams();
     const navigate = useNavigate();
+    const [revision, setRevision] = useState(null);
 
+    const [nota, setNota] = useState(null);
+    const [falloCarga, setFalloCarga] = useState(false);
+    const [intento, setIntento] = useState(0);
     const [catalogo, setCatalogo] = useState([]);
     const [devoluciones, setDevoluciones] = useState({});
+    const borrador = useBorrador({
+        operacion: 'cerrar', id,
+        datos: { devoluciones: Object.fromEntries(Object.entries(devoluciones).filter(([, v]) => v !== '')) },
+        aplicar: d => setDevoluciones(anterior => ({
+            ...Object.fromEntries(Object.keys(anterior).map(k => [k, ''])), ...d.devoluciones,
+        })),
+    });
+    const { acciones } = borrador;
 
     useEffect(() => {
+        let vigente = true;
         const fetchCatalogo = async () => {
+            if (await acciones.comprobar()) {
+                if (!vigente) return;
+                Swal.fire('Envío confirmado', 'La nota ya quedó finalizada con el envío anterior.', 'success');
+                navigate(`/factura/${id}`);
+                return;
+            }
             try {
-                const response = await api.get(`/nota/activas/${id}`);
+                const response = await leerNotaActiva(id);
+                if (!vigente) return;
 
                 if (response.data && Array.isArray(response.data.catalogo)) {
+                    setNota(response.data);
+                    setRevision(response.data.revision);
                     setCatalogo(response.data.catalogo);
 
                     const initialDevoluciones = response.data.catalogo.reduce((acc, item) => {
@@ -37,148 +49,107 @@ const FinalizarNota = () => {
                         return acc;
                     }, {});
                     setDevoluciones(initialDevoluciones);
+                    acciones.iniciar({ devoluciones: {} }, response.data.revision,
+                        d => Object.keys(d.devoluciones).every(k => Object.hasOwn(initialDevoluciones, k)));
                 } else {
                     throw new Error('El catálogo no está disponible o está mal formado');
                 }
             } catch (error) {
+                if (!vigente) return;
+                setFalloCarga(true);
+                acciones.fallo(error);
                 console.error('Error al cargar el catálogo:', error);
                 Swal.fire('Error', 'Hubo un problema al cargar el catálogo.', 'error');
             }
         };
 
         fetchCatalogo();
-    }, [id]);
+        return () => { vigente = false; };
+    }, [id, acciones, navigate, intento]);
 
     const handleDevolucionChange = (heladoId, value) => {
-        const cantidadTotal = catalogo.find((item) => item.helado_id._id === heladoId)?.cantidadTotal;
-
-        let cantidadDevuelta = parseInt(value, 10) || '';
-
-        if (cantidadDevuelta < 0) {
-            Swal.fire('Error', 'La cantidad devuelta no puede ser menor a 0.', 'error');
-            cantidadDevuelta = '';
-        }
-
-        if (cantidadDevuelta > cantidadTotal) {
-            Swal.fire('Error', 'La cantidad devuelta no puede ser mayor a la cantidad total.', 'error');
-            cantidadDevuelta = cantidadTotal;
-        }
-
-        setDevoluciones({
-            ...devoluciones,
-            [heladoId]: cantidadDevuelta,
-        });
+        setDevoluciones(anterior => ({ ...anterior, [heladoId]: value }));
     };
+
+    // Devoluciones válidas: enteros entre 0 y lo entregado. Vacío cuenta como 0.
+    const excedida = item => {
+        const n = Number(devoluciones[item.helado_id._id] ?? '');
+        return !Number.isSafeInteger(n) || n < 0 || n > item.cantidadTotal;
+    };
+    const bloqueado = catalogo.some(excedida);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        if (bloqueado) return;
 
         try {
-            const response = await api.put(`/nota/activas/${id}/finalizar`, { devoluciones });
+            const response = await acciones.enviar({
+                devoluciones: Object.fromEntries(Object.entries(devoluciones).map(([k, v]) => [k, Number(v)])),
+            }, revision);
 
             if (response.status === 200) {
-                Swal.fire('Nota Finalizada', 'Los helados devueltos han sido registrados y el stock se ha actualizado.', 'success');
+                Swal.fire('Nota Finalizada', 'Los productos devueltos han sido registrados.', 'success');
                 navigate(`/factura/${id}`);
             }
         } catch (error) {
-            const errorMessage = error.response?.data?.error || 'Hubo un problema al finalizar la nota';
+            const errorMessage = error.response?.data?.error || (!error.response && error.message) || 'Hubo un problema al finalizar la nota';
             Swal.fire('Error', errorMessage, 'error');
         }
     };
 
-    return (
-        <Container maxWidth="md" sx={{ py: 4 }}>
-            <Typography variant="h4" align="center" gutterBottom color="black" sx={{ mb: 3, fontSize: { xs: '24px', sm: '32px' } }}>
-                Finalizar Nota
-            </Typography>
-            <Typography variant="body1" align="center" gutterBottom color="black" sx={{ fontSize: { xs: '16px', sm: '18px' } }}>
-                Ingrese la cantidad de helados devueltos.
-            </Typography>
-            <form onSubmit={handleSubmit}>
-                <TableContainer component={Paper} sx={{ mt: 3 }}>
-                    <Table>
-                        <TableHead>
-                            <TableRow>
-                                <TableCell align="center" sx={{ fontSize: '16px' }}>
-                                    <strong>Imagen</strong>
-                                </TableCell>
-                                <TableCell align="center" sx={{ fontSize: '16px' }}>
-                                    <strong>Helado</strong>
-                                </TableCell>
-                                <TableCell align="center" sx={{ fontSize: '16px' }}>
-                                    <strong>Cantidad Total</strong>
-                                </TableCell>
-                                <TableCell align="center" sx={{ fontSize: '16px' }}>
-                                    <strong>Cantidad Devuelta</strong>
-                                </TableCell>
-                            </TableRow>
-                        </TableHead>
-                        <TableBody>
-                            {catalogo.length > 0 ? (
-                                catalogo.map((item) => (
-                                    <TableRow key={item.helado_id._id}>
-                                        <TableCell align="center">
-                                            <img
-                                                src={item.helado_id.imagen}
-                                                alt={item.helado_id.nombre}
-                                                width={80}
-                                                height={80}
-                                                style={{ borderRadius: '8px' }}
-                                            />
-                                        </TableCell>
-                                        <TableCell >
-                                            <Typography sx={{ color: 'black', fontSize: '1.1rem', fontWeight: 'bold' }}>
-                                            {item.helado_id.nombre}
-                                            </Typography>
-                                        </TableCell>
-                                        <TableCell align="center" sx={{ fontSize: '14px' }}>
-                                            {item.cantidadTotal}
-                                        </TableCell>
-                                        <TableCell align="center">
-                                            <TextField
-                                                label="Devueltos"
-                                                type="number"
-                                                variant="outlined"
-                                                fullWidth
-                                                value={devoluciones[item.helado_id._id] || ''}
-                                                onChange={(e) => handleDevolucionChange(item.helado_id._id, e.target.value)}
-                                                inputProps={{ style: { fontSize: '16px' } }}
-                                            />
-                                        </TableCell>
-                                    </TableRow>
-                                ))
-                            ) : (
-                                <TableRow>
-                                    <TableCell colSpan={4} align="center" sx={{ fontSize: '14px' }}>
-                                        No hay helados disponibles en el catálogo.
-                                    </TableCell>
-                                </TableRow>
-                            )}
-                        </TableBody>
-                    </Table>
-                </TableContainer>
+    const devueltas = sumar(Object.values(devoluciones));
+    const entregadas = sumar(catalogo.map(item => item.cantidadTotal));
 
-                <Button
-                    type="submit"
-                    variant="contained"
-                    color="primary"
-                    fullWidth
-                    sx={{ mt: 4, py: 2, fontSize: '16px' }}
-                >
-                    Finalizar Nota
-                </Button>
-                <Button
-                    variant="outlined"
-                    color="secondary"
-                    onClick={() => navigate(`/notas-activas`)}
-                    fullWidth
-                    sx={{ mt: 2, py: 2, fontSize: '16px' }}
-                >
-                    Cancelar
-                </Button>
+    const tarjetas = catalogo.map(item => {
+        const id = item.helado_id._id;
+        const error = excedida(item);
+        const valor = devoluciones[id] ?? '';
+        return tarjetaProducto({
+            clave: id, imagen: item.helado_id.imagen, nombre: item.helado_id.nombre,
+            resaltado: Number(valor) > 0, error,
+            detalle: <>
+                {secundario('Entregadas: ' + item.cantidadTotal)}
+                {error
+                    ? secundario('Máximo ' + item.cantidadTotal, true)
+                    : secundario('Vendidas: ' + (item.cantidadTotal - Number(valor)))}
+            </>,
+            control: campoCantidad({
+                etiqueta: 'Devueltas', nombre: item.helado_id.nombre, valor, error, maximo: item.cantidadTotal,
+                cambiar: v => handleDevolucionChange(id, v),
+            }),
+        });
+    });
+
+    const contenido = !nota
+        ? (falloCarga
+            ? falla('No se pudo cargar el catálogo.', () => { setFalloCarga(false); setIntento(n => n + 1); })
+            : cargando('Cargando productos…'))
+        : catalogo.length === 0
+            ? vacio('No hay productos disponibles en el catálogo.')
+            : listaTarjetas('Devoluciones', tarjetas);
+
+    return pagina({ titulo: 'Finalizar Nota', volver: () => navigate('/notas-activas'), textoVolver: 'Cancelar y volver' },
+        <>
+            {borrador.aviso}
+            <form onSubmit={handleSubmit} noValidate>
+                {disenoNota({
+                    datos: nota && <Box mb={1.5}>
+                        {resumenNota(nota)}
+                        <Typography variant="body2" color="text.secondary">
+                            Ingresá lo que volvió. Vacío cuenta como 0.
+                        </Typography>
+                    </Box>,
+                    contenido,
+                    resumen: !bloqueado && nota && `Vendidas: ${entregadas - devueltas} · Devueltas: ${devueltas}`,
+                    error: bloqueado && 'Revisá las devoluciones marcadas.',
+                    accion: (
+                        <Button type="submit" variant="contained" {...colorAccion.finalizar} fullWidth size="large" disabled={bloqueado}>
+                            Finalizar Nota
+                        </Button>
+                    ),
+                })}
             </form>
-        </Container>
-    );
+        </>);
 };
 
 export default FinalizarNota;

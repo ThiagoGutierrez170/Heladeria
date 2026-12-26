@@ -1,32 +1,62 @@
-import React, { useState, useEffect } from 'react';
-import { 
-    Container, Grid, TextField, Typography, Button, MenuItem, Select, InputLabel, 
-    FormControl, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper 
-} from '@mui/material';
+import { useState, useEffect, useRef } from 'react';
+import { useBorrador } from '../../hooks/useBorrador';
+import { leerProductos, leerVendedores } from '../../api/notas';
+import { Box, Button, MenuItem, Paper, TextField } from '@mui/material';
+import {
+    campoCantidad, cargando, disenoNota, falla, listaTarjetas, opciones, pagina, sumar, tarjetaProducto, unidades, vacio,
+} from '../ui/vistas';
 import Swal from 'sweetalert2';
-import api from '../../utils/api';
 import { useNavigate } from 'react-router-dom';
 
 const CrearNota = () => {
+    const [tipo, setTipo] = useState('helados');
+    const [turno, setTurno] = useState('dia');
     const [vendedor, setVendedor] = useState('');
     const [playa, setPlaya] = useState('');
-    const [clima, setClima] = useState('');
     const [catalogo, setCatalogo] = useState([]);
     const [vendedores, setVendedores] = useState([]);
-    const [errors, setErrors] = useState({});
+    const [intentado, setIntentado] = useState(false);
+    const [estadoCarga, setEstadoCarga] = useState('cargando');
+    const [intento, setIntento] = useState(0);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const navigate = useNavigate();
+    const disponibles = useRef({ vendedores: new Set(), productos: new Set() });
+    const borrador = useBorrador({
+        operacion: 'crear',
+        datos: {
+            tipo, turno, vendedor, playa,
+            cantidades: Object.fromEntries(catalogo.filter(item => item.cantidad_inicial !== '')
+                .map(item => [item.helado_id, item.cantidad_inicial])),
+        },
+        aplicar: d => {
+            setTipo(d.tipo);
+            setTurno(d.turno);
+            setVendedor(disponibles.current.vendedores.has(d.vendedor) ? d.vendedor : '');
+            setPlaya(d.playa);
+            setCatalogo(anterior => anterior.map(item => ({ ...item, cantidad_inicial: d.cantidades[item.helado_id] ?? '' })));
+        },
+    });
+    const { acciones } = borrador;
 
     useEffect(() => {
+        let vigente = true;
         const fetchData = async () => {
+            if (await acciones.comprobar()) {
+                if (!vigente) return;
+                Swal.fire('Envío confirmado', 'La nota del envío anterior ya fue creada.', 'success');
+                navigate('/notas-activas');
+                return;
+            }
             try {
                 const [heladoResponse, vendedorResponse] = await Promise.all([
-                    api.get('/helado?estado=activo'),
-                    api.get('/vendedor')
+                    leerProductos('activo'),
+                    leerVendedores()
                 ]);
+                if (!vigente) return;
 
                 const heladosActivos = heladoResponse.data.map((helado) => ({
                     helado_id: helado._id,
+                    tipo: helado.tipo,
                     nombre: helado.nombre,
                     imagen: helado.imagen,
                     cantidad_inicial: '', // CAMBIO: Inicializamos vacío para mejor UX
@@ -34,55 +64,73 @@ const CrearNota = () => {
                 
                 setCatalogo(heladosActivos);
                 setVendedores(vendedorResponse.data);
+                setEstadoCarga('listo');
+                disponibles.current = {
+                    vendedores: new Set(vendedorResponse.data.map(v => v._id)),
+                    productos: new Set(heladosActivos.map(h => h.helado_id)),
+                };
+                acciones.iniciar({ tipo: 'helados', turno: 'dia', vendedor: '', playa: '', cantidades: {} }, null,
+                    d => (!d.vendedor || disponibles.current.vendedores.has(d.vendedor))
+                        && Object.keys(d.cantidades).every(id => disponibles.current.productos.has(id)));
             } catch (error) {
+                if (!vigente) return;
+                setEstadoCarga('error');
+                acciones.fallo(error);
                 console.error("Error al cargar helados o vendedores:", error);
                 Swal.fire('Error', 'No se pudieron cargar los datos.', 'error');
             }
         };
         fetchData();
-    }, []);
+        return () => { vigente = false; };
+    }, [acciones, navigate, intento]);
 
-    const handleChangeCantidad = (index, cantidad) => {
-        const cantidadNumerica = parseInt(cantidad, 10);
+    const compatibles = catalogo.filter(item => item.tipo === tipo);
+    const cambiarTipo = (nuevoTipo) => {
+        setTipo(nuevoTipo);
+        setCatalogo(anterior => anterior.map(item => ({ ...item, cantidad_inicial: '' })));
+    };
 
-        if (cantidad !== '' && cantidadNumerica < 0) {
+    const handleChangeCantidad = (id, cantidad) => {
+        const cantidadNumerica = Number(cantidad);
+
+        if (cantidad !== '' && (!Number.isSafeInteger(cantidadNumerica) || cantidadNumerica < 0)) {
             return;
         }
 
-        const newCatalogo = [...catalogo];
-        // Permitimos que el valor sea '' o el número
-        newCatalogo[index].cantidad_inicial = cantidad === '' ? '' : cantidadNumerica;
-        setCatalogo(newCatalogo);
+        setCatalogo(anterior => anterior.map(item => item.helado_id === id
+            ? { ...item, cantidad_inicial: cantidad === '' ? '' : cantidadNumerica }
+            : item));
     };
+
+    // Convertimos los vacíos a 0 solo al momento de enviar
+    const catalogoParaEnviar = compatibles.map(item => ({
+        helado_id: item.helado_id,
+        cantidad_inicial: item.cantidad_inicial === '' ? 0 : item.cantidad_inicial
+    }));
+    const validar = () => {
+        const errores = {};
+        if (!vendedor) errores.vendedor = 'Seleccione un vendedor';
+        if (!playa) errores.playa = 'Seleccione una playa';
+        // Validamos que al menos uno tenga cantidad > 0
+        if (catalogoParaEnviar.every(item => item.cantidad_inicial === 0)) {
+            errores.catalogo = 'Agregue cantidades para al menos un producto';
+        }
+        return errores;
+    };
+    // Los errores aparecen al intentar enviar y se van al corregir cada campo.
+    const errors = intentado ? validar() : {};
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        setIntentado(true);
 
-        const newErrors = {};
-        if (!vendedor) newErrors.vendedor = 'Seleccione un vendedor';
-        if (!playa) newErrors.playa = 'Seleccione una playa';
-        if (!clima) newErrors.clima = 'Seleccione el clima';
-        
-        // Convertimos los vacíos a 0 solo al momento de enviar
-        const catalogoParaEnviar = catalogo.map(item => ({
-            ...item,
-            cantidad_inicial: item.cantidad_inicial === '' ? 0 : item.cantidad_inicial
-        }));
-
-        // Validamos que al menos uno tenga cantidad > 0
-        if (catalogoParaEnviar.every(item => item.cantidad_inicial === 0)) {
-            newErrors.catalogo = 'Agregue cantidades para al menos un helado';
-        }
-
-        setErrors(newErrors);
-
-        if (Object.keys(newErrors).length === 0) {
+        if (Object.keys(validar()).length === 0) {
             setIsSubmitting(true);
             try {
-                await api.post('/nota', {
+                await acciones.enviar({
+                    tipo, turno,
                     vendedor_id: vendedor,
                     playa,
-                    clima,
                     catalogo: catalogoParaEnviar,
                     estado: 'activo',
                 });
@@ -98,7 +146,7 @@ const CrearNota = () => {
                 console.error(error);
                 Swal.fire({
                     title: 'Error!',
-                    text: error.response?.data?.message || 'Hubo un problema al crear la nota.',
+                    text: error.response?.data?.error || (!error.response && error.message) || 'Hubo un problema al crear la nota.',
                     icon: 'error',
                     confirmButtonText: 'Intentar de nuevo'
                 });
@@ -108,151 +156,65 @@ const CrearNota = () => {
         }
     };
 
-    return (
-        <Container maxWidth="md" sx={{ p: 4, backgroundColor: '#fff', borderRadius: 2, boxShadow: 3, mt: 4 }}>
-            <Typography variant="h4" align="center" gutterBottom sx={{ mb: 3, color: '#333', fontWeight: 'bold' }}>
-                Crear Nota de Venta
-            </Typography>
-            
-            <form onSubmit={handleSubmit}>
-                <Grid container spacing={3}>
-                    {/* Vendedor */}
-                    <Grid item xs={12} md={4}>
-                        <FormControl fullWidth error={!!errors.vendedor}>
-                            <InputLabel>Vendedor</InputLabel>
-                            <Select
-                                value={vendedor}
-                                label="Vendedor"
-                                onChange={(e) => setVendedor(e.target.value)}
-                            >
-                                {vendedores.map((vend) => (
-                                    <MenuItem key={vend._id} value={vend._id} sx={{ fontSize: '1.1rem' }}>
-                                        {vend.nombre} 
-                                    </MenuItem>
-                                ))}
-                            </Select>
-                            {errors.vendedor && <Typography variant="caption" color="error">{errors.vendedor}</Typography>}
-                        </FormControl>
-                    </Grid>
+    const total = sumar(compatibles.map(item => item.cantidad_inicial));
+    const elegidos = compatibles.filter(item => Number(item.cantidad_inicial) > 0).length;
+    const problemas = Object.values(errors);
 
-                    {/* Playa */}
-                    <Grid item xs={12} md={4}>
-                        <FormControl fullWidth error={!!errors.playa}>
-                            <InputLabel>Playa</InputLabel>
-                            <Select
-                                value={playa}
-                                label="Playa"
-                                onChange={(e) => setPlaya(e.target.value)}
-                            >
-                                {['San José', 'Mboi ka´e', 'San Isidro', 'Evento'].map((p) => (
-                                    <MenuItem key={p} value={p} sx={{ fontSize: '1.1rem' }}>{p}</MenuItem>
-                                ))}
-                            </Select>
-                            {errors.playa && <Typography variant="caption" color="error">{errors.playa}</Typography>}
-                        </FormControl>
-                    </Grid>
+    const encabezados = (
+        <Paper sx={{ p: 1.5, mb: 1.5, display: 'grid', gap: 1.5 }}>
+            <TextField select fullWidth label="Vendedor" value={vendedor} onChange={e => setVendedor(e.target.value)}
+                error={!!errors.vendedor} helperText={errors.vendedor}>
+                {vendedores.map(v => <MenuItem key={v._id} value={v._id}>{v.nombre}</MenuItem>)}
+            </TextField>
+            {opciones({
+                titulo: 'Playa', valor: playa, cambiar: setPlaya, columnas: 2, error: errors.playa,
+                lista: ['San José', 'Mboi ka´e', 'San Isidro', 'Evento'].map(p => [p, p]),
+            })}
+            <Box display="grid" gridTemplateColumns="repeat(auto-fit, minmax(min(100%, 14rem), 1fr))" gap={1}>
+                {opciones({
+                    titulo: 'Tipo', valor: tipo, cambiar: cambiarTipo, columnas: 2,
+                    lista: [['helados', 'Helados'], ['golosinas', 'Golosinas']],
+                })}
+                {opciones({
+                    titulo: 'Turno', valor: turno, cambiar: setTurno, columnas: 2,
+                    lista: [['dia', 'Día'], ['noche', 'Noche']],
+                })}
+            </Box>
+        </Paper>
+    );
 
-                    {/* Clima */}
-                    <Grid item xs={12} md={4}>
-                        <FormControl fullWidth error={!!errors.clima}>
-                            <InputLabel>Clima</InputLabel>
-                            <Select
-                                value={clima}
-                                label="Clima"
-                                onChange={(e) => setClima(e.target.value)}
-                            >
-                                {['soleado', 'despejado', 'nublado', 'lluvia', 'tormenta'].map((c) => (
-                                    <MenuItem key={c} value={c} sx={{ fontSize: '1.1rem', textTransform: 'capitalize' }}>{c}</MenuItem>
-                                ))}
-                            </Select>
-                            {errors.clima && <Typography variant="caption" color="error">{errors.clima}</Typography>}
-                        </FormControl>
-                    </Grid>
-                </Grid>
+    const productos = estadoCarga === 'cargando' ? cargando('Cargando productos…')
+        : estadoCarga === 'error' ? falla('No se pudieron cargar los datos.', () => {
+            setEstadoCarga('cargando');
+            setIntento(n => n + 1);
+        })
+            : compatibles.length === 0 ? vacio('No hay productos activos de este tipo.')
+                : listaTarjetas('Cantidad inicial', compatibles.map(item => tarjetaProducto({
+                    clave: item.helado_id, imagen: item.imagen, nombre: item.nombre,
+                    resaltado: Number(item.cantidad_inicial) > 0,
+                    control: campoCantidad({
+                        etiqueta: 'Cantidad', nombre: item.nombre, valor: item.cantidad_inicial,
+                        cambiar: valor => handleChangeCantidad(item.helado_id, valor),
+                    }),
+                })));
 
-                <Typography variant="h5" sx={{ mt: 4, mb: 2, fontWeight: 'bold' }} color='text.primary'>
-                    Catálogo de Helados
-                </Typography>
-
-                <TableContainer component={Paper} elevation={2}>
-                    <Table>
-                        <TableHead sx={{ backgroundColor: '#f5f5f5' }}>
-                            <TableRow>
-                                <TableCell align="center"><strong>Imagen</strong></TableCell>
-                                <TableCell><strong>Producto</strong></TableCell>
-                                <TableCell align="center" sx={{ width: 150 }}><strong>Cantidad Inicial</strong></TableCell>
-                            </TableRow>
-                        </TableHead>
-                        <TableBody>
-                            {catalogo.map((item, index) => (
-                                <TableRow key={item.helado_id} hover>
-                                    <TableCell align="center">
-                                        <img 
-                                            src={item.imagen} 
-                                            alt={item.nombre} 
-                                            style={{ width: 60, height: 60, objectFit: 'cover', borderRadius: 8 }} 
-                                        />
-                                    </TableCell>
-                                    <TableCell>
-                                        <Typography sx={{ fontSize: '1.2rem', fontWeight: 'bold' }}>
-                                            {item.nombre}
-                                        </Typography>
-                                    </TableCell>
-                                    <TableCell align="center">
-                                        <TextField
-                                            // label="Cant." <-- Quitamos el label flotante para que se vea más limpio si está vacío
-                                            placeholder="0" // Placeholder gris de fondo
-                                            type="number"
-                                            variant="outlined"
-                                            size="small"
-                                            fullWidth
-                                            value={item.cantidad_inicial}
-                                            onChange={(e) => handleChangeCantidad(index, e.target.value)}
-                                            inputProps={{ min: 0, style: { textAlign: 'center', fontSize: '1.1rem', fontWeight: 'bold' } }}
-                                        />
-                                    </TableCell>
-                                </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
-                </TableContainer>
-
-                {errors.catalogo && (
-                    <Typography color="error" align="center" sx={{ mt: 2, fontWeight: 'bold' }}>
-                        {errors.catalogo}
-                    </Typography>
-                )}
-
-                <Grid container spacing={2} justifyContent="center" sx={{ mt: 4 }}>
-                    <Grid item xs={12} sm={6}>
-                        <Button 
-                            type="submit" 
-                            variant="contained" 
-                            color="primary" 
-                            fullWidth 
-                            size="large"
-                            disabled={isSubmitting}
-                            sx={{ py: 1.5, fontSize: '1.1rem' }}
-                        >
+    return pagina({ titulo: 'Crear Nota de Venta', volver: () => navigate('/notas-activas'), textoVolver: 'Cancelar y volver' },
+        <>
+            {borrador.aviso}
+            <form onSubmit={handleSubmit} noValidate>
+                {disenoNota({
+                    datos: encabezados,
+                    contenido: productos,
+                    resumen: `${elegidos} ${elegidos === 1 ? 'producto' : 'productos'} · ${unidades(total)}`,
+                    error: problemas.length > 0 && problemas.join('. ') + '.',
+                    accion: (
+                        <Button type="submit" variant="contained" fullWidth size="large" disabled={isSubmitting}>
                             {isSubmitting ? 'Guardando...' : 'Crear Nota'}
                         </Button>
-                    </Grid>
-                    <Grid item xs={12} sm={6}>
-                        <Button 
-                            variant="outlined" 
-                            color="secondary" 
-                            fullWidth 
-                            size="large"
-                            onClick={() => navigate('/notas-activas')}
-                            sx={{ py: 1.5, fontSize: '1.1rem' }}
-                        >
-                            Cancelar
-                        </Button>
-                    </Grid>
-                </Grid>
+                    ),
+                })}
             </form>
-        </Container>
-    );
+        </>);
 };
 
 export default CrearNota;

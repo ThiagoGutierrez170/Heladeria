@@ -1,9 +1,12 @@
-import { Routes, Route } from 'react-router-dom';
+import { Navigate, Routes, Route } from 'react-router-dom';
 import { useState, useEffect } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
+import { Box, Button, CircularProgress, CssBaseline, Paper, ThemeProvider, Typography } from '@mui/material';
+import tema from './theme';
 
 // Importación de componentes
-import VendedoresList from './components/Vendedores/VendedoresList';
+import { iniciarCierre, useSesion } from './utils/useSesion';
+import { eventoAviso } from './utils/api';
 import VendedoresForm from './components/Vendedores/VendedoresForm';
 import EditarVendedor from './components/Vendedores/VendedorEditar';
 import CrearNota from './components/Notas/CrearNota';
@@ -15,6 +18,7 @@ import FinalizarNota from './components/Notas/FinalizarNota';
 import Factura from './components/Notas/Factura';
 import RegistroFinalizados from './components/Notas/RegistroFinalizados';
 import DetalleNota from './components/Notas/DetalleNota';
+import Swal from 'sweetalert2';
 import Navbar from './components/utils/Navbar';
 import Titulo from './components/utils/Titulo';
 import Login from './components/Auth/Login';
@@ -31,118 +35,103 @@ import EditarHelado from './components/Helados/EditarHelado';
 import ListaVendedores from './components/Vendedores/VendedoresList';
 import Home from './components/Home/Home.jsx';
 import EditarFinalizado from './components/Notas/EditarFinalizado.jsx';
+import ResumenVentas from './components/Ventas/ResumenVentas';
 
 const App = () => {
-  const [estaAutenticado, setEstaAutenticado] = useState(false);
-  const ubicacion = useLocation();
-  const navegar = useNavigate();
-  const usuarioRol = localStorage.getItem('rol');
-
-  const verificarAutenticacion = () => {
-    const token = localStorage.getItem('token');
-    setEstaAutenticado(!!token);
-    if (!token) {
-      navegar('/login'); 
-    }
-  };
-
- 
+  const { token, rol: usuarioRol, cerrando, error, reintentar } = useSesion();
+  const [aviso, setAviso] = useState('');
+  const { pathname } = useLocation();
   useEffect(() => {
-    verificarAutenticacion();
-  }, [ubicacion.pathname]);
+    return () => { if (Swal.getPopup()) Swal.close(); };
+  }, [token, cerrando]);
 
- 
   useEffect(() => {
-    if (ubicacion.pathname === '/logout' && estaAutenticado) {
-      manejarCerrarSesion();
-      navegar('/login'); // REDIRIGE AL LOGIN
-    }
-  }, [ubicacion.pathname, navegar, usuarioRol]);
-
-  // MANEJO DEL CIERRE DE SESIÓN
-  const manejarCerrarSesion = () => {
-    localStorage.removeItem('token'); // ELIMINA EL TOKEN AL CERRAR SESIÓN
-    setEstaAutenticado(false);
-  };
-
-  // Función para mostrar alerta si el supervisor intenta acceder a rutas no permitidas
-  const urlAlert = (usuarioRol, ubicacion, navegar) => {
-    const rutasPermitidasSupervisor = [
-      '/',
-      '/S-registro-finalizados',
-      '/S-detalle-nota', // Aquí puedes ajustar si las rutas tienen parámetros
-    ];
-
-    // Verifica si el usuario es supervisor y si está en una ruta no permitida
-    if (usuarioRol === 'supervisor' && !rutasPermitidasSupervisor.some(ruta => ubicacion.pathname.includes(ruta))) {
-      Swal.fire({
-        title: '¡Atención!',
-        text: 'Estás intentando acceder a una ruta que no está permitida para tu rol. ¡Por favor, revisa tu ruta!',
-        icon: 'warning',
-        confirmButtonText: 'Aceptar'
-      });
-      navegar('/'); 
-    }
-  };
-
-  // Llamada a la función urlAlert cada vez que cambie la ruta
+    const mostrar = evento => setAviso(evento.detail);
+    window.addEventListener(eventoAviso, mostrar);
+    return () => window.removeEventListener(eventoAviso, mostrar);
+  }, []);
   useEffect(() => {
-    if (usuarioRol === 'supervisor') {
-      urlAlert(usuarioRol, ubicacion, navegar);
-    }
-  }, [ubicacion.pathname, usuarioRol, navegar]);
+    if (pathname === '/logout' && token && !cerrando) iniciarCierre();
+  }, [pathname, token, cerrando]);
+
+  const contenido = () => {
+  if (!token) return pathname === '/login'
+    ? <>{aviso && <Typography role="alert" color="error" align="center" p={1}>{aviso}</Typography>}<Login alIngresar={() => setAviso('')} /></>
+    : <Navigate to="/login" replace />;
+  if (error) return <Box display="flex" justifyContent="center" p={2} mt={6}>
+    <Paper role="alert" sx={{ p: 3, textAlign: 'center', maxWidth: 420, width: '100%' }}>
+      <Typography mb={2}>{cerrando ? 'No se pudo confirmar el cierre de sesión.' : 'No se pudo verificar la sesión.'}</Typography>
+      <Button variant="contained" onClick={reintentar}>Reintentar</Button>
+    </Paper>
+  </Box>;
+  if (!usuarioRol || cerrando || pathname === '/logout') {
+    return <Box role="status" display="flex" flexDirection="column" alignItems="center" gap={2} py={8}>
+      <CircularProgress />
+      <Typography>{cerrando ? 'Cerrando sesión…' : 'Verificando sesión…'}</Typography>
+    </Box>;
+  }
 
   return (
     <>
       <Titulo />
 
-      {/* Renderiza el Navbar solo si el usuario está autenticado */}
-      {estaAutenticado && <Navbar />}
+      <Navbar usuarioRol={usuarioRol} />
+      {aviso && <Paper role="alert" sx={{ mx: 1.5, mt: 1.5, p: 1.5, display: 'flex', alignItems: 'center', gap: 1, borderColor: 'warning.main' }}>
+        <Typography variant="body2" sx={{ flex: 1 }}>{aviso}</Typography>
+        <Button onClick={() => setAviso('')}>Cerrar aviso</Button>
+      </Paper>}
 
       <Routes>
         {/* Ruta pública para Login */}
-        <Route path="/login" element={<Login />} />
+        <Route path="/login" element={<Navigate to="/" replace />} />
 
         {/* Rutas protegidas */}
-        {(usuarioRol === 'administrador' || usuarioRol === 'usuario') && (
-          <>
-            <Route path="/" element={<RutaPrivada element={<Home />} />} />
-            <Route path="/vendedores" element={<RutaPrivada element={<ListaVendedores />} />} />
-            <Route path="/agregar-vendedor" element={<RutaPrivada element={<VendedoresForm />} />} />
-            <Route path="/editar-vendedor/:id" element={<RutaPrivada element={<EditarVendedor />} />} />
-            <Route path="/notas-activas" element={<RutaPrivada element={<ListaNotasActivas />} />} />
-            <Route path="/nota-activa/:id" element={<RutaPrivada element={<NotaActiva />} />} />
-            <Route path="/editar-nota/:id" element={<RutaPrivada element={<EditarNota />} />} />
-            <Route path="/recargar-catalogo/:id" element={<RutaPrivada element={<RecargarCatalogo />} />} />
-            <Route path="/finalizar-nota/:id" element={<RutaPrivada element={<FinalizarNota />} />} />
-            <Route path="/factura/:id" element={<RutaPrivada element={<Factura />} />} />
-            <Route path="/registro-finalizados" element={<RutaPrivada element={<RegistroFinalizados />} />} />
-            <Route path="/nota-detalle/:id" element={<RutaPrivada element={<DetalleNota />} />} />
-            <Route path="/agregar-nota" element={<RutaPrivada element={<CrearNota />} />} />
-            <Route path="/editar-finalizado/:id" element={<RutaPrivada element={<EditarFinalizado />} />} />
+        <Route path="/" element={usuarioRol === 'supervisor' ? <Navigate to="/S-registro-finalizados" replace /> : <Home />} />
+        <Route element={<RutaPrivada permitida={usuarioRol !== 'supervisor'} />}>
+            <Route path="/vendedores" element={<ListaVendedores />} />
+            <Route path="/agregar-vendedor" element={<VendedoresForm />} />
+            <Route path="/editar-vendedor/:id" element={<EditarVendedor />} />
+            <Route path="/notas-activas" element={<ListaNotasActivas />} />
+            <Route path="/nota-activa/:id" element={<NotaActiva />} />
+            <Route path="/editar-nota/:id" element={<EditarNota />} />
+            <Route path="/recargar-catalogo/:id" element={<RecargarCatalogo />} />
+            <Route path="/finalizar-nota/:id" element={<FinalizarNota />} />
+            <Route path="/factura/:id" element={<Factura />} />
+            <Route path="/registro-finalizados" element={<RegistroFinalizados />} />
+            <Route path="/nota-detalle/:id" element={<DetalleNota />} />
+            <Route path="/agregar-nota" element={<CrearNota />} />
+            <Route path="/editar-finalizado/:id" element={<EditarFinalizado />} />
 
-            <Route path="/agregar-helado" element={<RutaPrivada element={<CrearHelado />} />} />
-            <Route path="/helados" element={<RutaPrivada element={<ListaHelados />} />} />
-            <Route path="/editar-helado/:id" element={<RutaPrivada element={<EditarHelado />} />} />
+            <Route path="/agregar-helado" element={<CrearHelado />} />
+            <Route path="/helados" element={<ListaHelados usuarioRol={usuarioRol} />} />
+            <Route path="/editar-helado/:id" element={<EditarHelado />} />
+            <Route path="/resumen-ventas" element={<ResumenVentas />} />
 
-            <Route path="/usuarios" element={<RutaPrivada element={<ListaUsuario />} />} />
-            <Route path="/usuario-editar/:id" element={<RutaPrivada element={<EditarUsuario />} />} />
-            <Route path="/crear-usuario" element={<RutaPrivada element={<CrearUsuario />} />} />
-          </>
-        )}
+        </Route>
+
+        <Route element={<RutaPrivada permitida={usuarioRol === 'administrador'} />}>
+            <Route path="/usuarios" element={<ListaUsuario />} />
+            <Route path="/usuario-editar/:id" element={<EditarUsuario />} />
+            <Route path="/crear-usuario" element={<CrearUsuario />} />
+        </Route>
 
         {/* Rutas para los supervisores */}
-        {(usuarioRol === 'supervisor') && (
-          <>
-            <Route path="/" element={<RutaPrivada element={<Home />} />} />
-            <Route path="/S-registro-finalizados" element={<RutaPrivada element={<RegistroFinalizadosS />} />} />
-            <Route path="/S-detalle-nota/:id" element={<RutaPrivada element={<DetalleNotaS />} />} />
-          </>
-        )}
+        <Route element={<RutaPrivada permitida={usuarioRol !== 'usuario'} />}>
+            <Route path="/S-registro-finalizados" element={<RegistroFinalizadosS />} />
+            <Route path="/S-detalle-nota/:id" element={<DetalleNotaS />} />
+        </Route>
 
         <Route path="*" element={<RouteError />} />
       </Routes>
     </>
+  );
+  };
+
+  return (
+    <ThemeProvider theme={tema}>
+      <CssBaseline />
+      {contenido()}
+    </ThemeProvider>
   );
 };
 

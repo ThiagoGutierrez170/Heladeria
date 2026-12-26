@@ -1,11 +1,11 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 //import axios from 'axios';
-import api from '../../utils/api';
-import { Button, Container, Stack, TextField, Typography, CircularProgress, Box } from "@mui/material";
+import api, { actualizarToken } from '../../utils/api';
+import { Box, Button, CircularProgress, Paper, Stack, TextField, Typography } from '@mui/material';
+import Icecream from '@mui/icons-material/Icecream';
 import { useNavigate } from 'react-router-dom';
-import Swal from 'sweetalert2';
 
-const Login = () => {
+const Login = ({ alIngresar }) => {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [loading, setLoading] = useState(false);
@@ -17,110 +17,57 @@ const Login = () => {
         setLoading(true);
         try {
             const response = await api.post('/sesiones/login', { correo: email, contraseña: password });
-            const { token, usuario } = response.data;
+            const { token } = response.data;
 
-            localStorage.setItem('token', token);
-            localStorage.setItem('rol', usuario.rol);
-
-            Swal.fire('Inicio de sesión!', 'Has iniciado sesión correctamente.', 'success');
-            navigate('/');
+            alIngresar();
+            actualizarToken(token);
+            navigate('/', { replace: true });
         } catch (error) {
             setLoading(false);
-            setError('Correo o contraseña incorrectos');
-            Swal.fire('Error!', 'Hubo un problema al iniciar sesión.', 'error');
+            setError(error.response?.status === 401 ? 'Correo o contraseña incorrectos' :
+                error.response?.status === 429 ? 'Demasiados intentos. Intente más tarde.' : 'Servicio no disponible. Puede reintentar.');
         }
     };
 
 
     return (
-        <Container 
-            maxWidth={false} 
-            sx={{ 
-                display: 'flex', 
-                alignItems: 'center', 
-                justifyContent: 'center', 
-                minHeight: '100vh',
-                padding: 0,
-                backgroundImage: 'linear-gradient(to right, #80d0ff, #72c2ff, #64b5ff, #56a8ff)',
-            }}
-        >
-            <Box
-                sx={{
-                    width: { xs: '90%', sm: '70%', md: '50%', lg: '40%' },
-                    boxShadow: 6,
-                    p: 5,
-                    borderRadius: 4,
-                    backgroundColor: '#e0f7fa',
-                    textAlign: 'center',
-                    position: 'relative',
-                    overflow: 'hidden',
-                }}
-            >
-                {/* Helado decorativo en la esquina */}
-                <Box
-                    component="img"
-                    src="https://cdn-icons-png.flaticon.com/512/1159/1159215.png"
-                    alt="Icono de helado"
-                    sx={{
-                        position: 'absolute',
-                        width: 100,
-                        height: 100,
-                        top: -30,
-                        right: -30,
-                        opacity: 0.4,
-                        transform: 'rotate(-20deg)',
-                    }}
-                />
-                <Typography variant="h4" component="h1" gutterBottom sx={{ color: '#039be5', fontWeight: 'bold' }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100dvh', p: 2 }}>
+            <Paper sx={{ width: '100%', maxWidth: 400, p: 3, textAlign: 'center' }}>
+                <Icecream color="primary" sx={{ fontSize: 40 }} />
+                <Typography variant="h4" component="h1" gutterBottom>
                     Iniciar Sesión
                 </Typography>
-                <Typography variant="body2" mb={3} sx={{ color: '#0277bd' }}>
-                    ¡Bienvenido! Ingresa tus datos para disfrutar de nuestros helados virtuales.
+                <Typography variant="body2" color="text.secondary" mb={3}>
+                    Gestión de Inventario de la heladería.
                 </Typography>
                 <form onSubmit={handleLogin}>
-                    <Stack spacing={3}>
+                    <Stack spacing={2}>
                         <TextField
                             label="Correo electrónico"
                             type="email"
-                            variant="outlined"
+                            autoComplete="username"
                             fullWidth
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
                             error={Boolean(error)}
-                            helperText={error}
-                            sx={{ backgroundColor: '#ffffff', borderRadius: 1 }}
                         />
                         <TextField
                             label="Contraseña"
                             type="password"
-                            variant="outlined"
+                            autoComplete="current-password"
                             fullWidth
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
                             error={Boolean(error)}
                             helperText={error}
-                            sx={{ backgroundColor: '#ffffff', borderRadius: 1 }}
                         />
-                        <Button
-                            type="submit"
-                            variant="contained"
-                            disabled={loading}
-                            fullWidth
-                            sx={{
-                                py: 1.5,
-                                fontSize: '1rem',
-                                backgroundColor: '#0288d1',
-                                color: '#fff',
-                                '&:hover': { backgroundColor: '#0277bd' },
-                                borderRadius: 2,
-                            }}
-                        >
-                            {loading ? <CircularProgress size={24} sx={{ color: '#fff' }} /> : 'Ingresar'}
+                        <Button type="submit" variant="contained" size="large" disabled={loading} fullWidth>
+                            {loading ? <CircularProgress size={24} color="inherit" /> : 'Ingresar'}
                         </Button>
                     </Stack>
                 </form>
-            </Box>
-        </Container>
+            </Paper>
+        </Box>
     );
 };
 

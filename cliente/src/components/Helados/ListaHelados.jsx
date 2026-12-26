@@ -1,10 +1,12 @@
 /* eslint-disable react/display-name */
 import React, { lazy, Suspense, useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { Typography, Paper, CircularProgress, IconButton, Button, TextField, useTheme, useMediaQuery, Box } from '@mui/material';
+import { Box, Button, CircularProgress, IconButton, Pagination, Paper, TextField, Typography, useMediaQuery, useTheme } from '@mui/material';
+import { cargando, falla, miniatura, pagina, vacio } from '../ui/vistas';
 import { AgGridReact } from 'ag-grid-react';
 import 'ag-grid-community/styles/ag-grid.css';
 import 'ag-grid-community/styles/ag-theme-alpine.css';
 import api from '../../utils/api';
+import { enGuaranies } from '../../utils/precios';
 import { useNavigate } from 'react-router-dom';
 import InfoIcon from '@mui/icons-material/Info';
 import AddIcon from '@mui/icons-material/Add';
@@ -13,57 +15,21 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import SearchIcon from '@mui/icons-material/Search';
 import Swal from 'sweetalert2';
 const HeladoDetalles = lazy(() => import('./HeladoDetalle'));
-import RecargaHelado from './RecargaHelado';
 
-
-// **NUEVA FUNCIÓN DE FORMATO DE MONEDA/NÚMEROS**
-// Configurada para usar separador de miles (.), sin decimales si es entero.
-const currencyFormatter = (value) => {
-    if (value === null || value === undefined) return '$0';
-
-    // Asegura que el valor sea un número
-    const numberValue = parseFloat(value);
-    if (isNaN(numberValue)) return '$0';
-
-    // Configura el formateador para la localización chilena/sudamericana (es-CL)
-    // que usa punto como separador de miles y coma como separador de decimales.
-    // 'maximumFractionDigits: 2' permite hasta dos decimales si los tiene.
-    const formatter = new Intl.NumberFormat('es-CL', {
-        style: 'currency',
-        currency: 'CLP', // Usamos CLP como placeholder para el símbolo y formato
-        minimumFractionDigits: 0, // Mínimo de 0 decimales
-        maximumFractionDigits: 2  // Máximo de 2 decimales (para 5.500)
-    });
-
-    // Formatea el valor y reemplaza el símbolo de moneda local (CLP) por '$' si es necesario
-    // o simplemente usa el formato 'decimal' si no quieres el símbolo de moneda fijo.
-    // Usaremos el formato simple y agregamos el signo '$' manualmente para mayor control.
-    const formattedNumber = new Intl.NumberFormat('es-CL', {
-        minimumFractionDigits: numberValue % 1 === 0 ? 0 : 2,
-        maximumFractionDigits: 2
-    }).format(numberValue);
-
-    return `$${formattedNumber}`;
-};
-// -----------------------------------------------------
 
 // Componente de Botones de Acción
-const ActionButtons = React.memo(({ onEdit, onDelete, onInfo, onRecarga, isMobile, usuarioRol }) => (
-    <Box sx={{ display: 'flex', justifyContent: isMobile ? 'center' : 'flex-start' }}>
-        <IconButton size={isMobile ? "small" : "medium"} color="default" onClick={onInfo} sx={{ m: 0.5 }} aria-label="Información">
+const ActionButtons = React.memo(({ onEdit, onDelete, onInfo, usuarioRol }) => (
+    <Box sx={{ display: 'flex', flexShrink: 0 }}>
+        <IconButton onClick={onInfo} aria-label="Información">
             <InfoIcon />
         </IconButton>
         
-        <IconButton size={isMobile ? "small" : "medium"} color="secondary" onClick={onRecarga} sx={{ m: 0.5 }} aria-label="Recargar Stock">
-            <AddIcon />
-        </IconButton>
-
-        <IconButton size={isMobile ? "small" : "medium"} color="primary" onClick={onEdit} sx={{ m: 0.5 }} aria-label="Editar">
+        <IconButton color="primary" onClick={onEdit} aria-label="Editar">
             <EditIcon />
         </IconButton>
         
         {usuarioRol === 'administrador' && (
-            <IconButton size={isMobile ? "small" : "medium"} color="error" onClick={onDelete} sx={{ m: 0.5 }} aria-label="Eliminar">
+            <IconButton color="error" onClick={onDelete} aria-label="Eliminar">
                 <DeleteIcon />
             </IconButton>
         )}
@@ -71,41 +37,35 @@ const ActionButtons = React.memo(({ onEdit, onDelete, onInfo, onRecarga, isMobil
 ));
 
 // Componente Principal
-const ListaHelados = () => {
+const ListaHelados = ({ usuarioRol }) => {
     const theme = useTheme();
-    const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+    // La grilla de escritorio necesita unos 1000px; por debajo se muestran tarjetas.
+    const isMobile = useMediaQuery(theme.breakpoints.down('lg'));
     const [helados, setHelados] = useState([]);
     const [loading, setLoading] = useState(true);
     const [terminoBusqueda, setTerminoBusqueda] = useState('');
     const [heladosFiltrados, setHeladosFiltrados] = useState([]);
     const [openInfoModal, setOpenInfoModal] = useState(false);
-    const [openRecargaModal, setOpenRecargaModal] = useState(false);
+    const [fallo, setFallo] = useState(false);
+    const [paginaActual, setPaginaActual] = useState(1);
     const [selectedHelado, setSelectedHelado] = useState(null);
     const gridRef = useRef(null);
     const navigate = useNavigate();
 
-    const [usuarioRol, setUsuarioRol] = useState(localStorage.getItem('rol'));
-
-    // Hook para actualizar el rol si cambia en localStorage
-    useEffect(() => {
-        const handleStorageChange = () => {
-            setUsuarioRol(localStorage.getItem('rol'));
-        };
-        window.addEventListener('storage', handleStorageChange);
-        return () => window.removeEventListener('storage', handleStorageChange);
-    }, []);
 
     // Función de obtención de helados (Sin paginación en el frontend)
     const obtenerHelados = useCallback(async () => {
         setLoading(true);
+        setFallo(false);
         try {
             const response = await api.get(`/helado/`); 
             setHelados(response.data);
             setHeladosFiltrados(response.data);
         } catch (error) {
             console.error('Error al obtener los helados:', error);
+            setFallo(true);
             if (!error.message.includes('canceled')) {
-                Swal.fire('Error', 'Error al obtener los helados. Intente nuevamente.', 'error');
+                Swal.fire('Error', 'Error al obtener los productos. Intente nuevamente.', 'error');
             }
         } finally {
             setLoading(false);
@@ -132,7 +92,7 @@ const ListaHelados = () => {
     const handleDelete = useCallback(async (heladoId) => {
         const result = await Swal.fire({
             title: '¿Estás seguro?',
-            text: "¡No podrás recuperar este helado!",
+            text: "La eliminación de este producto es definitiva.",
             icon: 'warning',
             showCancelButton: true,
             confirmButtonText: 'Sí, eliminar!',
@@ -143,7 +103,7 @@ const ListaHelados = () => {
                 await api.delete(`/helado/${heladoId}`); 
                 
                 setHelados(prev => prev.filter(helado => helado._id !== heladoId));
-                Swal.fire('Eliminado!', 'El helado ha sido eliminado.', 'success');
+                Swal.fire('Eliminado!', 'El producto ha sido eliminado.', 'success');
             } catch (error) {
                 obtenerHelados(); 
                 console.error('Error al eliminar el helado:', error);
@@ -166,14 +126,8 @@ const ListaHelados = () => {
         setOpenInfoModal(true);
     }, [helados]);
 
-    const handleRecarga = useCallback((heladoId) => {
-        const helado = helados.find(h => h._id === heladoId);
-        setSelectedHelado(helado);
-        setOpenRecargaModal(true);
-    }, [helados]);
-
     // Renderizador de Celdas de Acción
-    const getActionCellRenderer = useCallback((isMobileView) => (params) => {
+    const getActionCellRenderer = useCallback(() => (params) => {
         const id = params.data._id || params.data.id; 
         
         return (
@@ -181,51 +135,13 @@ const ListaHelados = () => {
                 onInfo={() => handleInfo(id)} 
                 onEdit={() => handleEdit(id)}
                 onDelete={() => handleDelete(id)}
-                onRecarga={() => handleRecarga(id)}
-                isMobile={isMobileView}
                 usuarioRol={usuarioRol}
             />
         );
-    }, [handleInfo, handleEdit, handleDelete, handleRecarga, usuarioRol]);
+    }, [handleInfo, handleEdit, handleDelete, usuarioRol]);
 
 
-    // Definición de Columnas para Móvil (sin cambios en formato numérico aquí)
-    const mobileColumns = useMemo(() => [
-        {
-            headerName: "Helados",
-            field: "nombre",
-            flex: 1,
-            minWidth: 150,
-            cellRenderer: (params) => (
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <img
-                        src={params.data.imagen}
-                        alt={params.value}
-                        style={{
-                            width: '40px',
-                            height: '40px',
-                            borderRadius: '4px',
-                            objectFit: 'cover'
-                        }}
-                    />
-                    <Box>
-                        <Typography variant="body2" sx={{ fontWeight: 'bold' }}>{params.value}</Typography>
-                        <Typography variant="caption" color="textSecondary">
-                            Stock: {params.data.stock}
-                        </Typography>
-                    </Box>
-                </Box>
-            ),
-        },
-        {
-            headerName: "Acciones",
-            field: "acciones",
-            width: 160,
-            cellRenderer: getActionCellRenderer(true),
-        }
-    ], [getActionCellRenderer]); 
-
-    // Definición de Columnas para Escritorio (APLICACIÓN DEL FORMATO)
+    // Definición de Columnas para Escritorio (precios en guaraníes)
     const desktopColumns = useMemo(() => [
         {
             headerName: "Nombre",
@@ -242,8 +158,8 @@ const ListaHelados = () => {
                     src={params.value}
                     alt={`${params.data.nombre} imagen`}
                     style={{
-                        width: '50px',
-                        height: '50px',
+                        width: '60px',
+                        height: '60px',
                         borderRadius: '4px',
                         objectFit: 'cover'
                     }}
@@ -254,123 +170,102 @@ const ListaHelados = () => {
             headerName: "Costo",
             field: "costo",
             width: 100,
-            // Uso de la nueva función currencyFormatter
-            valueFormatter: (params) => currencyFormatter(params.value), 
+            valueFormatter: (params) => enGuaranies(params.value),
         },
         {
             headerName: "Precio Base",
             field: "precioBase",
-            width: 120,
-            // Uso de la nueva función currencyFormatter
-            valueFormatter: (params) => currencyFormatter(params.value), 
+            width: 150,
+            valueFormatter: (params) => enGuaranies(params.value),
         },
         {
             headerName: "Precio Venta",
             field: "precioVenta",
-            width: 120,
-            // Uso de la nueva función currencyFormatter
-            valueFormatter: (params) => currencyFormatter(params.value), 
+            width: 150,
+            valueFormatter: (params) => enGuaranies(params.value),
         },
         {
-            headerName: "Stock",
-            field: "stock",
+            headerName: "Tipo",
+            field: "tipo",
             width: 100,
-            cellStyle: (params) => (params.value < 5 ? { backgroundColor: '#ffdddd', fontWeight: 'bold' } : null), 
         },
         {
             headerName: "Acciones",
             field: "acciones",
             width: 200,
-            cellRenderer: getActionCellRenderer(false),
+            cellRenderer: getActionCellRenderer(),
             suppressMovable: true,
             suppressResize: true,
             lockVisible: true, 
         }
     ], [getActionCellRenderer]); 
 
-    return (
-        <Box sx={{ padding: isMobile ? '16px' : '24px' }}>
-            <Typography
-                variant={isMobile ? "h6" : "h5"}
-                align="center"
-                gutterBottom
-                color="primary"
-                sx={{ mb: 3 }}
-            >
-                Lista de Helados 🍨
-            </Typography>
-
-            <Box sx={{
-                display: 'flex',
-                gap: '16px',
-                flexDirection: isMobile ? 'column' : 'row',
-                marginBottom: '16px'
-            }}>
-                <TextField
-                    fullWidth
-                    size={isMobile ? "small" : "medium"}
-                    variant="outlined"
-                    value={terminoBusqueda}
-                    onChange={(e) => setTerminoBusqueda(e.target.value)}
-                    placeholder="Buscar helados por nombre"
-                    InputProps={{
-                        startAdornment: <SearchIcon color="action" sx={{ mr: 1 }} />,
-                    }}
-                />
-                <Button
-                    variant="contained"
-                    color="primary"
-                    onClick={() => navigate('/agregar-helado')}
-                    sx={{
-                        minWidth: isMobile ? '100%' : 'auto',
-                        height: isMobile ? '40px' : '56px'
-                    }}
-                >
-                    <AddIcon sx={{ mr: 1 }} />
-                    {isMobile ? 'Agregar' : 'Agregar Helado'}
-                </Button>
-            </Box>
-
-            {loading ? (
-                <Box sx={{ display: 'flex', justifyContent: 'center', padding: '2rem' }}>
-                    <CircularProgress color="primary" />
-                </Box>
-            ) : (
-                <Paper
-                    sx={{
-                        height: isMobile ? 'auto' : '590px', 
-                        width: '100%',
-                        overflow: isMobile ? 'visible' : 'hidden', 
-                        borderRadius: '8px'
-                    }}
-                    className="ag-theme-alpine"
-                >
-                    <AgGridReact
-                        ref={gridRef}
-                        rowData={heladosFiltrados.map((helado) => ({
-                            ...helado,
-                            id: helado._id, 
-                        }))}
-                        columnDefs={isMobile ? mobileColumns : desktopColumns}
-                        pagination={true}
-                        paginationPageSize={isMobile ? 20 : 10}
-                        paginationPageSizeSelector={isMobile ? [20] : [10, 30, 50, 100]}
-                        domLayout={isMobile ? 'autoHeight' : 'normal'}
-                        defaultColDef={{
-                            sortable: true,
-                            filter: true,
-                            resizable: !isMobile,
-                        }}
-                        suppressMovableColumns={isMobile}
-                        headerHeight={isMobile ? 40 : 48}
-                        rowHeight={isMobile ? 100 : 52}
-                        gridOptions={{
-                            paginationPageSize: isMobile ? 20 : 10,
-                            paginationPageSizeSelector: isMobile ? [] : [10, 30, 50, 100],
-                        }}
-                    />
+    const porPagina = 20;
+    const paginas = Math.max(1, Math.ceil(heladosFiltrados.length / porPagina));
+    const actual = Math.min(paginaActual, paginas);
+    const tarjetas = (
+        <>
+            {heladosFiltrados.slice((actual - 1) * porPagina, actual * porPagina).map(h => (
+                <Paper key={h._id} sx={{ p: 1, mb: 1, display: 'flex', alignItems: 'center', gap: 1 }}>
+                    {miniatura(h.imagen)}
+                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                        <Typography fontWeight={700} lineHeight={1.25} sx={{ overflowWrap: 'anywhere' }}>{h.nombre}</Typography>
+                        <Typography color="text.secondary">
+                            {[h.tipo, h.precioVenta != null && enGuaranies(h.precioVenta)].filter(Boolean).join(' · ')}
+                        </Typography>
+                        <Box display="flex" justifyContent="flex-end">
+                            <ActionButtons usuarioRol={usuarioRol} onInfo={() => handleInfo(h._id)}
+                                onEdit={() => handleEdit(h._id)} onDelete={() => handleDelete(h._id)} />
+                        </Box>
+                    </Box>
                 </Paper>
-            )}
+            ))}
+            {paginas > 1 && <Box display="flex" justifyContent="center" mt={2}>
+                <Pagination count={paginas} page={actual} siblingCount={0} color="primary"
+                    onChange={(_, n) => setPaginaActual(n)} />
+            </Box>}
+        </>
+    );
+
+    return pagina({
+        titulo: 'Lista de productos',
+        acciones: (
+            <Button variant="contained" startIcon={<AddIcon />} onClick={() => navigate('/agregar-helado')}>
+                Agregar producto
+            </Button>
+        ),
+    },
+        <>
+            <TextField
+                fullWidth
+                size="small"
+                value={terminoBusqueda}
+                onChange={(e) => { setTerminoBusqueda(e.target.value); setPaginaActual(1); }}
+                placeholder="Buscar productos por nombre"
+                inputProps={{ 'aria-label': 'Buscar productos por nombre' }}
+                InputProps={{ startAdornment: <SearchIcon color="action" sx={{ mr: 1 }} /> }}
+                sx={{ mb: 1.5 }}
+            />
+
+            {loading ? cargando('Cargando productos…')
+                : fallo ? falla('No se pudieron cargar los productos.', obtenerHelados)
+                    : heladosFiltrados.length === 0
+                        ? vacio(terminoBusqueda ? 'Ningún producto coincide con la búsqueda.' : 'Todavía no hay productos.')
+                        : isMobile ? tarjetas : (
+                            <Paper sx={{ height: 590, width: '100%', overflow: 'hidden' }} className="ag-theme-alpine">
+                                <AgGridReact
+                                    ref={gridRef}
+                                    rowData={heladosFiltrados.map((helado) => ({ ...helado, id: helado._id }))}
+                                    columnDefs={desktopColumns}
+                                    pagination={true}
+                                    paginationPageSize={10}
+                                    paginationPageSizeSelector={[10, 30, 50, 100]}
+                                    defaultColDef={{ sortable: true, filter: true, resizable: true }}
+                                    headerHeight={48}
+                                    rowHeight={72}
+                                />
+                            </Paper>
+                        )}
 
             <Suspense fallback={<CircularProgress />}>
                 {openInfoModal && selectedHelado && (
@@ -380,20 +275,8 @@ const ListaHelados = () => {
                         helado={selectedHelado}
                     />
                 )}
-                {openRecargaModal && selectedHelado && (
-                    <RecargaHelado
-                        open={openRecargaModal}
-                        onClose={() => {
-                            setOpenRecargaModal(false);
-                            obtenerHelados(); 
-                        }}
-                        helado={selectedHelado}
-                        obtenerHelados={obtenerHelados}
-                    />
-                )}
             </Suspense>
-        </Box>
-    );
+        </>);
 };
 
 export default ListaHelados;

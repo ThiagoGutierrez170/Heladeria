@@ -1,0 +1,5 @@
+# Configuración privada, incluidos .env, .env.local y archivos como desarrollo.env.
+*.env
+*.env.*
+# Solo publicar plantillas con valores ficticios.
+!.env.example

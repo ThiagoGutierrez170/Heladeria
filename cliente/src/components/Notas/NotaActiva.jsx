@@ -1,31 +1,33 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import api from '../../utils/api';
 import {
-    Container, Typography, Button, Table, TableBody, TableCell, TableContainer,
-    TableHead, TableRow, Paper, Box, Grid
+    Box, Button, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography
 } from '@mui/material';
+import { cargando, conAnchoDeImagen, falla, letra, miniatura, pagina, tablaAdaptable, colorAccion } from '../ui/vistas';
 import Swal from 'sweetalert2';
 import { toPng } from 'html-to-image';
+import HistorialRecargas from './HistorialRecargas';
 
 const NotaActiva = () => {
     const { id } = useParams();
     const [nota, setNota] = useState(null);
+    const [falloCarga, setFalloCarga] = useState(false);
+    const [intento, setIntento] = useState(0);
     const navigate = useNavigate();
-    const [usuarioRol, setUsuarioRol] = useState(localStorage.getItem('rol'));
 
     useEffect(() => {
         const fetchNotaDetalle = async () => {
             try {
-                setUsuarioRol(localStorage.getItem('rol'));
-                const response = await api.get(`/nota/activas/${id}`);
+                const response = await api.get(`/nota/activas/${id}?vista=detalle`);
                 setNota(response.data);
-            } catch (error) {
+            } catch {
+                setFalloCarga(true);
                 Swal.fire('Error', 'Hubo un problema al cargar la nota.', 'error');
             }
         };
         fetchNotaDetalle();
-    }, [id]);
+    }, [id, intento]);
 
     const handleDescargarImagen = () => {
         const node = document.getElementById('area-nota');
@@ -40,7 +42,7 @@ const NotaActiva = () => {
         // Configuración para una imagen limpia y sin scroll
         const width = 370; // Ancho fijo ideal para móviles y PC
 
-        toPng(node, { 
+        conAnchoDeImagen(node, '20px', () => toPng(node, {
             backgroundColor: '#ffffff',
             width: width,
             style: {
@@ -57,7 +59,7 @@ const NotaActiva = () => {
                 if (domNode.tagName === 'IMG') return false;
                 return true;
             }
-        })
+        }))
         .then((dataUrl) => {
             const link = document.createElement('a');
             link.download = `nota-${id}.png`;
@@ -71,49 +73,50 @@ const NotaActiva = () => {
         });
     };
 
-    // ... (funciones handleEditar, handleEliminar, etc. se mantienen igual)
     const handleEditar = () => navigate(`/editar-nota/${id}`);
     const handleRecargarCatalogo = () => navigate(`/recargar-catalogo/${id}`);
     const handleEliminar = async () => {
         const confirm = await Swal.fire({ title: '¿Estás seguro?', text: "Esta acción eliminará la nota.", icon: 'warning', showCancelButton: true, confirmButtonColor: '#d33', confirmButtonText: 'Eliminar' });
         if (confirm.isConfirmed) {
-            try { await api.delete(`/nota/${id}`); navigate('/notas-activas'); } 
-            catch (error) { Swal.fire('Error!', 'Problema al eliminar.', 'error'); }
+            try { await api.delete(`/nota/${id}`, { data: { revision: nota.revision } }); navigate('/notas-activas'); }
+            catch (error) { Swal.fire('Error!', error.response?.data?.error || 'Problema al eliminar.', 'error'); }
         }
     };
     const handleFinalizarNota = () => navigate(`/finalizar-nota/${id}`);
 
-    if (!nota) return <Typography>Cargando...</Typography>;
+    const cabecera = { titulo: 'Nota activa', volver: () => navigate('/notas-activas'), ancho: 640 };
 
-    return (
-        <Container maxWidth="sm" sx={{ py: 4 }}>
-            <Box display="flex" justifyContent="center" mb={3}>
-                <Button variant="contained" onClick={() => navigate('/notas-activas')} sx={{ px: 6 }}>
-                    Volver
-                </Button>
-            </Box>
+    if (!nota) {
+        return pagina(cabecera, falloCarga
+            ? falla('No se pudo cargar la nota.', () => { setFalloCarga(false); setIntento(n => n + 1); })
+            : cargando('Cargando nota…'));
+    }
 
+    const boton = (texto, accion, extra) => (
+        <Button fullWidth variant="contained" onClick={accion} {...extra}>{texto}</Button>
+    );
+
+    return pagina(cabecera,
+        <>
             {/* ÁREA DE CAPTURA - Optimizada */}
-            <Box id="area-nota" sx={{ p: 1, backgroundColor: 'white' }}>
-                <Typography variant="h5" align="center" sx={{ mb: 2, fontWeight: 'bold', color: 'black' }}>
+            <Box id="area-nota" sx={{ p: 1, backgroundColor: 'white', border: '1px solid', borderColor: 'divider', borderRadius: 1 }}>
+                <Typography variant="h5" align="center" sx={{ mb: 2, fontWeight: 'bold', color: 'black', ...letra(24) }}>
                     Detalle de Nota Activa
                 </Typography>
 
                 {/* Tabla Info Vendedor - Más compacta */}
                 <TableContainer component={Paper} sx={{ mb: 2, boxShadow: 'none', border: '1px solid #ddd' }}>
-                    <Table size="small">
+                    <Table size="small" sx={{ '& th, & td': { px: 1 } }}>
                         <TableHead>
                             <TableRow sx={{ backgroundColor: '#f9f9f9' }}>
-                                <TableCell sx={{ fontWeight: 'bold', fontSize: '14px' }}>Playa</TableCell>
-                                <TableCell sx={{ fontWeight: 'bold', fontSize: '14px' }}>Clima</TableCell>
-                                <TableCell sx={{ fontWeight: 'bold', fontSize: '14px' }}>Vendedor</TableCell>
+                                <TableCell sx={{ fontWeight: 'bold', ...letra(16) }}>Playa</TableCell>
+                                <TableCell sx={{ fontWeight: 'bold', ...letra(16) }}>Vendedor</TableCell>
                             </TableRow>
                         </TableHead>
                         <TableBody>
                             <TableRow>
-                                <TableCell sx={{ fontSize: '13px' }}>{nota.playa}</TableCell>
-                                <TableCell sx={{ fontSize: '13px' }}>{nota.clima}</TableCell>
-                                <TableCell sx={{ fontSize: '13px' }}>
+                                <TableCell sx={letra(18)}>{nota.playa}</TableCell>
+                                <TableCell sx={{ fontWeight: 'bold', overflowWrap: 'anywhere', ...letra(22) }}>
                                     {nota.vendedor_id ? `${nota.vendedor_id.nombre} ${nota.vendedor_id.apellido}` : '---'}
                                 </TableCell>
                             </TableRow>
@@ -121,30 +124,30 @@ const NotaActiva = () => {
                     </Table>
                 </TableContainer>
 
-                <Typography variant="subtitle1" align="center" sx={{ mb: 1, fontWeight: 'bold' }}>
+                <Typography variant="subtitle1" align="center" sx={{ mb: 1, fontWeight: 'bold', ...letra(18) }}>
                     Catálogo de Helados
                 </Typography>
 
                 {/* Tabla Productos - Sin scrollbars y con anchos fijos */}
-                <TableContainer component={Paper} sx={{ boxShadow: 'none', border: '1px solid #ddd', overflow: 'hidden' }}>
-                    <Table size="small">
+                <TableContainer component={Paper} sx={{ boxShadow: 'none', border: '1px solid #ddd', overflow: 'hidden', ...tablaAdaptable }}>
+                    <Table size="small" sx={{ '& th, & td': { px: 0.75 } }}>
                         <TableHead>
                             <TableRow sx={{ backgroundColor: '#f9f9f9' }}>
-                                <TableCell data-column="imagen" align="center">Imagen</TableCell>
-                                <TableCell sx={{ fontWeight: 'bold', fontSize: '14px' }}>Producto</TableCell>
-                                <TableCell align="center" sx={{ fontWeight: 'bold', fontSize: '14px', width: '80px' }}>Cant.</TableCell>
+                                <TableCell data-column="imagen" align="center" sx={letra(16)}>Imagen</TableCell>
+                                <TableCell sx={{ fontWeight: 'bold', ...letra(16) }}>Producto</TableCell>
+                                <TableCell align="center" sx={{ fontWeight: 'bold', width: 64, ...letra(16) }}>Cant.</TableCell>
                             </TableRow>
                         </TableHead>
                         <TableBody>
                             {nota.catalogo.map((item) => (
                                 <TableRow key={item.helado_id._id}>
                                     <TableCell data-column="imagen" align="center">
-                                        <img src={item.helado_id.imagen} alt="" width={40} height={40} />
+                                        {miniatura(item.helado_id.imagen)}
                                     </TableCell>
-                                    <TableCell sx={{ fontSize: '13px', lineHeight: 1.2 }}>
+                                    <TableCell sx={{ fontWeight: 600, lineHeight: 1.25, overflowWrap: 'anywhere', ...letra(18) }}>
                                         {item.helado_id.nombre}
                                     </TableCell>
-                                    <TableCell align="center" sx={{ fontSize: '15px', fontWeight: 'bold' }}>
+                                    <TableCell align="center" sx={{ fontWeight: 'bold', ...letra(24) }}>
                                         {item.cantidadTotal}
                                     </TableCell>
                                 </TableRow>
@@ -154,18 +157,24 @@ const NotaActiva = () => {
                 </TableContainer>
             </Box>
 
+            {/* Fuera del área de captura: la imagen solo lleva acumulados. */}
+            <HistorialRecargas
+                recargas={nota.recargas}
+                productos={nota.catalogo.map(item => ({
+                    id: item.helado_id._id, nombre: item.helado_id.nombre,
+                    inicial: item.cantidad_inicial, recargado: item.totalRecargado, entregado: item.cantidadTotal
+                }))}
+            />
+
             {/* Botones de acciones (Fuera del área de captura) */}
-            <Grid container spacing={2} sx={{ mt: 3 }}>
-                <Grid item xs={6} sm={4}><Button fullWidth variant="contained" color="primary" onClick={handleEditar}>Editar</Button></Grid>
-                <Grid item xs={6} sm={4}><Button fullWidth variant="contained" color="secondary" onClick={handleRecargarCatalogo}>Recargar</Button></Grid>
-                <Grid item xs={6} sm={4}><Button fullWidth variant="contained" color="warning" onClick={handleDescargarImagen}>Imagen</Button></Grid>
-                {usuarioRol === 'administrador' && (
-                    <Grid item xs={6} sm={4}><Button fullWidth variant="contained" color="error" onClick={handleEliminar}>Eliminar</Button></Grid>
-                )}
-                <Grid item xs={6} sm={4}><Button fullWidth variant="contained" color="success" onClick={handleFinalizarNota}>Finalizar</Button></Grid>
-            </Grid>
-        </Container>
-    );
+            <Box display="grid" gridTemplateColumns="repeat(2, minmax(0,1fr))" gap={1} mt={2}>
+                {boton('Recargar', handleRecargarCatalogo, colorAccion.recargar)}
+                {boton('Finalizar', handleFinalizarNota, colorAccion.finalizar)}
+                {boton('Editar', handleEditar, colorAccion.editar)}
+                {boton('Imagen', handleDescargarImagen, colorAccion.imagen)}
+                {boton('Eliminar', handleEliminar, { ...colorAccion.eliminar, sx: { gridColumn: '1 / -1', mt: 1 } })}
+            </Box>
+        </>);
 };
 
 export default NotaActiva;
